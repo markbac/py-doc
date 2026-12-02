@@ -296,3 +296,4 @@ pre.version-text { max-height: 60vh; overflow: auto; background: var(--code-bg);
 .save-state.live { color: var(--ok); }
 .save-state.live::before { content: "● "; }
 .cm-ySelectionInfo { font: 11px var(--sans); padding: 1px 4px; border-radius: 3px; opacity: .95; }
+.cm-techwright-wikilink { color: var(--accent); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }

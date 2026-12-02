@@ -52,6 +52,7 @@ RULE_DUPLICATE_HEADING = "DOC010"
 RULE_UNCLOSED_FENCE = "DOC011"
 RULE_REQUIRED_SECTION = "DOC012"
 RULE_TERMINOLOGY = "DOC013"
+RULE_WIKI = "DOC014"  # a wiki link that could mean more than one page, or a misspelt directive
 ACRONYM_SCOPES = ("file", "document")
 DEFAULT_ACRONYM_SUGGESTION = "Define it on first use, for example 'Full Name ({acronym})'."
 C4_RULES = {"C4001": "warning", "C4002": "warning", "C4003": "warning", "C4004": "info"}  # see techwright.c4.check

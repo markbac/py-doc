@@ -8,7 +8,7 @@ from pathlib import Path
 
 from collections.abc import Callable
 
-from techwright import directives
+from techwright import directives, wiki
 from techwright.runtime import Runtime
 from techwright.errors import ConversionError, EnvironmentProblem
 from techwright.files import MARKDOWN_SUFFIXES, find_markdown
@@ -18,7 +18,7 @@ from . import archt, bpmn, rules, structure, vale
 from .config import (
     RULE_ACRONYM, RULE_BROKEN_LINK, RULE_DIRECTIVE, RULE_DUPLICATE_HEADING, RULE_GLOSSARY, RULE_HEADING_JUMP,
     RULE_HEADING_LENGTH, RULE_IMAGE_ALT, RULE_REDUNDANT, RULE_REQUIRED_SECTION, RULE_SENTENCE_LENGTH, RULE_TERMINOLOGY,
-    RULE_UNCLOSED_FENCE, LintConfig,
+    RULE_UNCLOSED_FENCE, RULE_WIKI, LintConfig,
 )  # fmt: skip
 from .mdlint import run_markdownlint
 from .model import FileResult, LintIssue, LintReport
@@ -76,6 +76,7 @@ class DocLinter:
         self.runtime = runtime
         self.diagram_runtime = diagram_runtime
         self.engine = engine
+        self._resolvers: dict[Path, wiki.Resolver] = {}  # by folder: a project's pages, read once a run
         self.extra_checks = list(
             extra_checks or []
         )  # checks of things other than Markdown, such as a Structurizr model
@@ -105,9 +106,24 @@ class DocLinter:
                 LintIssue(file, p.line, RULE_DIRECTIVE, "Directive", p.message, severity)
                 for p in directives.check(text, file)
             ]
+        issues += self._wiki_links(text, file)
         if file.resolve() not in self.config.posters:  # captions and the like are document conventions, not a poster's
             issues += structure.check_file(file, text, self.config.structure)
         return sorted(issues, key=lambda issue: (issue.line, issue.rule))
+
+    def _wiki_links(self, text: str, file: Path) -> list[LintIssue]:
+        """[[Page]] links that find no page (DOC006) or more than one, and misspelt directives (DOC014)."""
+        if "[[" not in text or not file.is_file():
+            return []
+        resolver = self._resolvers.get(file.resolve().parent)
+        if resolver is None:
+            resolver = self._resolvers[file.resolve().parent] = wiki.Resolver.for_file(file)
+        issues = []
+        for line, kind, message in resolver.problems(text, file):
+            rule = RULE_BROKEN_LINK if kind == "broken" else RULE_WIKI
+            if rule not in self.config.disabled_rules:
+                issues.append(self._graded(LintIssue(file, line, rule, "Link", message)))
+        return issues
 
     @property
     def _acronyms_by_document(self) -> bool:

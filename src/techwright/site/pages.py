@@ -26,6 +26,7 @@ from pathlib import Path
 
 import yaml
 
+from techwright import wiki
 from techwright.build import _combine_metadata, blocks_theme
 from techwright.c4 import source as c4_source
 from techwright.config import DECKS_FOLDER, POSTERS_FOLDER, ProjectConfig
@@ -105,6 +106,7 @@ def generate_site(
         by_name[name] = NavSection(title, name, nav_items(made))
         pages += made
     sections = grouped(names, by_name, site.groups)
+    _link_pages(pages, config.root)
     _convert(pages, site.engine, runtime())
     posters = _posters(config, engine, runtime) if site.posters else {}
     decks = _decks(config, engine, runtime, variables or {}, conditions or {}) if site.decks else {}
@@ -310,6 +312,24 @@ def _downloads(config: ProjectConfig, name: str, formats: list[str], version: st
                 f"{name}: {path} is not there, so the pages do not link it. Run `techwright build {name}` first"
             )
     return found
+
+
+def _link_pages(pages: list[Page], root: Path) -> None:
+    """Wiki links made links to the pages' source files, which _relink points at their pages; text when the page
+    is not on the site."""
+    on_site = {page.source.resolve() for page in pages}
+    resolver = wiki.Resolver(root)
+    for page in pages:
+
+        def target(link: wiki.Link, page: Page = page) -> str | None:
+            found = resolver.resolve(link, page.source)
+            if len(found) != 1 or found[0].path.resolve() not in on_site:
+                return None
+            relative = posixpath.relpath(found[0].path.resolve().as_posix(), page.source.resolve().parent.as_posix())
+            return relative + (f"#{wiki.anchor(link.heading)}" if link.heading else "")
+
+        if "[[" in page.markdown:
+            page.markdown = wiki.rewrite(page.markdown, target)
 
 
 def _convert(pages: list[Page], engine: str, runtime: Runtime) -> None:
