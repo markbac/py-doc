@@ -77,3 +77,15 @@ Each decision records the context, the choice and its consequences.
 - **Context**: poster blocks and Mermaid diagrams need the same icons. The packs are several MB each, and their licences differ.
 - **Decision**: the tool image installs the Iconify packs pinned in `package.json`. The host downloads the same versions from the npm registry on first use, checks each against a SHA-256 in `icons.py`, and caches it.
 - **Consequences**: an icon looks the same in a block and a diagram, and a poster without icons downloads nothing. An offline machine needs the cache copied across. The build report lists the icons each poster uses, with their licences.
+
+## AD-13 People are in the server's own SQLite file, roles come from the file and the server
+
+- **Context**: approval, history and live editing need named people, and one shared password names no one. Pages must stay plain files in Git.
+- **Decision**: `techwright web` keeps accounts, sessions, granted roles and notifications in `.techwright/hub.sqlite` in the workspace, with the standard library's SQLite and scrypt. A space's roles come from its `techwright.yml` and from what an admin grants on the server, and the higher one counts. With no accounts, the server is in single-user mode, on this computer only. GitHub sign-in uses a GitHub App's web flow, so the App can later act as the person for pushes.
+- **Consequences**: no new dependency and no database server. Roles can travel with a repository, or be changed at once without a commit. A server on a home network still signs people in with GitHub, as the browser makes the round trip. Moving a server means moving its workspace, which holds the file.
+
+## AD-14 The editor is CodeMirror 6, bundled into the package
+
+- **Context**: the editor was CodeMirror 5 from a CDN, so it needed the internet, and live editing with Yjs needs CodeMirror 6. Building the wiki on CodeMirror 5 would mean building it twice.
+- **Decision**: `editors/web` holds the editor's sources and an esbuild script that bundles CodeMirror 6 and them into `src/techwright/web/static/editor.js`. The highlighting rules of the diagram fences are generated from the VS Code extension's grammars, and the folding and snippets are the extension's own code and files. CI checks that the bundle is what the sources build.
+- **Consequences**: `pip install` needs no Node, and the page works offline. The bundle is about 800 KB, and a change to the editor or to the extension's folding or snippets needs `npm run build`.

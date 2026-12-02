@@ -32,7 +32,7 @@ if [ ! -f .env ]; then
   cp .env.example .env
   sed -i "s/^PUID=.*/PUID=$(id -u)/; s/^PGID=.*/PGID=$(id -g)/" .env
   sed -i "s/^DOCKER_GID=.*/DOCKER_GID=$(stat -c %g /var/run/docker.sock)/" .env
-  echo "Wrote .env. Check TECHWRIGHT_DATA and set TECHWRIGHT_WEB_PASSWORD, then run ./deploy.sh again."
+  echo "Wrote .env. Check TECHWRIGHT_DATA and set TECHWRIGHT_WEB_PASSWORD (the first admin's), then run ./deploy.sh again."
   exit 0
 fi
 if grep -q '^PYDOC_' .env; then  # written when techwright was called py-doc
@@ -52,7 +52,7 @@ if [ "$(stat -c %u "$TECHWRIGHT_DATA")" != "$PUID" ]; then
   echo "$TECHWRIGHT_DATA is not owned by user $PUID; run: sudo chown -R $PUID:$PGID $TECHWRIGHT_DATA" >&2
   exit 1
 fi
-[ -n "${TECHWRIGHT_WEB_PASSWORD:-}" ] || echo "Note: no TECHWRIGHT_WEB_PASSWORD, so put a proxy that asks for one in front of it."
+[ -n "${TECHWRIGHT_WEB_PASSWORD:-}" ] || echo "Note: no TECHWRIGHT_WEB_PASSWORD. Unless the server has accounts, add the first admin: docker compose run --rm techwright-web techwright web user add NAME --admin"
 
 # --- build and start ---------------------------------------------------------------------------
 echo "== Building the web image"

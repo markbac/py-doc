@@ -201,7 +201,9 @@ def install(app: FastAPI, people: People) -> None:
         return user
 
     def set_session(response: Response, request: Request, user: User) -> None:
-        response.set_cookie(COOKIE, store.new_session(user.id), max_age=30 * 86400, httponly=True, samesite="strict",
+        # Lax, not strict: the way back from GitHub's sign-in, and a notification's link, come from another site.
+        # Every change is a POST, PUT, PATCH or DELETE, which lax keeps other sites from sending.
+        response.set_cookie(COOKIE, store.new_session(user.id), max_age=30 * 86400, httponly=True, samesite="lax",
                             secure=request.url.scheme == "https")  # fmt: skip
 
     # --- signing in ----------------------------------------------------------------------------

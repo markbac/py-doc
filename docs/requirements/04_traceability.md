@@ -74,6 +74,8 @@ The issues of the repository, as reviewed on 18 October 2026, and the requiremen
 | #207 | An HTML deck output from the same Markdown | FR-173 | Done: `techwright slides -f html` and `deck: true`, with a presenter view, PDF and sites |
 | #203, #204 | Phase 3 of the plan (P3): reference data and the science backlog | None yet | Open |
 | #224 to #229 | Live preview in Wave Terminal: the pane, the widget, doctor, `update.ps1` and the guide | FR-174 to FR-176 | Done |
+| #240 | techwright hub: a Git-backed wiki with live editing, document control, blueprints and releases | FR-180 to FR-189, QR-044, QR-045 | Open: the plan. Phase 1a is done |
+| #241 | Hub phase 1a: users, roles, single-user mode, notifications and CodeMirror 6 | FR-180 to FR-189, QR-044, QR-045 | Done |
 
 ## Closed issues
 

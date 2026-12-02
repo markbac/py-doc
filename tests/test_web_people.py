@@ -110,7 +110,7 @@ def test_with_accounts_every_request_signs_in(root, sent):
         assert wrong.status_code == 401
         right = client.post("/auth/login", json={"login": "alice", "password": PASSWORD})
         assert right.is_success and "httponly" in right.headers["set-cookie"].lower()
-        assert "samesite=strict" in right.headers["set-cookie"].lower()
+        assert "samesite=lax" in right.headers["set-cookie"].lower()
         assert client.get("/api/me").json()["login"] == "alice"
         assert client.post("/auth/logout").is_success
         assert client.get("/api/projects").status_code == 401
