@@ -209,6 +209,10 @@ techwright site build       # pages in site/docs/<document>/, the site in site/b
 
 Each source file is a page, with its diagrams, callouts and captions. `site/mkdocs.yml` is yours to change: techwright writes only the pages and `site/techwright-nav.yml`, which `mkdocs.yml` takes in with `INHERIT`. Change `engine: mkdocs` to `engine: starlight` and use another `dir` for an Astro + Starlight site.
 
+## Links between pages
+
+The overview links to the other chapters with wiki links, such as `[[Requirements]]` and `[[Design#Sequence|sequence of a reading]]`. They become links to the chapters in every output. `techwright lint docs` reports a link to a page that is not there, or that more than one page could mean.
+
 ## In techwright web
 
 `spaces:` in `techwright.yml` gives the project, its architecture and its guide roles in techwright web. Open the project in the web page as an account named in it, such as `bob`, to see what each role may do:

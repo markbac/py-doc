@@ -121,6 +121,21 @@ Everyone who opens a file they may change edits one shared document. What one ty
 
 If the live document cannot be reached, the file opens as before, saved by the page, and a message says so.
 
+## The wiki
+
+Pages link to each other with `[[Page name]]`, as [Links between pages](03_writing.md#links-between-pages) describes. The page adds what a wiki needs around them:
+
+- **Follow a link**: Ctrl+click it (Cmd+click on a Mac). A link to a page that is not there yet offers to make it, in the link's space, with the link's name as its title.
+- **Go to a page**: Ctrl+K (or 🔎 above the projects) lists every page you can see; type part of its title or path, and Enter opens it.
+- **Search**: the **Search** tab finds every word you type, in the sections of every page you can see. A hit names the section, such as `Install > Windows`, and opens the page at it.
+- **Links**: the **Links** tab lists the pages that link to the open one.
+- **Rename a page** from its menu: the links to it that would no longer find it are changed to its new name, keeping their heading and text.
+- **Tasks**: a line `- [ ] something` is a task, and `due:2027-01-31` in it a date. The **Tasks** tab lists the open tasks of the project of the open file, soonest first, with those overdue in red.
+- **Today's page**, in your menu, opens a page for today in your personal space (`@you/daily/2026-12-02.md`), made the first time with a place for notes and tasks.
+- **Capture**: **Capture to my inbox**, in your menu, adds a note to the end of `@you/inbox.md`, as a task to sort out later. On a phone, open `/capture` and add it to your home screen, with the browser's **Add to Home Screen** or **Install app**. It then opens as an app of its own, with just the note box.
+
+The wiki's index of pages, sections, links and tasks is `.techwright/index.sqlite` in the workspace. A page saved on the page is indexed at once, and a page changed another way (a pull, a copy) within half a minute. The index is only a cache, so it is safe to delete. `techwright hub index` brings it up to date from the command line, and `techwright hub index --rebuild` makes it again.
+
 ## Git: saving, changes and history
 
 Every project is a Git repository. A project cloned from a remote is one already. For a folder that is not, the server makes one when a file is first saved, with the project's files as they were in the first commit. It leaves outputs (`build/`, `out/`) out. A project inside another repository, such as a workspace kept in Git, has no history of its own on the page.

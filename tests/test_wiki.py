@@ -114,3 +114,29 @@ def test_the_index_finds_sections_backlinks_tags_and_tasks(tmp_path):
     (root / "install.md").unlink()
     index.refresh()
     assert index.search("msi") == [] and index.tasks("demo/") == []
+
+
+def test_a_page_indexed_from_several_threads_at_once_is_indexed_once(tmp_path):
+    import threading
+
+    workspace = tmp_path / "ws"
+    (workspace / "demo").mkdir(parents=True)
+    page = workspace / "demo" / "a.md"
+    page.write_text("# A\n\nWords.\n", encoding="utf-8")
+    index = Index(workspace)
+    errors = []
+
+    def again():
+        try:
+            for _ in range(30):
+                index.update(page)
+        except Exception as exc:  # what used to happen: UNIQUE constraint failed
+            errors.append(exc)
+
+    threads = [threading.Thread(target=again) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert errors == [] and [p["path"] for p in index.pages()] == ["demo/a.md"]
+    assert len(index.search("words")) == 1

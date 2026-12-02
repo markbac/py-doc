@@ -184,3 +184,12 @@ title: Functional requirements
 | FR-202 | A change to a file from elsewhere (a pull, a restore, a change on the server) shall reach its live document as an edit. | Must | Met |
 | FR-203 | A reader shall see a live document change, and their edits shall reach no one. | Must | Met |
 | FR-204 | A file whose live document cannot be reached shall open as before, saved by the page. | Should | Met |
+| FR-210 | `[[Page]]`, `[[Page|text]]`, `[[Page#Heading]]`, `[[path/page]]` and `[[space:Page]]` shall link to a page. It is found by its file name or title in the link's space, or by its path. `[[KEYWORD]]` and `[[KEYWORD: ...]]` with a directive's name in capitals shall stay directives. | Must | Met |
+| FR-211 | A link shall lead to the page's heading in a document that has the page, and to its page on a site. It shall be its text in an output without the page. | Must | Met |
+| FR-212 | Lint shall report a link to no page or heading (DOC006), a link more than one page could mean, and a misspelt directive (DOC014). | Should | Met |
+| FR-213 | `techwright web` shall keep an index of pages, sections, links, tags and tasks. It shall be brought up to date on save and every half minute, and rebuilt by `techwright hub index`. | Must | Met |
+| FR-214 | Search shall find sections of the pages a user can see, by every word typed, and name the section of each hit. | Must | Met |
+| FR-215 | The page shall follow a link (Ctrl+click) and make a missing page from its link. It shall list the pages that link to a page, and find a page by name (Ctrl+K). | Must | Met |
+| FR-216 | Renaming a page shall change the links to it that would no longer find it, keeping their heading and text. | Should | Met |
+| FR-217 | Tasks (`- [ ]` lines, with `due:` dates) shall be listed across a project. Each user shall have a daily page and an inbox in their personal space. Notes shall be captured to the inbox from a page that a phone can add to its home screen. | Should | Met |
+

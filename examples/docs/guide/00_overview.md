@@ -22,6 +22,10 @@ humidity and publishes the readings to a cloud platform.
 This guide describes version {{version}}. It is an example for trying out `techwright`: build it with
 `techwright build guide` from this folder.
 
+The [[Requirements]] say what the node must do, and the [[Design#Sequence|sequence of a reading]] shows how
+it does it. [[Operations]] covers commissioning. Each of these is a wiki link: a link to the chapter in Word,
+PDF and HTML, and to its page on the site.
+
 [[INCLUDE: ../includes/audience.md]]
 
 [[IF: internal]]

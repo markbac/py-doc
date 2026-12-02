@@ -84,18 +84,20 @@ class Index:
             return
         if relative.split("/", 1)[0].startswith(".") or path.suffix.lower() not in wiki.MARKDOWN:
             return
-        self.remove(relative)
-        if not path.is_file():
-            return
         try:
-            text = path.read_text(encoding="utf-8-sig")
+            text = path.read_text(encoding="utf-8-sig") if path.is_file() else None
         except (OSError, UnicodeDecodeError):
+            text = None
+        if text is None:
+            self.remove(relative)
             return
         page = wiki.read_page(path)
         front = _front(text)
         tags = front.get("tags") or []
         tags = [tags] if isinstance(tags, str) else [str(t) for t in tags] if isinstance(tags, list) else []
-        with self.lock, self.db:
+        with self.lock, self.db:  # forgetting and indexing again in one step, so two updates never interleave
+            for table in ("pages", "sections", "links", "tasks"):
+                self.db.execute(f"DELETE FROM {table} WHERE path = ?", (relative,))
             self.db.execute("INSERT INTO pages VALUES (?, ?, ?, ?, ?)", (relative, page.title, path.stat().st_mtime,
                             json.dumps(front, default=str), " ".join(tags)))  # fmt: skip
             for section in _sections(text):
