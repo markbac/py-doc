@@ -290,13 +290,20 @@ def test_render_rejects_unknown_kinds(capsys):
 
 def test_static_files_are_packaged():
     folder = Path(__file__).resolve().parents[1] / "src" / "techwright" / "web" / "static"
-    assert {p.name for p in folder.iterdir()} >= {"index.html", "app.js", "app.css"}
+    assert {p.name for p in folder.iterdir()} >= {"index.html", "app.js", "app.css", "editor.js", "people.js", "login.html"}
+
+
+def test_the_page_loads_nothing_from_the_internet():
+    """The editor is bundled into editor.js (editors/web), so the page works offline and needs no CDN."""
+    folder = Path(__file__).resolve().parents[1] / "src" / "techwright" / "web" / "static"
+    for name in ("index.html", "login.html"):
+        assert "http" not in (folder / name).read_text(encoding="utf-8").replace("http://www.w3.org", "")
 
 
 # --- the editor's techwright highlighting -----------------------------------------------------------------
 
 ROOT = Path(__file__).resolve().parents[1]
-MODE = (ROOT / "src" / "techwright" / "web" / "static" / "techwright-mode.js").read_text(encoding="utf-8")
+MODE = (ROOT / "editors" / "web" / "src" / "marks.js").read_text(encoding="utf-8")
 GRAMMAR = json.loads(
     (ROOT / "editors" / "vscode" / "syntaxes" / "techwright.markdown.tmLanguage.json").read_text("utf-8")
 )
@@ -306,7 +313,7 @@ def js_pattern(name: str) -> str:
     import re
 
     found = re.search(rf"const {name} = /(.+)/i?;", MODE)
-    assert found, f"{name} is not in techwright-mode.js"
+    assert found, f"{name} is not in editors/web/src/marks.js"
     return found.group(1)
 
 
@@ -329,13 +336,13 @@ def test_the_web_editor_knows_every_documented_directive():
 
 
 def test_the_diagram_modes_are_up_to_date_with_the_vscode_grammars():
-    """diagram-modes.js is written from the grammars by scripts/web_editor_modes.py: run it after a change."""
+    """editors/web/src/diagram-modes.js is written from the grammars by scripts/web_editor_modes.py."""
     import importlib.util
 
     spec = importlib.util.spec_from_file_location("web_editor_modes", ROOT / "scripts" / "web_editor_modes.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    written = (ROOT / "src" / "techwright" / "web" / "static" / "diagram-modes.js").read_text(encoding="utf-8")
+    written = (ROOT / "editors" / "web" / "src" / "diagram-modes.js").read_text(encoding="utf-8")
     assert written == module.render(), "run: python scripts/web_editor_modes.py"
     fences = module.fence_names()
     assert fences["mermaid"] == "techwright-mermaid" and fences["puml"] == "techwright-plantuml"

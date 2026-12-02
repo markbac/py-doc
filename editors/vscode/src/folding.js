@@ -3,6 +3,7 @@
 // Folding for techwright's blocks in Markdown, beside VS Code's own folding of headings and lists:
 // [[IF:]] or [[NOT:]] to [[ENDIF]], [[BLOCK: name]] to [[ENDBLOCK]], [[LANDSCAPE]] to [[PORTRAIT]], a
 // [[LISTTABLE]] with its rows, and ::: fenced divs. Nothing inside a code fence counts.
+// The web editor (editors/web) folds with this too: after a change, run npm run build there.
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 const IF = /^\[\[(IF|NOT):[^\]]*\]\]\s*$/;

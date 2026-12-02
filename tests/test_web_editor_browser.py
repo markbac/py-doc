@@ -1,0 +1,113 @@
+"""The web editor in a browser: the bundled CodeMirror 6 with techwright's Markdown, served with nothing from the internet.
+
+It runs techwright web on a free port and drives it with Playwright, in its own Chromium or the system's
+Chrome. Without one the tests are skipped, unless ``TECHWRIGHT_BROWSER_TESTS=1`` (as in CI) makes that a failure.
+"""
+
+from __future__ import annotations
+
+import os
+import socket
+import threading
+import time
+
+import pytest
+
+pytest.importorskip("fastapi")
+uvicorn = pytest.importorskip("uvicorn")
+
+if os.environ.get("TECHWRIGHT_BROWSER_TESTS") == "1":
+    import playwright.sync_api as playwright  # in CI a missing Playwright is a failure, not a skip
+else:
+    playwright = pytest.importorskip("playwright.sync_api", reason="playwright is not installed")
+
+from techwright.web.app import Settings, create_app  # noqa: E402
+
+GUIDE = """---
+title: Guide
+---
+
+# Pump controller
+
+[[LANDSCAPE]]
+
+[[LANDSCAPEE]]
+
+```mermaid
+flowchart LR
+  A --> B
+```
+"""
+
+
+@pytest.fixture(scope="module")
+def browser():
+    attempts = []
+    if os.environ.get("TECHWRIGHT_CHROMIUM"):
+        attempts.append({"executable_path": os.environ["TECHWRIGHT_CHROMIUM"]})
+    attempts += [{}, {"channel": "chrome"}]
+    with playwright.sync_playwright() as pw:
+        errors = []
+        for options in attempts:
+            try:
+                found = pw.chromium.launch(**options)
+                break
+            except playwright.Error as exc:
+                errors.append(str(exc).splitlines()[0])
+        else:
+            if os.environ.get("TECHWRIGHT_BROWSER_TESTS") == "1":
+                pytest.fail(f"no browser for the editor tests: {'; '.join(errors)}")
+            pytest.skip("no Chromium or Chrome for the editor tests")
+        yield found
+        found.close()
+
+
+@pytest.fixture
+def served(tmp_path):
+    root = tmp_path / "ws"
+    (root / "demo").mkdir(parents=True)
+    (root / "demo" / "guide.md").write_text(GUIDE, encoding="utf-8")
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(create_app(Settings(root=root)), port=port, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    deadline = time.time() + 20
+    while not server.started and time.time() < deadline:
+        time.sleep(0.05)
+    yield f"http://127.0.0.1:{port}", root
+    server.should_exit = True
+    thread.join(10)
+
+
+def test_the_editor_marks_techwright_markdown_and_saves(browser, served):
+    url, root = served
+    page = browser.new_page()
+    errors, outside = [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda request: None if request.url.startswith(url) else outside.append(request.url))
+    page.goto(url + "/")
+    page.click("#tree >> text=demo")
+    page.click("#tree >> text=guide.md")
+    page.wait_for_selector(".cm-techwright-directive")
+    assert page.locator(".cm-techwright-unknown").inner_text() == "LANDSCAPEE"  # a typo stands out
+    assert page.locator(".cm-techwright-code").count() == 4  # the fence's lines
+    assert page.locator(".tok-heading").count() >= 1
+    page.hover(".cm-techwright-directive")
+    assert page.wait_for_selector(".cm-techwright-tip").inner_text() == "Landscape pages from here"
+
+    page.click(".cm-content")
+    page.keyboard.press("Control+End")
+    page.keyboard.type("\nnote")
+    page.wait_for_selector(".cm-tooltip-autocomplete")
+    page.keyboard.press("Enter")  # the snippet of a note callout
+    page.keyboard.type("Saved from the browser")
+    page.keyboard.press("Control+s")
+    deadline = time.time() + 10
+    while "Saved from the browser" not in (root / "demo" / "guide.md").read_text(encoding="utf-8"):
+        assert time.time() < deadline, "the file was not saved"
+        time.sleep(0.1)
+    assert "> [!NOTE]\n> Saved from the browser" in (root / "demo" / "guide.md").read_text(encoding="utf-8")
+    assert errors == [] and outside == []
+    page.close()
