@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import base64
 import contextlib
-import hmac
 import json
 import mimetypes
 import os
@@ -20,8 +18,13 @@ from starlette.background import BackgroundTask
 
 from .. import __version__
 from ..config import CONFIG_NAMES
+from ..hub.github import GitHubApp
+from ..hub.notify import Notifier
+from ..hub.spaces import Spaces
+from ..hub.store import Store
 from . import samples
 from .jobs import Job, JobManager, techwright_command
+from .people import People, git_identity, hub_file, install
 from .preview import KINDS as PREVIEW_KINDS
 from .preview import PreviewManager
 from .render import KINDS as RENDER_KINDS
@@ -62,11 +65,14 @@ WAITING = """<!doctype html><meta name="color-scheme" content="light dark">
 @dataclass
 class Settings:
     root: Path
-    password: str | None = None  # when set, the page asks for it (HTTP Basic, any user name)
-    user: str = "techwright"
     workers: int = 1  # jobs run at the same time
     timeout: float = 1800  # seconds a job may take
     output_dir: str = "out"  # where single-file conversions go, inside the project
+    default_role: str = "author"  # a signed-in user's role in a shared space that gives them none: none, reader, author
+    github: GitHubApp | None = None  # the server's GitHub App, for signing in with GitHub
+    ntfy_url: str = "https://ntfy.sh"  # where notifications are sent, to each user's own topic
+    url: str | None = None  # the address people open the page at, for links in notifications and GitHub's callback
+    notify_send: object = None  # how ntfy messages are sent; replaced in tests
 
 
 class SaveBody(BaseModel):
@@ -120,6 +126,17 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
     workspace = Workspace(settings.root)
     jobs = jobs or JobManager(settings.workers, settings.timeout)
     previews = previews or PreviewManager()
+    store = Store(hub_file(workspace.root))
+    people = People(workspace, store, Spaces(workspace.root, store, settings.default_role),
+                    Notifier(store, settings.ntfy_url, settings.url, settings.notify_send), settings.github)  # fmt: skip
+    name, email = git_identity(workspace.root)
+    people.solo.name, people.solo.email = name, email
+
+    def finished(job: Job) -> None:
+        if job.owner and job.state in ("ok", "failed"):
+            people.notify(job.owner, "job", f"{job.title}: {'done' if job.state == 'ok' else 'failed'}", "/")
+
+    jobs.on_finish.append(finished)
 
     @contextlib.asynccontextmanager
     async def lifespan(_app):
@@ -127,23 +144,12 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
         previews.close()  # the preview worker stops with the server
 
     app = FastAPI(title="techwright web", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
-    app.state.workspace, app.state.jobs, app.state.previews = workspace, jobs, previews
+    app.state.workspace, app.state.jobs, app.state.previews, app.state.people = workspace, jobs, previews, people
+    install(app, people)
+    need = people.need
 
-    # --- sign-in -------------------------------------------------------------------------------
-
-    @app.middleware("http")
-    async def password(request: Request, call_next):
-        if (
-            settings.password
-            and request.url.path != "/healthz"
-            and not _signed_in(request.headers.get("authorization"), settings.password)
-        ):
-            return Response(
-                "Sign in to techwright", 401, {"WWW-Authenticate": 'Basic realm="techwright", charset="UTF-8"'}
-            )
-        response = await call_next(request)
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        return response
+    def owner(request: Request) -> int:
+        return request.state.user.id
 
     @app.exception_handler(WorkspaceError)
     async def refused(_request: Request, exc: WorkspaceError):
@@ -179,8 +185,13 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
     # --- projects and files --------------------------------------------------------------------
 
     @app.get("/api/projects")
-    def projects():
-        return workspace.projects()
+    def projects(request: Request):
+        user = request.state.user
+        return [
+            p
+            for p in workspace.projects()
+            if any(people.spaces.role(user, space) for space in people.spaces.of_project(p["name"]))
+        ]
 
     @app.get("/api/samples")
     def list_samples():
@@ -190,8 +201,13 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
             for s in samples.available()
         ]  # fmt: skip
 
+    def made(request: Request, project: str) -> None:
+        """Whoever makes a project is an admin of it."""
+        if not people.single_user:
+            store.grant(project, owner(request), "admin")
+
     @app.post("/api/samples")
-    def add_sample(body: SampleBody):
+    def add_sample(body: SampleBody, request: Request):
         sample = next((s for s in samples.available() if s.name == body.name), None)
         if sample is None:
             raise WorkspaceError(f"No example project {body.name}", 404)
@@ -201,64 +217,88 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
                 break
             name = f"{sample.name}-{number}"
         copied = samples.install(sample, workspace.resolve(name))
+        made(request, name)
         return {"name": name, "files": len(copied)}
 
     @app.post("/api/projects")
-    def new_project(body: ProjectBody):
+    def new_project(body: ProjectBody, request: Request):
         name = body.name.strip()
-        if not NAME.match(name):
+        if not NAME.match(name) and not (name == "@" + request.state.user.login and not people.single_user):
             raise WorkspaceError("A project name is letters, digits, spaces, dots, dashes and underscores")
         path = workspace.resolve(name)
         if path.exists():
             raise WorkspaceError(f"{name} already exists", 409)
+        made(request, name)
         if body.init:
             job = jobs.start(
                 f"New project {name}", name,
                 techwright_command("init", name, "--name", body.title or name, "-y"), workspace.root,
+                owner=owner(request),
             )  # fmt: skip
             return {"name": name, "job": job.summary()}
         path.mkdir()
         return {"name": name}
 
     @app.get("/api/tree")
-    def tree(path: str = Query(...)):
-        return workspace.tree(path)
+    def tree(request: Request, path: str = Query(...)):
+        user = request.state.user
+        if not any(people.spaces.role(user, s) for s in people.spaces.of_project(workspace.project_of(path).name)):
+            need(request, path)
+        found = workspace.tree(path)
+
+        def shown(node: dict) -> bool:
+            if node["type"] == "dir":
+                node["children"] = [child for child in node["children"] if shown(child)]
+                return bool(node["children"]) or people.readable(user, node["path"])
+            return people.readable(user, node["path"])
+
+        shown(found)
+        return found
 
     @app.get("/api/file")
-    def read_file(path: str = Query(...)):
+    def read_file(request: Request, path: str = Query(...)):
+        need(request, path)
         full = workspace.resolve(path, must_exist=True)
         return {"path": path, "text": workspace.read_text(path), "modified": full.stat().st_mtime}
 
     @app.put("/api/file")
-    def save_file(body: SaveBody):
+    def save_file(body: SaveBody, request: Request):
+        need(request, body.path, "author")
         full = workspace.write_text(body.path, body.text)
         previews.changed(full)
         return {"path": body.path, "modified": full.stat().st_mtime}
 
     @app.post("/api/mkdir")
-    def mkdir(body: PathBody):
+    def mkdir(body: PathBody, request: Request):
+        need(request, body.path, "author")
         workspace.mkdir(body.path)
         return {"path": body.path}
 
     @app.post("/api/move")
-    def move(body: MoveBody):
+    def move(body: MoveBody, request: Request):
+        need(request, body.source, "author")
+        need(request, body.target, "author")
         moved = workspace.move(body.source, body.target)
         previews.changed(moved)
         return {"path": body.target}
 
     @app.delete("/api/path")
-    def delete(path: str = Query(...)):
+    def delete(request: Request, path: str = Query(...)):
+        if "/" not in path.strip("/") and not people.single_user:
+            need(request, path, "admin")  # a whole project: only its admins
+        need(request, path, "author")
         full = workspace.resolve(path, must_exist=True)
         workspace.delete(path)
         previews.changed(full)
         return {"deleted": path}
 
     @app.post("/api/upload")
-    def upload(folder: str = Form(...), files: list[UploadFile] = File(...), paths: str = Form("[]"),
-               unzip: bool = Form(False)):  # fmt: skip
+    def upload(request: Request, folder: str = Form(...), files: list[UploadFile] = File(...),
+               paths: str = Form("[]"), unzip: bool = Form(False)):  # fmt: skip
         """Files dropped on a folder. ``paths`` gives each file's path below the folder, for a dropped folder;
         a zip is unpacked when ``unzip`` is set."""
         relative = json.loads(paths) if paths else []
+        need(request, folder, "author")
         written: list[str] = []
         for index, upload_file in enumerate(files):
             name = relative[index] if index < len(relative) and relative[index] else upload_file.filename or "file"
@@ -269,6 +309,7 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
                 )
                 continue
             path = f"{folder.rstrip('/')}/{name}"
+            need(request, path, "author")
             workspace.write_bytes(path, upload_file.file)
             written.append(path)
         if written:
@@ -276,7 +317,8 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
         return {"written": written}
 
     @app.get("/api/download")
-    def download(path: str = Query(...)):
+    def download(request: Request, path: str = Query(...)):
+        need(request, path)
         full = workspace.resolve(path, must_exist=True)
         if full.is_dir():
             name, archive = workspace.zip_folder(path)
@@ -285,9 +327,10 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
         return FileResponse(full, filename=full.name)
 
     @app.get("/raw/{path:path}")
-    def raw(path: str):
+    def raw(path: str, request: Request):
         """A file as it is, for the explorer's picture view and a page's links. HTML is shown as text unless
         it is a techwright output, so an uploaded page cannot act as this site."""
+        need(request, path)
         full = workspace.resolve(path, must_exist=True)
         if not full.is_file():
             raise WorkspaceError(f"Not a file: {path}", 404)
@@ -298,7 +341,8 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
     # --- converting, building and linting -------------------------------------------------------
 
     @app.post("/api/convert")
-    def convert(body: ConvertBody):
+    def convert(body: ConvertBody, request: Request):
+        need(request, body.path, "author")
         if body.kind not in CONVERT:
             raise WorkspaceError(f"Convert to one of {', '.join(CONVERT)}")
         source = workspace.resolve(body.path, must_exist=True)
@@ -315,12 +359,13 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
                 job.result = {"outputs": [workspace.relative(output)]}
 
         job = jobs.start(f"{source.name} to {CONVERT[body.kind][1]}", project.name, command, source.parent,
-                         after=found)  # fmt: skip
+                         after=found, owner=owner(request))  # fmt: skip
         return job.summary()
 
     @app.post("/api/build")
-    def build(body: BuildBody):
+    def build(body: BuildBody, request: Request):
         project = workspace.project_of(body.project)
+        need(request, project.name, "author")
         if not any((project / name).is_file() for name in CONFIG_NAMES):
             raise WorkspaceError(f"{project.name} has no techwright.yml, so convert its files one at a time instead")
         args = ["build", *body.documents]
@@ -342,15 +387,19 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
 
         if body.combine:
             title = f"{project.name} as one PDF"
-        return jobs.start(title, project.name, techwright_command(*args), project, after=found).summary()
+        return jobs.start(title, project.name, techwright_command(*args), project, after=found,
+                          owner=owner(request)).summary()  # fmt: skip
 
     @app.post("/api/check")
-    def check(body: PathBody):
+    def check(body: PathBody, request: Request):
         project = workspace.project_of(body.path)
-        return jobs.start(f"Check {project.name}", project.name, techwright_command("check"), project).summary()
+        need(request, project.name)
+        return jobs.start(f"Check {project.name}", project.name, techwright_command("check"), project,
+                          owner=owner(request)).summary()  # fmt: skip
 
     @app.post("/api/lint")
-    def lint(body: LintBody):
+    def lint(body: LintBody, request: Request):
+        need(request, body.path)
         target = workspace.resolve(body.path, must_exist=True)
         project = workspace.project_of(body.path)
         report = project / WEB_DIR / "lint.json"
@@ -366,29 +415,43 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
             job.result = {"lint": data}
 
         command = techwright_command("lint", str(target), "--format", "json", "--output", str(report))
-        return jobs.start(f"Lint {workspace.relative(target)}", project.name, command, project, after=read).summary()
+        return jobs.start(f"Lint {workspace.relative(target)}", project.name, command, project, after=read,
+                          owner=owner(request)).summary()  # fmt: skip
+
+    def seen(request: Request, job: Job | None) -> Job:
+        """A job of a project the user can see, else not found."""
+        if (
+            job is None
+            or not (workspace.root / job.project).is_dir()
+            or not people.readable(request.state.user, job.project)
+        ):
+            raise WorkspaceError("No such job", 404)
+        return job
 
     @app.get("/api/jobs")
-    def list_jobs():
-        return [job.summary() for job in jobs.list()]
+    def list_jobs(request: Request):
+        return [job.summary() for job in jobs.list()
+                if (workspace.root / job.project).is_dir() and people.readable(request.state.user, job.project)]  # fmt: skip
 
     @app.get("/api/jobs/{job_id}")
-    def get_job(job_id: str, since: int = 0):
-        job = jobs.get(job_id)
-        if job is None:
-            raise WorkspaceError("No such job", 404)
+    def get_job(job_id: str, request: Request, since: int = 0):
+        job = seen(request, jobs.get(job_id))
         data = job.summary()
         data["log"], data["length"] = job.log[since:], len(job.log)
         return data
 
     @app.post("/api/jobs/{job_id}/stop")
-    def stop_job(job_id: str):
+    def stop_job(job_id: str, request: Request):
+        job = seen(request, jobs.get(job_id))
+        if job.owner != owner(request):
+            need(request, job.project, "author")
         return {"stopped": jobs.stop(job_id)}
 
     # --- live previews -------------------------------------------------------------------------
 
     @app.post("/api/preview")
-    def open_preview(body: PreviewBody):
+    def open_preview(body: PreviewBody, request: Request):
+        need(request, body.path)
         source = workspace.resolve(body.path, must_exist=True)
         if source.suffix.lower() not in (".md", ".markdown"):
             raise WorkspaceError("Only Markdown files have a preview")
@@ -397,9 +460,15 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
         preview = previews.open(source.resolve(), workspace.project_of(body.path).resolve(), body.kind)
         return preview.status()
 
+    def visible(request: Request, preview):
+        """A preview of a file the user can read, else None."""
+        if preview is None or not people.readable(request.state.user, workspace.relative(preview.source)):
+            return None
+        return preview
+
     @app.get("/api/preview/{preview_id}")
-    def preview_status(preview_id: str):
-        preview = previews.get(preview_id)
+    def preview_status(preview_id: str, request: Request):
+        preview = visible(request, previews.get(preview_id))
         if preview is None:
             raise WorkspaceError("That preview has ended; open it again", 404)
         data = preview.status()
@@ -408,8 +477,8 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
         return data
 
     @app.get("/preview/{preview_id}")
-    def preview_page(preview_id: str):
-        preview = previews.get(preview_id)
+    def preview_page(preview_id: str, request: Request):
+        preview = visible(request, previews.get(preview_id))
         if preview is None or not preview.output.is_file():
             return HTMLResponse(WAITING, headers=_no_store())
         page = preview.output.read_text(encoding="utf-8", errors="replace")
@@ -426,16 +495,6 @@ def jobs_python() -> str:
     import sys
 
     return sys.executable
-
-
-def _signed_in(header: str | None, password: str) -> bool:
-    if not header or not header.lower().startswith("basic "):
-        return False
-    try:
-        _user, _, given = base64.b64decode(header[6:]).decode("utf-8").partition(":")
-    except (ValueError, UnicodeDecodeError):
-        return False
-    return hmac.compare_digest(given.encode(), password.encode())
 
 
 def _no_store() -> dict:

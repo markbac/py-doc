@@ -159,10 +159,24 @@ jobs:
           echo "ff4c245072aa0628b298481de17a1c8026b1587410bbb8ab74f3c29cc0f19b9e  $RUNNER_TEMP/markdown.tmLanguage.json" | sha256sum -c -
           TECHWRIGHT_MARKDOWN_GRAMMAR="$RUNNER_TEMP/markdown.tmLanguage.json" node --test test/highlight.test.js
 
+  web-editor:
+    name: Web editor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: editors/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm ci --ignore-scripts  # the runner's own Node
+      - run: npm test
+      - name: The bundle in the package is what these sources build
+        run: npm run check
+
   gate:
     name: CI gate
     if: always()
-    needs: [lint, test, build, vscode]
+    needs: [lint, test, build, vscode, web-editor]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

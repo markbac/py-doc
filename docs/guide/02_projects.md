@@ -95,6 +95,11 @@ posters:                       # HTML posters that `techwright poster` builds
     orientation: landscape
     footer: {qr: "https://example.com/launch"}
 
+spaces:                        # folders with roles of their own in techwright web: see the techwright web chapter
+  design:
+    path: design
+    roles: {approver: [alice], author: [bob]}
+
 lint:
   exclude: [drafts]
   rules:

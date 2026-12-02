@@ -29,6 +29,8 @@ title: Quality requirements
 | QR-041 | Commands shall be argument lists, never shell strings built from user input. | Must | Met |
 | QR-042 | Downloaded tools shall be checked against recorded SHA-256 checksums when the image is built. | Must | Met |
 | QR-043 | Steps that change the machine (`techwright setup`) shall show what they will run and ask first. | Must | Met |
+| QR-044 | `techwright web` shall keep passwords hashed with scrypt, and sign-in sessions as hashes of their tokens, in cookies that scripts cannot read and other sites cannot use to change anything. A wrong password shall cost a second. | Must | Met |
+| QR-045 | The GitHub App's client secret shall be a setting of the server, never in a file of the workspace. | Must | Met |
 
 ## Reproducibility
 

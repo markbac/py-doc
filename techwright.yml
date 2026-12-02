@@ -35,6 +35,7 @@ documents:
       - docs/guide/13_writing_posters.md
       - docs/guide/14_writing_documents.md
       - docs/guide/15_writing_slides.md
+      - docs/guide/16_web.md
     outputs:
       docx: {toc: true}
       html: {toc: true}

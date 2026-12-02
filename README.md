@@ -35,7 +35,7 @@ The user guide, requirements and architecture are published at **<https://markba
 | `techwright wave` | Add the Wave Terminal sidebar widget that starts a live preview; inside Wave, every `--watch` preview opens in a Wave pane |
 | `techwright tools`, `doctor`, `setup` | Build and check the tool container, and install Docker Engine |
 | `techwright migrate` | Create `techwright.yml` from legacy `createdocs` build files |
-| `techwright web` | Serve techwright in the browser: a project explorer with drag-and-drop upload, an editor with live preview, and convert, build and lint jobs. See [deploy/web](deploy/web/README.md) for running it on a Docker server of your own |
+| `techwright web` | Serve techwright in the browser: a project explorer with drag-and-drop upload, an editor with live preview, and convert, build and lint jobs. For you alone, or for a team with accounts, GitHub sign-in, roles and notifications (see [techwright web](docs/guide/16_web.md)). See [deploy/web](deploy/web/README.md) for running it on a Docker server of your own |
 
 The old commands `py-doc2docx`, `py-doc2slides`, `py-doclint` and `py-c4-exporter` still work and print a one-line note naming their replacement.
 
@@ -118,12 +118,15 @@ src/
 │   ├── icons.py          # the icon packs of poster blocks; icons_cli.py is techwright icons
 │   ├── deck.py           # an HTML deck: the slides of a deck as one self-contained page
 │   ├── watch.py          # the --watch loop and preview server of poster, docx and slides
+│   ├── web/              # techwright web: the server, its page, and people.py for sign-in, roles and notifications
+│   ├── hub/              # the server's people: accounts, sessions, roles in spaces, notifications, GitHub sign-in
 │   └── wave.py           # Wave Terminal: the preview in a Wave pane, the sidebar widget, doctor's line
 ├── py_doc/               # old import names, kept as aliases: py_doc is techwright's name before the rename
 ├── pydoc2docx/
 ├── pydoc2slides/
 └── pydoclint/
 editors/vscode/           # VS Code extension: the --watch live preview, highlighting, folding and snippets
+editors/web/              # the web editor's sources: CodeMirror 6, bundled into web/static/editor.js (npm run build)
 docs/                     # techwright's own user guide, requirements and architecture
 examples/                 # a project that uses every feature
 tests/
@@ -137,6 +140,7 @@ python -m pytest
 ruff check .
 techwright lint docs --strict
 cd editors/vscode && npm ci && npm run lint && npm test   # the VS Code extension
+cd editors/web && npm ci && npm test && npm run check  # the web editor, and that its bundle is up to date
 ```
 
 CI runs on Linux and Windows with Python 3.14, the newest supported. Python 3.10, the oldest supported, is not tested in CI. macOS is not supported.

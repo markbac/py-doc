@@ -30,6 +30,7 @@ class Job:
     cwd: Path
     timeout: float
     after: Callable[[Job], None] | None = None  # run when the job ends, such as reading a lint report
+    owner: int = 0  # the id of the user who started it; 0 in single-user mode
     state: str = "queued"  # queued, running, ok, failed, stopped
     returncode: int | None = None
     log: str = ""
@@ -72,8 +73,11 @@ class JobManager:
         *,
         after: Callable[[Job], None] | None = None,
         timeout: float | None = None,
+        owner: int = 0,
     ) -> Job:
-        job = Job(uuid.uuid4().hex[:12], title, project, list(command), Path(cwd), timeout or self.timeout, after)
+        job = Job(
+            uuid.uuid4().hex[:12], title, project, list(command), Path(cwd), timeout or self.timeout, after, owner
+        )
         with self.lock:
             self.jobs[job.id] = job
             self._forget_old()

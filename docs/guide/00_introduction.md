@@ -38,6 +38,7 @@ This guide is for the people who write and build documentation with techwright. 
 | `techwright template` | Checks and lists the styles of a Word or PowerPoint template |
 | `techwright tools`, `doctor`, `setup` | Builds and checks the tool container, and installs Docker Engine |
 | `techwright migrate` | Creates `techwright.yml` from legacy `createdocs` build files |
+| `techwright web` | Serves techwright in the browser, for you alone or for a team with accounts and roles |
 
 Pandoc writes every output, and it runs in a container with every other tool, so only Python and Docker need installing. The linter reads Markdown with a parser of its own, so code, links and front matter are never checked as prose.
 
@@ -58,6 +59,7 @@ Pandoc writes every output, and it runs in a container with every other tool, so
 1. [Writing a poster](13_writing_posters.md): a poster from a blank file to a printed page.
 1. [Writing a document](14_writing_documents.md): a technical document from an outline to a reviewed Word, PDF or HTML file.
 1. [Writing a slide deck](15_writing_slides.md): a PowerPoint deck in Markdown, with notes, columns and diagrams.
+1. [techwright web](16_web.md): techwright in the browser: accounts, spaces and roles, notifications, the editor and GitHub sign-in.
 
 ## The examples
 

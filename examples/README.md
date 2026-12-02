@@ -209,6 +209,18 @@ techwright site build       # pages in site/docs/<document>/, the site in site/b
 
 Each source file is a page, with its diagrams, callouts and captions. `site/mkdocs.yml` is yours to change: techwright writes only the pages and `site/techwright-nav.yml`, which `mkdocs.yml` takes in with `INHERIT`. Change `engine: mkdocs` to `engine: starlight` and use another `dir` for an Astro + Starlight site.
 
+## In techwright web
+
+`spaces:` in `techwright.yml` gives the project, its architecture and its guide roles in techwright web. Open the project in the web page as an account named in it, such as `bob`, to see what each role may do:
+
+```bash
+techwright web user add alice --admin --root ..   # the workspace is the folder that holds this one
+techwright web user add bob --root ..
+techwright web --root .. --default-role reader
+```
+
+`bob` may change `architecture/` and only read the rest. The [techwright web](../docs/guide/16_web.md) chapter of the user guide covers accounts, spaces and roles.
+
 ## Structurizr and C4
 
 ```bash

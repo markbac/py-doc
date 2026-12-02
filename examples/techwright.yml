@@ -243,3 +243,17 @@ posters:
   diagrams:
     source: poster/diagrams.md     # one small example of every diagram the tool container draws, in the poster's theme
 
+
+# In techwright web, the project is a space, and these folders are spaces of their own, with roles.
+# The names are account names on the server: local ones, or GitHub user names. Someone's role is the
+# highest of what this file gives, what an admin gives on the server, and the server's default role.
+spaces:
+  all:
+    path: .                            # the project's own roles
+    roles: {admin: [alice]}
+  architecture:
+    path: architecture
+    roles: {approver: [alice], author: [bob]}
+  guide:
+    path: docs/guide
+    roles: {author: [carol], reader: [dave]}

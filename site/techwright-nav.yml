@@ -18,6 +18,7 @@ nav:
   - Writing a poster: user-guide/13-writing-posters.md
   - Writing a document: user-guide/14-writing-documents.md
   - Writing a slide deck: user-guide/15-writing-slides.md
+  - techwright web: user-guide/16-web.md
 - techwright diagram gallery:
   - Introduction: gallery/00-introduction.md
   - Graphviz, ditaa, blockdiag and Pikchr: gallery/01-general.md

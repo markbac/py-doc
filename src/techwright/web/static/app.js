@@ -33,6 +33,7 @@ async function api(method, url, body) {
   if (body instanceof FormData) options.body = body;
   else if (body !== undefined) { options.body = JSON.stringify(body); options.headers["Content-Type"] = "application/json"; }
   const response = await fetch(url, options);
+  if (response.status === 401 && !url.startsWith("/auth/")) { location.href = "/login"; throw new Error("Sign in first"); }
   const kind = response.headers.get("content-type") || "";
   const data = kind.includes("json") ? await response.json() : await response.text();
   if (!response.ok) {
@@ -60,6 +61,8 @@ function dialog(title, fields, okLabel = "OK") {
     const modal = $("#modal"), body = $("#modal-body");
     $("#modal-title").textContent = title;
     $("#modal-ok").textContent = okLabel;
+    $("#modal-cancel").hidden = false;
+    $("#modal-form").classList.remove("wide");
     body.replaceChildren();
     const inputs = {};
     for (const field of fields) {
@@ -69,8 +72,13 @@ function dialog(title, fields, okLabel = "OK") {
         body.append(el("label", { class: "check" }, input, el("span", {}, field.title ? el("b", {}, field.title + ". ") : null, field.label)));
       } else if (field.type === "text-only") {
         body.append(el("p", {}, field.label));
+      } else if (field.type === "select") {
+        const input = el("select", {}, ...field.options.map(([value, label]) => el("option", { value, selected: value === field.value }, label)));
+        inputs[field.name] = input;
+        body.append(el("label", {}, field.label), input);
       } else {
-        const input = el("input", { type: "text", value: field.value || "", placeholder: field.placeholder || "" });
+        const input = el("input", { type: field.type || "text", value: field.value || "", placeholder: field.placeholder || "",
+          autocomplete: field.type === "password" ? "new-password" : "off" });
         inputs[field.name] = input;
         body.append(el("label", {}, field.label), input);
       }
@@ -79,7 +87,7 @@ function dialog(title, fields, okLabel = "OK") {
     $("#modal-form").onsubmit = (event) => {
       event.preventDefault();
       const result = {};
-      for (const [name, input] of Object.entries(inputs)) result[name] = input.type === "checkbox" ? input.checked : input.value.trim();
+      for (const [name, input] of Object.entries(inputs)) result[name] = input.type === "checkbox" ? input.checked : input.type === "password" ? input.value : input.value.trim();
       close(result);
     };
     $("#modal-cancel").onclick = () => close(null);
@@ -87,6 +95,23 @@ function dialog(title, fields, okLabel = "OK") {
     const first = body.querySelector("input[type=text]");
     if (first) { first.focus(); const dot = first.value.lastIndexOf("."); first.setSelectionRange(0, dot > 0 ? dot : first.value.length); }
     else $("#modal-ok").focus();
+  });
+}
+/** A dialog of content of its own, such as a list with buttons; ``fill(body, refill)`` builds it. */
+function panel(title, fill) {
+  return new Promise((resolve) => {
+    const modal = $("#modal"), body = $("#modal-body");
+    $("#modal-title").textContent = title;
+    $("#modal-ok").textContent = "Close";
+    $("#modal-cancel").hidden = true;
+    $("#modal-form").classList.add("wide");
+    const refill = () => Promise.resolve(fill(body, refill)).catch(fail);
+    body.replaceChildren();
+    refill();
+    const close = () => { modal.hidden = true; $("#modal-cancel").hidden = false; $("#modal-form").onsubmit = null; resolve(); };
+    $("#modal-form").onsubmit = (event) => { event.preventDefault(); close(); };
+    $("#modal-cancel").onclick = close;
+    modal.hidden = false;
   });
 }
 const ask = (title, label, value) => dialog(title, [{ name: "value", label, value }]).then((r) => r && r.value);
@@ -298,8 +323,8 @@ function pickFiles(folder, directory = false) {
 
 // --- menus -----------------------------------------------------------------------------------
 
-function hideMenus() { $("#context").hidden = true; $("#convert-menu").hidden = true; }
-document.addEventListener("click", (e) => { if (!e.target.closest(".context, .menu, #convert-button")) hideMenus(); });
+function hideMenus() { for (const menu of document.querySelectorAll(".context, .menu")) menu.hidden = true; }
+document.addEventListener("click", (e) => { if (!e.target.closest(".context, .menu, .menu-wrap > button")) hideMenus(); });
 
 function showContext(event, items) {
   const menu = $("#context");
@@ -333,7 +358,7 @@ function contextMenu(event, node, project) {
         { text: "Export as one PDF", run: () => exportPdf(path) },
         { text: "Check (no build)", run: () => runJob("/api/check", { path }) }, "-");
     }
-    items.push({ text: "Lint the project", run: () => lint(path) }, "-");
+    items.push({ text: "Lint the project", run: () => lint(path) }, { text: "Roles…", run: () => spaceRoles(path) }, "-");
   } else if (!dir && isMarkdown(path)) {
     items.push({ text: "Open", run: () => openFile(path) },
       { text: "Preview as document", run: () => openFile(path).then(() => setPreview("document")) },
@@ -449,48 +474,8 @@ let editor = null;
 const host = $("#editor-host");
 
 function makeEditor() {
-  if (window.CodeMirror) {
-    editor = CodeMirror(host, {
-      lineNumbers: true, lineWrapping: true, indentUnit: 2, tabSize: 4, indentWithTabs: false,
-      extraKeys: {
-        "Ctrl-S": () => saveActive(), "Cmd-S": () => saveActive(),
-        Enter: "newlineAndIndentContinueMarkdownList",
-        Tab: (cm) => cm.somethingSelected() ? cm.indentSelection("add") : cm.replaceSelection("  "),
-      },
-    });
-    editor.on("change", (_cm, change) => { if (change.origin !== "setValue") edited(); });
-    // Hover a directive to see what it does; one techwright does not know says so
-    editor.getWrapperElement().addEventListener("mouseover", (event) => {
-      const span = event.target;
-      if (!span.className || !/cm-techwright-(directive|condition|unknown)/.test(span.className)) return;
-      const tips = window.TECHWRIGHT_TOOLTIPS || {};
-      span.title = tips[span.textContent] || `[[${span.textContent}]] is not a techwright directive`;
-    });
-  } else {
-    // The editor scripts come from a CDN; without them a plain text box still works
-    const area = el("textarea", { class: "plain", spellcheck: "false" });
-    host.append(area);
-    editor = {
-      plain: area, docs: new Map(),
-      getValue: () => area.value, setValue: (v) => (area.value = v), focus: () => area.focus(),
-      swapDoc: () => {}, setCursor: (line) => { const lines = area.value.split("\n").slice(0, line); area.focus(); area.selectionStart = area.selectionEnd = lines.join("\n").length; },
-      getWrapperElement: () => area, refresh: () => {},
-    };
-    area.addEventListener("input", edited);
-    area.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); saveActive(); } });
-  }
+  editor = TechwrightEditor.create(host, { onChange: edited, onSave: () => saveActive() });
   editor.getWrapperElement().hidden = true;
-}
-
-function modeFor(path) {
-  if (isMarkdown(path)) {
-    return CodeMirror.modes["techwright-markdown"] ? "techwright-markdown" : { name: "gfm", highlightFormatting: true, fencedCodeBlockHighlighting: true };
-  }
-  if (/\.ya?ml$/i.test(path)) return "yaml";
-  if (/\.(json|js)$/i.test(path)) return { name: "javascript", json: /\.json$/i.test(path) };
-  if (/\.py$/i.test(path)) return "python";
-  if (/\.(svg|xml|html?|bpmn)$/i.test(path)) return "xml";
-  return "text/plain";
 }
 
 async function openFile(path, line = null) {
@@ -505,7 +490,7 @@ async function openFile(path, line = null) {
       } catch (error) {
         if (/not a text|too large/.test(error.message)) doc.kind = "binary"; else return fail(error);
       }
-      if (doc.kind === "text" && window.CodeMirror) doc.editorDoc = CodeMirror.Doc(doc.text, modeFor(path));
+      if (doc.kind === "text") doc.editorDoc = editor.newDoc(doc.text, path);
     }
     state.docs.set(path, doc);
   }
@@ -513,6 +498,7 @@ async function openFile(path, line = null) {
   store.set("active", path);
   renderTabs();
   showActive();
+  showView("edit");
   if (line && doc.kind === "text") jumpTo(line);
 }
 
@@ -531,7 +517,7 @@ function showActive() {
   $("#lint-file").disabled = !markdown;
   if (doc.kind === "text") {
     wrapper.hidden = false;
-    if (doc.editorDoc) editor.swapDoc(doc.editorDoc); else { editor.plain && (editor.plain.value = doc.text); }
+    editor.swapDoc(doc.editorDoc);
     editor.refresh();
     editor.focus();
   } else {
@@ -574,13 +560,7 @@ async function closeDoc(path, force = false) {
 }
 
 function jumpTo(line) {
-  if (!editor.addLineClass) return editor.setCursor(line);
-  const index = Math.max(0, line - 1);
-  editor.setCursor({ line: index, ch: 0 });
-  editor.scrollIntoView({ line: index, ch: 0 }, 120);
-  const handle = editor.addLineClass(index, "background", "lint-line");
-  setTimeout(() => editor.removeLineClass(handle, "background", "lint-line"), 2500);
-  editor.focus();
+  editor.jumpTo(line);
 }
 
 let saveTimer = null;
@@ -604,12 +584,12 @@ const saveActive = () => { const doc = state.docs.get(state.active); if (doc) sa
 
 async function saveDoc(doc) {
   if (doc.kind !== "text" || doc.saving) return;
-  const text = doc.editorDoc ? doc.editorDoc.getValue() : (doc.path === state.active ? editor.getValue() : doc.text);
+  const text = doc.editorDoc.getValue();
   doc.saving = true; updateSaveState();
   try {
     const result = await api("PUT", "/api/file", { path: doc.path, text });
     doc.text = text; doc.modified = result.modified; doc.error = null;
-    const now = doc.editorDoc ? doc.editorDoc.getValue() : editor.getValue();
+    const now = doc.editorDoc.getValue();
     doc.dirty = now !== text;
     if (doc.dirty && $("#autosave").checked) { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveDoc(doc), 900); }
   } catch (error) { doc.error = error.message; }
@@ -624,7 +604,7 @@ async function reloadIfChanged(doc) {
     const data = await api("GET", "/api/file" + q({ path: doc.path }));
     if (data.modified !== doc.modified && data.text !== doc.text) {
       doc.text = data.text; doc.modified = data.modified;
-      if (doc.editorDoc) doc.editorDoc.setValue(data.text); else if (doc.path === state.active) editor.setValue(data.text);
+      doc.editorDoc.setValue(data.text);
     }
   } catch { /* gone: left as it is */ }
 }
@@ -910,7 +890,16 @@ function showSide(name) {
   store.set("side", name);
 }
 document.querySelectorAll(".side-tabs button").forEach((b) => b.addEventListener("click", () => showSide(b.dataset.side)));
-$("#jobs-badge").addEventListener("click", () => showSide("jobs"));
+$("#jobs-badge").addEventListener("click", () => { showSide("jobs"); showView("side"); });
+
+// On a phone one pane shows at a time, chosen in the bar at the bottom
+function showView(name) {
+  $("#layout").dataset.view = name;
+  document.querySelectorAll("#phone-nav button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+  if (name === "edit") editor.refresh();
+}
+document.querySelectorAll("#phone-nav button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
+$("#find").addEventListener("click", () => editor.find());
 
 function splitters() {
   const layout = $("#layout");

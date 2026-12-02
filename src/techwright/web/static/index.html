@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>techwright</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232f6fdf'/%3E%3Cpath d='M9 7h9l6 6v12H9z' fill='%23fff'/%3E%3Cpath d='M18 7v6h6' fill='%23b8cdf5'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
@@ -14,6 +12,14 @@
   <div class="brand"><span class="logo"></span>techwright <span class="muted" id="version"></span></div>
   <div class="spacer"></div>
   <button class="ghost" id="jobs-badge" title="Jobs">Jobs <span class="count" id="jobs-running" hidden>0</span></button>
+  <div class="menu-wrap">
+    <button class="ghost" id="notes-badge" title="Notifications" hidden>🔔 <span class="count" id="notes-unread" hidden>0</span></button>
+    <div class="menu notes" id="notes-menu" hidden></div>
+  </div>
+  <div class="menu-wrap">
+    <button class="ghost" id="user-button" title="Your account"></button>
+    <div class="menu right" id="user-menu" hidden></div>
+  </div>
   <button class="ghost" id="theme-toggle" title="Light or dark">◐</button>
 </header>
 
@@ -49,6 +55,7 @@
         <div class="menu" id="convert-menu" hidden></div>
       </div>
       <button id="lint-file">Lint</button>
+      <button id="find" title="Find and replace in this file (Ctrl+F)">Find</button>
     </div>
     <div class="editor-host" id="editor-host">
       <div class="welcome" id="welcome">
@@ -90,6 +97,12 @@
   </section>
 </main>
 
+<nav class="phone-nav" id="phone-nav">
+  <button data-view="files" class="active">Files</button>
+  <button data-view="edit">Editor</button>
+  <button data-view="side">Preview</button>
+</nav>
+
 <div class="context" id="context" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <div class="modal-back" id="modal" hidden>
@@ -105,40 +118,9 @@
 <input type="file" id="file-input" multiple hidden>
 <input type="file" id="folder-input" webkitdirectory hidden>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/mode/simple.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/meta.min.js"></script>
 <!-- The languages of fenced code blocks, found by the name after the fence (```python) -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/shell/shell.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/powershell/powershell.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/go/go.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/rust/rust.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/toml/toml.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/properties/properties.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/dockerfile/dockerfile.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/lua/lua.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/diff/diff.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clojure/clojure.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/ruby/ruby.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/stex/stex.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/gfm/gfm.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/mode/overlay.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/yaml/yaml.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/yaml-frontmatter/yaml-frontmatter.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/searchcursor.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/search.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/continuelist.min.js"></script>
-<script src="/static/diagram-modes.js"></script>
-<script src="/static/techwright-mode.js"></script>
+<script src="/static/editor.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/people.js"></script>
 </body>
 </html>

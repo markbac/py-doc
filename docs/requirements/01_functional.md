@@ -154,3 +154,18 @@ title: Functional requirements
 | FR-142 | `techwright doctor` shall say what works, what does not and what to do about it. | Must | Met |
 | FR-143 | `techwright tools` shall build, inspect, save, load and prune the image, and record tool checksums. | Should | Met |
 | FR-144 | The scientific libraries shall be in a second, optional image built on the tool image and tagged by the hash of both definitions. It shall be built the first time a fence needs it, or by `techwright tools build --science`. | Could | Met |
+
+## techwright web
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| FR-180 | With no accounts, `techwright web` shall be in single-user mode: the one user is named by `git config`, may do everything, and the server listens on this computer only. | Must | Met |
+| FR-181 | `techwright web` shall have local accounts, with hashed passwords, and accounts that sign in with GitHub through the server's GitHub App. Once there is an account, every request shall need one. | Must | Met |
+| FR-182 | Every project shall be a space, and its `techwright.yml` shall be able to name folders of it as spaces with roles. A user's role in a space shall be the highest of the file's, the server's grant and the server's default. | Must | Met |
+| FR-183 | The roles shall be `reader`, `author`, `reviewer`, `approver` and `admin`. Seeing a file shall need `reader`, changing it or building `author`, and giving roles `admin`. A user shall not see what they have no role in. | Must | Met |
+| FR-184 | A project folder named `@login` shall be that user's personal space, seen by no one else unless they give a role in it. | Should | Met |
+| FR-185 | When someone signs in with GitHub, they and the admins shall be told of each space they may change whose GitHub repository they cannot push to through the App. | Should | Met |
+| FR-186 | Users shall be notified in the page and on their own ntfy topic. They are told of a role given or taken away, a job of theirs that ended, and missing GitHub access. | Should | Met |
+| FR-187 | The editor shall highlight, fold, hover and complete techwright's Markdown as the VS Code extension does, from one file built into the package, with nothing loaded from the internet. | Must | Met |
+| FR-188 | On a phone, the page shall show one part at a time, with reading, finding and small edits. | Should | Met |
+| FR-189 | The shared password of earlier versions shall become an admin account named `admin` when the server has no accounts yet. | Must | Met |
