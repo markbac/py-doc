@@ -166,7 +166,7 @@ code { font-family: var(--mono); font-size: .92em; background: var(--panel-2); p
 .menu button:hover, .context button:hover { background: var(--accent-soft); }
 .context hr { border: none; border-top: 1px solid var(--line); margin: 4px 0; }
 .context .danger { color: var(--danger); }
-.context .label { padding: 4px 10px 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.context .label, .menu .label { padding: 4px 10px 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .modal-back { position: fixed; inset: 0; background: rgba(10, 15, 25, .45); display: grid; place-items: center; z-index: 50; }
 .modal { background: var(--panel); border-radius: 10px; box-shadow: var(--shadow); padding: 18px 20px; width: min(440px, calc(100vw - 32px)); }
 .modal h2 { margin: 0 0 12px; font-size: 16px; }
@@ -218,3 +218,37 @@ button.small { font-size: 12px; padding: 2px 8px; margin-right: 6px; color: var(
   .layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 35%) minmax(0, 1fr) minmax(0, 40%); }
   .splitter { display: none; }
 }
+
+/* The sign-in page */
+body.login-page { align-items: center; justify-content: center; overflow: auto; padding: 16px; }
+.login { width: 100%; max-width: 340px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: var(--shadow); padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.login h1 { display: flex; align-items: center; gap: 10px; font-size: 20px; margin: 0 0 4px; }
+.login label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 13px; }
+.login input { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-size: 15px; }
+.login input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.login button, .login .button { padding: 8px 10px; font-size: 15px; }
+.login .button { display: block; text-align: center; text-decoration: none; color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; background: var(--panel-2); }
+.login .button:hover { border-color: var(--accent); }
+.login .error { color: var(--danger); margin: 0; min-height: 1.2em; font-size: 13px; }
+.login .or { text-align: center; color: var(--muted); margin: 0 0 8px; font-size: 13px; }
+
+/* Notifications, the account menu, users and roles */
+.menu.notes { width: min(360px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; }
+.menu .note { padding: 6px 10px; border-radius: 5px; border-left: 3px solid transparent; }
+.menu .note.unread { border-left-color: var(--accent); background: var(--accent-soft); }
+.menu .note + .note { margin-top: 2px; }
+.menu .menu-note { margin: 4px 10px 6px; max-width: 260px; }
+.tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 9px; background: var(--panel-2);
+  color: var(--muted); font-size: 11px; font-weight: normal; vertical-align: middle; }
+table.people { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
+table.people td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.people td.actions { text-align: right; white-space: nowrap; }
+table.people td.actions button { margin-left: 4px; }
+.modal .space { border-top: 1px solid var(--line); padding: 8px 0; }
+.modal .space h3 { font-size: 14px; margin: 4px 0 6px; }
+.modal-row { display: flex; gap: 8px; flex-wrap: wrap; }
+button.danger { color: var(--danger); }
+.modal.wide { width: min(680px, calc(100vw - 32px)); max-width: none; }
+.modal.wide #modal-body { max-height: 65vh; overflow: auto; }

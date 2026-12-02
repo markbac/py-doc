@@ -16,6 +16,7 @@ import yaml
 
 from . import poster_settings
 from .files import DEFAULT_EXCLUDE_DIRS
+from .hub.roles import ROLES
 from .lint.config import ACRONYM_SCOPES, DEFAULT_ALLOWED_ACRONYMS, LintConfig, MarkdownlintSettings
 from .lint.structure import StructureRuleError, load_rules, parse_rules
 from .lint.vale_config import ValeConfigError, parse_vale
@@ -206,6 +207,15 @@ class PosterConfig:
 
 
 @dataclass
+class SpaceConfig:
+    """A space of ``techwright web``: a folder of the project, and who has which role in it."""
+
+    name: str
+    path: Path
+    roles: dict[str, list[str]] = field(default_factory=dict)  # role: the logins that have it
+
+
+@dataclass
 class ProjectConfig:
     root: Path
     name: str | None = None
@@ -223,6 +233,7 @@ class ProjectConfig:
     posters: dict[str, PosterConfig] = field(default_factory=dict)
     mermaid: dict = field(default_factory=dict)  # diagrams.mermaid: the Mermaid configuration of every Mermaid diagram
     blocks_theme: str | Path | None = None  # diagrams.theme: the theme poster blocks are drawn in, in documents
+    spaces: dict[str, SpaceConfig] = field(default_factory=dict)
     reserved: dict[str, Any] = field(default_factory=dict)
 
     def output_path(self, document: DocumentConfig, fmt: str, version: str | None = None) -> Path:
@@ -294,6 +305,23 @@ def _ignore_new_state_folder(gitignore: Path) -> None:
     logger.warning("%s: added .techwright/, the new name of .py-doc/", gitignore)
 
 
+def _parse_space(name: str, raw: Any, root: Path) -> SpaceConfig:
+    where = f"spaces.{name}"
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
+        raise ConfigError(f"{where}: a space's name is letters, digits, dots, dashes and underscores")
+    data = _mapping(raw, where)
+    _only(data, ("path", "roles"), where)
+    path = _path(root, data.get("path"), f"{where}.path")
+    if path != root.resolve() and root.resolve() not in path.parents:
+        raise ConfigError(f"{where}.path must be a folder of the project")
+    roles = _mapping(data.get("roles") or {}, f"{where}.roles")
+    _only(roles, ROLES, f"{where}.roles")
+    for role, logins in roles.items():
+        if not isinstance(logins, list) or not all(isinstance(login, str) and login for login in logins):
+            raise ConfigError(f"{where}.roles.{role} must be a list of user names")
+    return SpaceConfig(name, path, {role: list(logins) for role, logins in roles.items()})
+
+
 # --- checking helpers ----------------------------------------------------------------------------
 
 
@@ -348,6 +376,7 @@ def parse_config(data: Any, root: Path) -> ProjectConfig:
             "poster",
             "posters",
             "diagrams",
+            "spaces",
             *RESERVED_SECTIONS,
         ),
         "the top level",
@@ -388,6 +417,8 @@ def parse_config(data: Any, root: Path) -> ProjectConfig:
         theme = _typed(diagrams, "theme", str, "diagrams")
         config.blocks_theme = _path(root, theme, "diagrams.theme") if theme.endswith((".yml", ".yaml")) else theme
     config.runtime = _parse_runtime(_mapping(top.get("runtime", {}), "runtime"))
+    for name, raw in _mapping(top.get("spaces") or {}, "spaces").items():
+        config.spaces[str(name)] = _parse_space(str(name), raw, root)
     reports = _mapping(top.get("reports", {}), "reports")
     _only(reports, ("path",), "reports")
     if "path" in reports:

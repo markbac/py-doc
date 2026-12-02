@@ -33,6 +33,7 @@ async function api(method, url, body) {
   if (body instanceof FormData) options.body = body;
   else if (body !== undefined) { options.body = JSON.stringify(body); options.headers["Content-Type"] = "application/json"; }
   const response = await fetch(url, options);
+  if (response.status === 401 && !url.startsWith("/auth/")) { location.href = "/login"; throw new Error("Sign in first"); }
   const kind = response.headers.get("content-type") || "";
   const data = kind.includes("json") ? await response.json() : await response.text();
   if (!response.ok) {
@@ -60,6 +61,8 @@ function dialog(title, fields, okLabel = "OK") {
     const modal = $("#modal"), body = $("#modal-body");
     $("#modal-title").textContent = title;
     $("#modal-ok").textContent = okLabel;
+    $("#modal-cancel").hidden = false;
+    $("#modal-form").classList.remove("wide");
     body.replaceChildren();
     const inputs = {};
     for (const field of fields) {
@@ -69,8 +72,13 @@ function dialog(title, fields, okLabel = "OK") {
         body.append(el("label", { class: "check" }, input, el("span", {}, field.title ? el("b", {}, field.title + ". ") : null, field.label)));
       } else if (field.type === "text-only") {
         body.append(el("p", {}, field.label));
+      } else if (field.type === "select") {
+        const input = el("select", {}, ...field.options.map(([value, label]) => el("option", { value, selected: value === field.value }, label)));
+        inputs[field.name] = input;
+        body.append(el("label", {}, field.label), input);
       } else {
-        const input = el("input", { type: "text", value: field.value || "", placeholder: field.placeholder || "" });
+        const input = el("input", { type: field.type || "text", value: field.value || "", placeholder: field.placeholder || "",
+          autocomplete: field.type === "password" ? "new-password" : "off" });
         inputs[field.name] = input;
         body.append(el("label", {}, field.label), input);
       }
@@ -79,7 +87,7 @@ function dialog(title, fields, okLabel = "OK") {
     $("#modal-form").onsubmit = (event) => {
       event.preventDefault();
       const result = {};
-      for (const [name, input] of Object.entries(inputs)) result[name] = input.type === "checkbox" ? input.checked : input.value.trim();
+      for (const [name, input] of Object.entries(inputs)) result[name] = input.type === "checkbox" ? input.checked : input.type === "password" ? input.value : input.value.trim();
       close(result);
     };
     $("#modal-cancel").onclick = () => close(null);
@@ -87,6 +95,23 @@ function dialog(title, fields, okLabel = "OK") {
     const first = body.querySelector("input[type=text]");
     if (first) { first.focus(); const dot = first.value.lastIndexOf("."); first.setSelectionRange(0, dot > 0 ? dot : first.value.length); }
     else $("#modal-ok").focus();
+  });
+}
+/** A dialog of content of its own, such as a list with buttons; ``fill(body, refill)`` builds it. */
+function panel(title, fill) {
+  return new Promise((resolve) => {
+    const modal = $("#modal"), body = $("#modal-body");
+    $("#modal-title").textContent = title;
+    $("#modal-ok").textContent = "Close";
+    $("#modal-cancel").hidden = true;
+    $("#modal-form").classList.add("wide");
+    const refill = () => Promise.resolve(fill(body, refill)).catch(fail);
+    body.replaceChildren();
+    refill();
+    const close = () => { modal.hidden = true; $("#modal-cancel").hidden = false; $("#modal-form").onsubmit = null; resolve(); };
+    $("#modal-form").onsubmit = (event) => { event.preventDefault(); close(); };
+    $("#modal-cancel").onclick = close;
+    modal.hidden = false;
   });
 }
 const ask = (title, label, value) => dialog(title, [{ name: "value", label, value }]).then((r) => r && r.value);
@@ -298,8 +323,8 @@ function pickFiles(folder, directory = false) {
 
 // --- menus -----------------------------------------------------------------------------------
 
-function hideMenus() { $("#context").hidden = true; $("#convert-menu").hidden = true; }
-document.addEventListener("click", (e) => { if (!e.target.closest(".context, .menu, #convert-button")) hideMenus(); });
+function hideMenus() { for (const menu of document.querySelectorAll(".context, .menu")) menu.hidden = true; }
+document.addEventListener("click", (e) => { if (!e.target.closest(".context, .menu, .menu-wrap > button")) hideMenus(); });
 
 function showContext(event, items) {
   const menu = $("#context");
@@ -333,7 +358,7 @@ function contextMenu(event, node, project) {
         { text: "Export as one PDF", run: () => exportPdf(path) },
         { text: "Check (no build)", run: () => runJob("/api/check", { path }) }, "-");
     }
-    items.push({ text: "Lint the project", run: () => lint(path) }, "-");
+    items.push({ text: "Lint the project", run: () => lint(path) }, { text: "Roles…", run: () => spaceRoles(path) }, "-");
   } else if (!dir && isMarkdown(path)) {
     items.push({ text: "Open", run: () => openFile(path) },
       { text: "Preview as document", run: () => openFile(path).then(() => setPreview("document")) },

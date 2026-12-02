@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import io
 import json
 import sys
@@ -200,16 +199,6 @@ def test_the_page_and_its_assets(client):
         client.get("/static/app.js").headers["content-type"].startswith(("application/javascript", "text/javascript"))
     )
     assert client.get("/static/..%2Fapp.py").status_code == 404
-
-
-def test_password(root, previews):
-    app = create_app(Settings(root=root, password="hunter2"), JobManager(1), previews)
-    with TestClient(app) as test_client:
-        assert test_client.get("/api/projects").status_code == 401
-        good = base64.b64encode(b"anyone:hunter2").decode()
-        bad = base64.b64encode(b"anyone:wrong").decode()
-        assert test_client.get("/api/projects", headers={"Authorization": f"Basic {bad}"}).status_code == 401
-        assert test_client.get("/api/projects", headers={"Authorization": f"Basic {good}"}).is_success
 
 
 # --- jobs, lint and previews ------------------------------------------------------------------------

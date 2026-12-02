@@ -14,6 +14,14 @@
   <div class="brand"><span class="logo"></span>techwright <span class="muted" id="version"></span></div>
   <div class="spacer"></div>
   <button class="ghost" id="jobs-badge" title="Jobs">Jobs <span class="count" id="jobs-running" hidden>0</span></button>
+  <div class="menu-wrap">
+    <button class="ghost" id="notes-badge" title="Notifications" hidden>🔔 <span class="count" id="notes-unread" hidden>0</span></button>
+    <div class="menu notes" id="notes-menu" hidden></div>
+  </div>
+  <div class="menu-wrap">
+    <button class="ghost" id="user-button" title="Your account"></button>
+    <div class="menu right" id="user-menu" hidden></div>
+  </div>
   <button class="ghost" id="theme-toggle" title="Light or dark">◐</button>
 </header>
 
@@ -140,5 +148,6 @@
 <script src="/static/diagram-modes.js"></script>
 <script src="/static/techwright-mode.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/people.js"></script>
 </body>
 </html>
