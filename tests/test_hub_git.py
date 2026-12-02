@@ -240,3 +240,34 @@ def test_an_expired_token_is_renewed_before_a_push(store, people, saver):
     assert saver._token(people[0]) == "new"
     assert calls[0]["grant_type"] == "refresh_token" and calls[0]["refresh_token"] == "r1"
     assert store.token(people[0].id)["refresh"] == "r2"
+
+
+def test_a_nightly_backup_bundles_local_only_projects_and_copies_the_servers_file(tmp_path, remote, people, saver):
+    import datetime
+    import sqlite3
+
+    from techwright.hub.backup import KEEP, backup
+
+    _, _, workspace = remote  # demo has a remote, so its remote is its backup
+    local = workspace / "notes"
+    local.mkdir()
+    (local / "a.md").write_text("# A\n", encoding="utf-8")
+    saver.edited(local, local / "a.md", people[0])
+    saver.commit(local)
+    hub = tmp_path / "hub.sqlite"  # the store of the fixture
+    target = tmp_path / "backups"
+    for day in range(KEEP + 2):
+        written = backup(workspace, hub, target, day=datetime.date(2026, 1, 1) + datetime.timedelta(days=day))
+    assert sorted(p.relative_to(target).as_posix() for p in written) == [
+        "hub/2026-01-16.sqlite",
+        "notes/2026-01-16.bundle",
+    ]
+    assert len(list((target / "notes").glob("*.bundle"))) == KEEP  # the oldest are removed
+    assert not (target / "demo").exists()
+
+    restored = tmp_path / "restored"
+    run("clone", "-q", str(target / "notes" / "2026-01-16.bundle"), str(restored), cwd=tmp_path)
+    assert (restored / "a.md").read_text(encoding="utf-8") == "# A\n"
+    copy = sqlite3.connect(target / "hub" / "2026-01-16.sqlite")
+    assert [row[0] for row in copy.execute("SELECT login FROM users ORDER BY login")] == ["alice", "bob"]
+    copy.close()

@@ -104,10 +104,26 @@ function extensions(path, handlers) {
       { key: "Tab", run: tab, shift: indentLess },
       ...completionKeymap, ...searchKeymap, ...foldKeymap, ...historyKeymap, ...defaultKeymap,
     ]),
+    // Files pasted or dropped: the page keeps them beside the file and puts in a link
+    EditorView.domEventHandlers({
+      paste(event, view) { return files(event.clipboardData, view.state.selection.main.head, handlers); },
+      drop(event, view) {
+        const at = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? view.state.selection.main.head;
+        return files(event.dataTransfer, at, handlers, event);
+      },
+    }),
     EditorView.updateListener.of((update) => {
       if (update.docChanged && !update.transactions.some((tr) => tr.annotation(reload))) handlers.onChange();
     }),
   ];
+}
+
+function files(transfer, at, handlers, event) {
+  const list = transfer ? [...transfer.files] : [];
+  if (!list.length || !handlers.onFiles) return false;
+  if (event) event.preventDefault();
+  handlers.onFiles(list, at);
+  return true;
 }
 
 /** An editor in ``host``. ``onChange`` is called when the user changes the shown file, ``onSave`` on Ctrl+S. */
@@ -137,6 +153,11 @@ function create(host, handlers) {
     refresh: () => view.requestMeasure(),
     focus: () => view.focus(),
     find: () => openSearchPanel(view),
+    /** Put text in at a place in the shown file (its end when the place is beyond it). */
+    insert(text, at) {
+      const pos = Math.min(at ?? view.state.selection.main.head, view.state.doc.length);
+      view.dispatch({ changes: { from: pos, insert: text }, selection: { anchor: pos + text.length }, userEvent: "input" });
+    },
     /** Go to a line (from 1) and show it for a moment. */
     jumpTo(number) {
       const line = view.state.doc.line(Math.min(Math.max(1, number), view.state.doc.lines));

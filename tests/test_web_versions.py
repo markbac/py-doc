@@ -178,3 +178,21 @@ def test_a_large_attachment_goes_through_git_lfs(root):
             ["git", "lfs", "ls-files", "--name-only"], cwd=root / "demo", capture_output=True, text=True
         )
         assert lfs.stdout.split() == ["assets/video.mp4"]
+
+
+def test_open_changes_are_listed_after_their_project(root):
+    with server(root) as client:
+        client.post("/api/commit", json={"path": "demo", "message": "Start"})
+        client.post("/api/changes", json={"project": "demo", "title": "Pump"})
+        listed = client.get("/api/projects").json()
+        assert [p["name"] for p in listed] == ["demo", "demo~pump"]
+        assert listed[1]["change"]["branch"] == "docs/demo/pump"
+
+
+def test_a_backup_can_be_made_from_the_command_line(root, tmp_path, capsys):
+    from techwright.web import cli as web_cli
+
+    with server(root) as client:
+        client.post("/api/commit", json={"path": "demo", "message": "Start"})
+    assert web_cli.run_web(["backup", "--root", str(root), "--to", str(tmp_path / "b")]) == 0
+    assert "demo" in capsys.readouterr().out and list((tmp_path / "b" / "demo").glob("*.bundle"))

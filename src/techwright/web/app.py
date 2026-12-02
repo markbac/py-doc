@@ -224,12 +224,16 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
 
     @app.get("/api/projects")
     def projects(request: Request):
+        """The projects the user can see, each followed by its open changes (project~change)."""
         user = request.state.user
-        return [
-            p
-            for p in workspace.projects()
-            if any(people.spaces.role(user, space) for space in people.spaces.of_project(p["name"]))
-        ]
+        shown = []
+        for project in workspace.projects():
+            if not any(people.spaces.role(user, space) for space in people.spaces.of_project(project["name"])):
+                continue
+            shown.append(project)
+            for change in changes.list(project["name"]) if (workspace.root / project["name"] / ".git").exists() else []:
+                shown.append({"name": change.name, "config": project["config"], "change": change.public()})
+        return shown
 
     @app.get("/api/samples")
     def list_samples():

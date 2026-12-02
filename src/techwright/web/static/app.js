@@ -164,7 +164,8 @@ function renderTree() {
   }
   for (const project of state.projects) {
     const open = state.open.has(project.name);
-    tree.append(nodeRow({ name: project.name, path: project.name, type: "dir" }, open, true, project.config));
+    const name = project.change ? `${project.change.project} · ${project.change.title}` : project.name;
+    tree.append(nodeRow({ name, path: project.name, type: "dir", change: project.change }, open, true, project.config && !project.change));
     if (open && state.trees[project.name]) tree.append(childList(state.trees[project.name].children));
   }
   tree.scrollTop = scroll;
@@ -181,6 +182,7 @@ function childList(children) {
 }
 
 function icon(node, project) {
+  if (node.change) return "🔀";
   if (project) return "📘";
   if (node.type === "dir") return state.open.has(node.path) ? "📂" : "📁";
   if (isMarkdown(node.path)) return "📝";
@@ -203,6 +205,7 @@ function nodeRow(node, open, project, config) {
     el("span", { class: "twist" }, node.type === "dir" ? (open ? "▾" : "▸") : ""),
     el("span", { class: "ico" }, icon(node, project)),
     el("span", { class: "name" }, node.name),
+    node.change ? el("span", { class: "tag", title: "A change: the branch " + node.change.branch }, "change") : null,
     config ? el("span", { class: "tag", title: "Has a techwright.yml: builds as a whole" }, "yml") : null,
     el("span", { class: "more", title: "Actions", onclick: (e) => { e.stopPropagation(); contextMenu(e, node, project); } }, "⋯"),
   );
@@ -358,7 +361,11 @@ function contextMenu(event, node, project) {
         { text: "Export as one PDF", run: () => exportPdf(path) },
         { text: "Check (no build)", run: () => runJob("/api/check", { path }) }, "-");
     }
-    items.push({ text: "Lint the project", run: () => lint(path) }, { text: "Roles…", run: () => spaceRoles(path) }, "-");
+    items.push({ text: "Lint the project", run: () => lint(path) }, "-", { label: "Git" },
+      node.change ? { text: "Close the change…", run: () => closeChange(path) } : { text: "Start a change…", run: () => startChange(path) },
+      { text: "Save with message…", run: () => checkpoint(path) });
+    if (!node.change) items.push({ text: "Roles…", run: () => spaceRoles(path) });
+    items.push("-");
   } else if (!dir && isMarkdown(path)) {
     items.push({ text: "Open", run: () => openFile(path) },
       { text: "Preview as document", run: () => openFile(path).then(() => setPreview("document")) },
@@ -366,9 +373,9 @@ function contextMenu(event, node, project) {
       { text: "Preview as poster", run: () => openFile(path).then(() => setPreview("poster")) }, "-",
       { label: "Convert to" },
       ...Object.entries(info.convert).map(([kind, label]) => ({ text: label, run: () => convert(path, kind) })), "-",
-      { text: "Lint", run: () => lint(path) }, "-");
+      { text: "Lint", run: () => lint(path) }, { text: "History", run: () => showHistory(path) }, "-");
   } else if (!dir) {
-    items.push({ text: "Open", run: () => openFile(path) });
+    items.push({ text: "Open", run: () => openFile(path) }, { text: "History", run: () => showHistory(path) });
     if (/\.(html?|pdf|svg|png|jpe?g|gif|webp)$/i.test(path)) items.push({ text: "Open in a new tab", run: () => window.open("/raw/" + urlPath(path), "_blank") });
     items.push("-");
   } else {
@@ -474,7 +481,8 @@ let editor = null;
 const host = $("#editor-host");
 
 function makeEditor() {
-  editor = TechwrightEditor.create(host, { onChange: edited, onSave: () => saveActive() });
+  editor = TechwrightEditor.create(host, { onChange: edited, onSave: () => saveActive(),
+    onFiles: (files, at) => attachFiles(files, at).catch(fail) });
   editor.getWrapperElement().hidden = true;
 }
 
@@ -515,6 +523,7 @@ function showActive() {
   $("#preview-kind").disabled = !markdown;
   $("#convert-button").disabled = !markdown;
   $("#lint-file").disabled = !markdown;
+  $("#history-file").disabled = doc.kind !== "text";
   if (doc.kind === "text") {
     wrapper.hidden = false;
     editor.swapDoc(doc.editorDoc);
