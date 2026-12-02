@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from techwright import directives
+from techwright import directives, wiki
 from techwright.directives import Fence
 from techwright.errors import ConversionError
 from techwright.markdown import FrontMatterError, Metadata, ParseError, parse, read_metadata
@@ -19,6 +19,64 @@ from techwright.markdown import FrontMatterError, Metadata, ParseError, parse, r
 logger = logging.getLogger(__name__)
 
 PAGE_BREAK = "::: {.pagebreak}\n:::\n"
+_FENCE_LINE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+_EXPLICIT_ID = re.compile(r"\{[^}]*#(?P<id>[\w.:-]+)[^}]*\}\s*$")
+
+
+def heading_ids(parts: list[tuple[Path, str]]) -> dict[Path, list[tuple[str, str]]]:
+    """Each source's headings and the identifiers pandoc gives them in the joined document: an explicit
+    ``{#id}``, else the text made an identifier, numbered (-1, -2) when the same one came before."""
+    seen: set[str] = set()
+    found: dict[Path, list[tuple[str, str]]] = {}
+    for file, text in parts:
+        fence = None
+        for line in text.splitlines():
+            opened = _FENCE_LINE.match(line)
+            if fence:
+                fence = None if opened and opened.group(1)[0] == fence[0] else fence
+                continue
+            if opened:
+                fence = opened.group(1)
+                continue
+            heading = wiki._HEADING.match(line)
+            if not heading:
+                continue
+            explicit = _EXPLICIT_ID.search(line)
+            ident = explicit.group("id") if explicit else wiki.anchor(heading.group("text"))
+            if not explicit and ident in seen:
+                number = 1
+                while f"{ident}-{number}" in seen:
+                    number += 1
+                ident = f"{ident}-{number}"
+            seen.add(ident)
+            found.setdefault(file.resolve(), []).append((heading.group("text").strip(), ident))
+    return found
+
+
+def link_pages(parts: list[tuple[Path, str]]) -> list[tuple[Path, str]]:
+    """Wiki links made ordinary links: to the page's heading in this document, or its text when the page is not
+    one of the document's sources."""
+    if not any("[[" in text for _, text in parts):
+        return parts
+    resolver = wiki.Resolver.for_file(parts[0][0])
+    ids = heading_ids(parts)
+
+    def target(file: Path):
+        def to(link: wiki.Link) -> str | None:
+            pages = resolver.resolve(link, file)
+            headings = ids.get(pages[0].path.resolve()) if len(pages) == 1 else None
+            if not headings:
+                return None
+            if link.heading is None:
+                return "#" + headings[0][1]
+            wanted = wiki.normalize(link.heading)
+            return next(("#" + ident for text, ident in headings if wiki.normalize(text) == wanted), None)
+
+        return to
+
+    return [(file, wiki.rewrite(text, target(file))) for file, text in parts]
+
+
 _HEADING = re.compile(r"^(?P<indent> {0,3})(?P<hashes>#{1,6})(?P<rest>[ \t].*|)$")
 _FRONT_END = re.compile(r"^(---|\.\.\.)\s*$")
 
@@ -185,6 +243,7 @@ def join_sources(sources, variables: dict, conditions: dict, doc_id: str) -> Joi
         body = shift_headings(keep_deep_hashes_as_text(body), source.heading_offset, source.file.name)
         text = body.rstrip("\n") + "\n"
         parts.append((source.file, f"{PAGE_BREAK}\n{text}" if index and source.page_break else text))
+    parts = link_pages(parts)
     joined = Joined(parts, first, None)
     joined.first_heading = first_heading(joined.markdown)
     return joined

@@ -31,6 +31,7 @@
       <button class="icon" id="add-examples" title="Add example projects: techwright's documentation, examples and posters">📚</button>
       <button class="icon" id="new-project" title="New project">＋</button>
       <button class="icon" id="clone-project" title="Clone a project from a Git repository">⤓</button>
+      <button class="icon" id="go-to-page" title="Go to a page (Ctrl+K)">🔎</button>
       <button class="icon" id="refresh" title="Refresh">⟳</button>
     </div>
     <div class="tree" id="tree" tabindex="0"></div>
@@ -80,6 +81,9 @@
       <button data-side="lint">Lint</button>
       <button data-side="jobs">Jobs</button>
       <button data-side="history">History</button>
+      <button data-side="search">Search</button>
+      <button data-side="links">Links</button>
+      <button data-side="tasks">Tasks</button>
     </div>
     <div class="side-body" data-body="preview">
       <div class="preview-bar">
@@ -96,6 +100,18 @@
     </div>
     <div class="side-body" data-body="jobs" hidden>
       <div class="jobs" id="jobs"></div>
+    </div>
+    <div class="side-body" data-body="search" hidden>
+      <div class="history">
+        <input type="search" id="search-input" class="picker-input" placeholder="Search every page you can see" autocomplete="off">
+        <div id="search-results"></div>
+      </div>
+    </div>
+    <div class="side-body" data-body="links" hidden>
+      <div class="history" id="backlinks"></div>
+    </div>
+    <div class="side-body" data-body="tasks" hidden>
+      <div class="history" id="tasks"></div>
     </div>
     <div class="side-body" data-body="history" hidden>
       <div class="history" id="history"><p class="muted">Choose History on a file to see its versions.</p></div>
@@ -129,5 +145,6 @@
 <script src="/static/app.js"></script>
 <script src="/static/people.js"></script>
 <script src="/static/versions.js"></script>
+<script src="/static/wiki.js"></script>
 </body>
 </html>

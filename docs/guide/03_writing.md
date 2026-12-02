@@ -265,6 +265,23 @@ documents:
 - **Mistakes are errors** that name the file and line: a missing or circular include, an `[[IF:]]` that is never closed, an `[[ENDIF]]` with nothing open, or a condition that is not defined. An undefined `{{variable}}` is left as written and reported as a warning, because the braces are ordinary text in many documents.
 - **Truth**: `false`, `no`, `off`, `0` and an empty value are false; anything else is true. `==` and `!=` compare as text.
 
+## Links between pages
+
+Link to another page by its name in double square brackets. A page is a Markdown file of the project: its name is its file name without `.md`, or its title (`title` in its front matter, else its first heading). Case, spaces, dashes and underscores do not matter, so `[[Install guide]]` finds `install-guide.md` and a page titled "Install guide".
+
+```markdown
+See [[Install guide]] first.
+Then read [[Install guide#Windows]], or [[Install guide#Windows|the Windows steps]].
+Where two pages share a name, give the path: [[guide/install]].
+A page in another space of the project: [[design:Building blocks]].
+```
+
+- **Every output** has the link. In a Word, PowerPoint, PDF or HTML document it leads to the page's heading, when that page is one of the document's sources. When it is not, the link's text is shown as plain text. On a web site it leads to the page's page.
+- **Directives are not links.** `[[KEYWORD]]` and `[[KEYWORD: ...]]`, with KEYWORD one of the directives in capitals (`INCLUDE`, `IF`, `PAGEBREAK` and the rest), are directives. Anything else in double square brackets is a link. So a misspelt directive such as `[[LANDSCAPEE]]` is a link, and lint says which directive it probably meant.
+- **Spaces.** A link finds pages in its own space: the folder its `techwright.yml` names under `spaces:`, or a folder with a `techwright.yml` of its own, else the whole project. Name another space before a colon.
+- **Lint** reports a link to no page or no heading (`DOC006`), and a link that more than one page could mean or a misspelt directive (`DOC014`).
+- **Code** is left alone: nothing in a fenced block or in backticks is a link.
+
 ## Diagrams
 
 A fenced block whose language is a diagram type becomes a picture in every output:

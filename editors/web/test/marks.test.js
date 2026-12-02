@@ -46,3 +46,16 @@ test("a directive's hover says what it does", () => {
   assert.strictEqual(tooltip("PAGEBREAK"), "A page break, or a new slide in a deck");
   assert.strictEqual(tooltip("NOPE"), "[[NOPE]] is not a techwright directive");
 });
+
+test("anything else in [[...]] is a wiki link, outside code", () => {
+  assert.deepStrictEqual(marked("See [[Install guide]] and [[Install#Windows|Windows]]."), ["wikilink:[[Install guide]]", "wikilink:[[Install#Windows|Windows]]"]);
+  assert.deepStrictEqual(marked("Not `[[in code]]` here."), []);
+  assert.deepStrictEqual(marked("[[LANDSCAPEE]]"), ["bracket:[[", "unknown:LANDSCAPEE", "bracket:]]"]);  // likely a typo
+});
+
+test("the wiki link under the cursor", async () => {
+  const { wikiLinkAt } = await import("../src/marks.js");
+  assert.deepStrictEqual(wikiLinkAt("See [[Install]] now", 8), { link: "Install", from: 4, to: 15 });
+  assert.strictEqual(wikiLinkAt("[[PAGEBREAK]]", 3), null);
+  assert.strictEqual(wikiLinkAt("plain", 2), null);
+});

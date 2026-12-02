@@ -35,7 +35,7 @@ A poster's Markdown, named under `posters:` in `techwright.yml`, is linted with 
 | `DOC003` | Acronym | info | The first use of an all-capitals acronym that is never defined, or is defined only later |
 | `DOC004` | Directive | error | An `[[ENDIF]]` with nothing open, an `[[IF:]]` never closed, or an include whose file does not exist |
 | `DOC005` | Structure | warning | A heading more than one level below the heading before it, such as a level 4 after a level 2 |
-| `DOC006` | Link | warning | A link or picture whose file, relative to the Markdown file, is not there. Web addresses, `#anchors`, paths from the root and `{{variables}}` are not checked |
+| `DOC006` | Link | warning | A link or picture whose file, relative to the Markdown file, is not there. Web addresses, `#anchors`, paths from the root and `{{variables}}` are not checked. Also a wiki link (`[[Page]]`) that finds no page, or no such heading |
 | `DOC007` | Accessibility | warning | A picture without alt text |
 | `DOC008` | Style | info | A sentence longer than `lint.limits.sentence_words` words (default 40) |
 | `DOC009` | Style | info | A heading longer than `lint.limits.heading_length` characters (default 80) |
@@ -43,6 +43,7 @@ A poster's Markdown, named under `posters:` in `techwright.yml`, is linted with 
 | `DOC011` | Structure | error | A code fence that is never closed, so the rest of the file is code |
 | `DOC012` | Structure | warning | A document of `techwright.yml` without a heading `lint.required_sections` asks for, in any of its files |
 | `DOC013` | Terminology | info | A word written both hyphenated and closed up across the files linted together (`e-mail` and `email`). The rarer spelling is reported |
+| `DOC014` | Link | warning | A wiki link that more than one page could mean (give the path), or a misspelt directive such as `[[LANDSCAPEE]]`, which is a link |
 
 - **Required sections**: `lint.required_sections` maps a document to the headings it must have, or `*` to every document: `{'*': [Introduction, Scope], spec: [Requirements]}`. A document's own list replaces the `*` one. Case and a leading number such as `2.1` are ignored.
 - **Glossary**: a wrong spelling listed under two terms, or a term listed as a wrong spelling of another, is a configuration error.

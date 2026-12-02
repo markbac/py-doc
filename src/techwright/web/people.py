@@ -183,7 +183,7 @@ def install(app: FastAPI, people: People) -> None:
         if not path.startswith(OPEN_PATHS):
             user = people.user(request)
             if user is None:
-                if path == "/":
+                if path in ("/", "/capture"):
                     return RedirectResponse("/login", 303)
                 return JSONResponse({"error": "Sign in first"}, 401)
             request.state.user = user

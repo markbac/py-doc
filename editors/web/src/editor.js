@@ -13,7 +13,7 @@ import { highlightSelectionMatches, openSearchPanel, searchKeymap } from "@codem
 import { classHighlighter, tagHighlighter, tags } from "@lezer/highlight";
 import { foldingRanges } from "../../vscode/src/folding.js";
 import { languageFor } from "./languages.js";
-import { directiveAt, scan, tooltip } from "./marks.js";
+import { directiveAt, scan, tooltip, wikiLinkAt } from "./marks.js";
 import { snippetSource } from "./snippets.js";
 import * as Y from "yjs";
 import { WebsocketProvider } from "y-websocket";
@@ -55,6 +55,34 @@ const directiveHover = hoverTooltip((view, pos) => {
     create: () => { const dom = document.createElement("div"); dom.className = "cm-techwright-tip"; dom.textContent = tooltip(found.name); return { dom }; },
   };
 });
+
+// Ctrl+click (Cmd+click on a Mac) a wiki link to go to its page; pointing at one says so
+function followLinks(handlers) {
+  return [
+    EditorView.domEventHandlers({
+      mousedown(event, view) {
+        if (!(event.ctrlKey || event.metaKey) || !handlers.onWikiLink) return false;
+        const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+        if (pos == null) return false;
+        const line = view.state.doc.lineAt(pos);
+        const found = wikiLinkAt(line.text, pos - line.from);
+        if (!found) return false;
+        event.preventDefault();
+        handlers.onWikiLink(found.link);
+        return true;
+      },
+    }),
+    hoverTooltip((view, pos) => {
+      const line = view.state.doc.lineAt(pos);
+      const found = wikiLinkAt(line.text, pos - line.from);
+      if (!found) return null;
+      return {
+        pos: line.from + found.from, end: line.from + found.to, above: true,
+        create: () => { const dom = document.createElement("div"); dom.className = "cm-techwright-tip"; dom.textContent = (/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl") + "+click to open the page"; return { dom }; },
+      };
+    }),
+  ];
+}
 
 // Folding of techwright's blocks, as the VS Code extension folds them: [[IF:]] to [[ENDIF]], ::: divs and the rest
 const foldEnds = new WeakMap();
@@ -101,7 +129,7 @@ function extensions(path, handlers, live = null) {
     rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(),
     syntaxHighlighting(classHighlighter), syntaxHighlighting(moreClasses), EditorView.lineWrapping, indentUnit.of("  "), EditorState.tabSize.of(4),
     flashed, languageFor(path),
-    markdown ? [techwrightMarks, directiveHover, techwrightFolding, autocompletion({ override: [snippetSource] })] : autocompletion(),
+    markdown ? [techwrightMarks, directiveHover, followLinks(handlers), techwrightFolding, autocompletion({ override: [snippetSource] })] : autocompletion(),
     keymap.of([
       { key: "Mod-s", preventDefault: true, run: () => { handlers.onSave(); return true; } },
       { key: "Tab", run: tab, shift: indentLess },

@@ -12,6 +12,7 @@ const CALLOUT_BOLD = /\*\*(Note|Tip|Important|Warning|Caution):\*\*/;
 const SLOT = /(\[\[)(BLOCK)(:)\s*([\w-]+)\s*(\]\])/;
 const CELL_STYLE = /\s*\{(?:\s*(?:bg|valign)=[^\s}]+)+\s*\}/;
 const MERGE = /\s*[<^]\s*(?=\|)/;
+const WIKI = /^\[\[([^\[\]\n]+?)\]\]/;  // [[Page]], [[Page|text]], [[Page#Heading]], [[space:Page]]: anything not a directive
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
 const DIV = /^(:{3,})(\s*(?:\{[^}]*\}|[\w-]+)?\s*)$/;
 
@@ -99,6 +100,10 @@ function inline(marks, line, start, listtable) {
       continue;
     }
     if ((m = rest.match(VARIABLE)) && m.index === 0) { mark(m[0].length, "variable"); continue; }
+    if ((m = WIKI.exec(rest)) && !(listtable && SLOT.test(m[0]))) {
+      const name = /^([A-Z][A-Z-]*)(?::.*)?$/.exec(m[1].trim());
+      if (!name || !KNOWN.has(name[1])) { mark(m[0].length, "wikilink"); continue; }
+    }
     if ((m = rest.match(CALLOUT)) && m.index === 0) { mark(m[0].length, "callout"); continue; }
     if (/^>\s?$/.test(line.slice(0, pos)) && (m = rest.match(CALLOUT_BOLD)) && m.index === 0) { mark(m[0].length, "callout"); continue; }
     if (listtable) {
@@ -117,6 +122,17 @@ function inline(marks, line, start, listtable) {
     // Skip ahead to the next character that could start something, so long lines stay fast
     while (pos < line.length && !"[{`!*|<^".includes(line[pos])) pos++;
   }
+}
+
+/** The wiki link at a place in a line of text: what it names, and where it is in the line. */
+export function wikiLinkAt(line, at) {
+  for (const found of line.matchAll(/\[\[([^\[\]\n]+?)\]\]/g)) {
+    if (at < found.index || at > found.index + found[0].length) continue;
+    const name = /^([A-Z][A-Z-]*)(?::.*)?$/.exec(found[1].trim());
+    if (name && KNOWN.has(name[1])) return null;
+    return { link: found[1], from: found.index, to: found.index + found[0].length };
+  }
+  return null;
 }
 
 /** The directive on a line of text, if the line is one: its name and where the name is in the line. */

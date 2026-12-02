@@ -39,6 +39,7 @@ This guide is for the people who write and build documentation with techwright. 
 | `techwright tools`, `doctor`, `setup` | Builds and checks the tool container, and installs Docker Engine |
 | `techwright migrate` | Creates `techwright.yml` from legacy `createdocs` build files |
 | `techwright web` | Serves techwright in the browser, for you alone or for a team with accounts and roles |
+| `techwright hub` | Indexes the pages of a `techwright web` workspace, for search, backlinks and tasks |
 
 Pandoc writes every output, and it runs in a container with every other tool, so only Python and Docker need installing. The linter reads Markdown with a parser of its own, so code, links and front matter are never checked as prose.
 

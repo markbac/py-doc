@@ -21,6 +21,7 @@ if os.environ.get("TECHWRIGHT_BROWSER_TESTS") == "1":
 else:
     playwright = pytest.importorskip("playwright.sync_api", reason="playwright is not installed")
 
+from techwright.hub.cli import run_hub  # noqa: E402
 from techwright.web.app import Settings, create_app  # noqa: E402
 
 GUIDE = """---
@@ -175,3 +176,27 @@ def test_two_people_edit_one_file_live(browser, served):
     assert errors == []
     one.close()
     two.close()
+
+
+def test_a_wiki_link_opens_its_page_and_the_picker_finds_pages(browser, served):
+    url, root = served
+    (root / "demo" / "install.md").write_text(
+        "---\ntitle: Install guide\n---\n# Install\n\n## Windows\n", encoding="utf-8"
+    )
+    (root / "demo" / "home.md").write_text("# Home\n\nRead [[Install guide#Windows]] first.\n", encoding="utf-8")
+    assert run_hub(["index", "--root", str(root)]) == 0  # as the server does every 30 s for files changed elsewhere
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url + "/")
+    page.click("#tree >> text=demo")
+    page.click("#tree >> text=home.md")
+    page.click(".cm-techwright-wikilink", modifiers=["Control"])
+    page.wait_for_selector("#file-path:text('demo/install.md')")
+    page.keyboard.press("Control+k")
+    page.keyboard.type("home")  # straight away: the picker has the focus as soon as it opens
+    page.wait_for_selector(".picker-item.chosen:has-text('demo/home.md')")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#file-path:text('demo/home.md')")
+    assert errors == []
+    page.close()

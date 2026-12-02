@@ -297,13 +297,19 @@ def test_static_files_are_packaged():
         "editor.js",
         "people.js",
         "login.html",
+        "versions.js",
+        "wiki.js",
+        "capture.html",
+        "manifest.json",
+        "icon-192.png",
+        "icon-512.png",
     }
 
 
 def test_the_page_loads_nothing_from_the_internet():
     """The editor is bundled into editor.js (editors/web), so the page works offline and needs no CDN."""
     folder = Path(__file__).resolve().parents[1] / "src" / "techwright" / "web" / "static"
-    for name in ("index.html", "login.html"):
+    for name in ("index.html", "login.html", "capture.html"):
         assert "http" not in (folder / name).read_text(encoding="utf-8").replace("http://www.w3.org", "")
 
 

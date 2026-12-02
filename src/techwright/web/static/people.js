@@ -46,9 +46,11 @@ function userMenu() {
   const items = [el("div", { class: "label" }, `${me.name} <${me.email}>`)];
   if (me.single_user) {
     items.push(el("p", { class: "muted menu-note" }, "Single-user mode: no accounts, so whoever reaches this page is you."),
+      item("Today's page", () => openToday()), item("Capture to my inbox…", () => captureNote()), el("hr"),
       item("Add an account, to share this server…", firstAccount));
   } else {
-    items.push(item("Account…", account));
+    items.push(item("Today's page", () => openToday()), item("Capture to my inbox…", () => captureNote()), el("hr"),
+      item("Account…", account));
     if (!me.github) items.push(item("Change password…", changePassword));
     if (me.admin) items.push(item("Users…", users));
     items.push(el("hr"), item("Sign out", signOut));

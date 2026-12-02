@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
 import mimetypes
 import os
 import re
@@ -23,6 +24,7 @@ from ..hub.backup import nightly
 from ..hub.changes import Changes
 from ..hub.github import GitHubApp
 from ..hub.live import QUIET as LIVE_QUIET
+from ..hub.index import Index
 from ..hub.live import Live
 from ..hub.roles import rank
 from ..hub.saving import POLL, QUIET, Saver
@@ -31,13 +33,15 @@ from ..hub.spaces import Spaces
 from ..hub.store import Store
 from . import samples
 from .jobs import Job, JobManager, techwright_command
-from . import versions
+from . import versions, wikis
 from .people import People, git_identity, hub_file, install
 from .preview import KINDS as PREVIEW_KINDS
 from .preview import PreviewManager
 from .render import KINDS as RENDER_KINDS
 from .workspace import WEB_DIR, Workspace, WorkspaceError
 
+logger = logging.getLogger(__name__)
+INDEX_EVERY = 30  # seconds between looks for pages changed other than on the page
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$")  # a project's folder name
 CONVERT = {  # what one file converts to: the kind, the suffix, and how the page names it
     "docx": (".docx", "Word"),
@@ -161,15 +165,28 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
         top = workspace.project_of(workspace.relative(file))
         for user in editors:
             saver.edited(top, file, user)
+        wiki_index.update(file)
         previews.changed(file)
 
     live = Live(written_live, settings.live_quiet)
+    wiki_index = Index(workspace.root)  # not index: that is the page's route
+
+    def keep_indexed(stop: threading.Event) -> None:
+        """Index what changed while the server was off, then what changes by other means (a pull, a copy)."""
+        while True:
+            try:
+                wiki_index.refresh()
+            except Exception:  # the next round tries again
+                logger.exception("Indexing the workspace failed")
+            if stop.wait(INDEX_EVERY):
+                return
 
     def edited(request: Request, *paths: Path) -> None:
         """Files changed on the page, to be committed when their worktree is quiet."""
         for full in paths:
             top = workspace.project_of(workspace.relative(full))
             saver.edited(top, full, request.state.user)
+            wiki_index.update(full)
 
     def finished(job: Job) -> None:
         if job.owner and job.state in ("ok", "failed"):
@@ -181,6 +198,7 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
     async def lifespan(_app):
         stop = threading.Event()
         await live.start()
+        threading.Thread(target=keep_indexed, args=(stop,), daemon=True, name="index").start()
         if settings.git_loop:
             threading.Thread(target=saver.run, args=(worktrees,), daemon=True, name="git").start()
             target = settings.backup_dir or workspace.root / ".techwright" / "backups"
@@ -196,9 +214,10 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
 
     app = FastAPI(title="techwright web", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.workspace, app.state.jobs, app.state.previews, app.state.people = workspace, jobs, previews, people
-    app.state.saver, app.state.changes, app.state.live = saver, changes, live
+    app.state.saver, app.state.changes, app.state.live, app.state.index = saver, changes, live, wiki_index
     install(app, people)
     versions.install(app, people, workspace, saver, changes, jobs, live)
+    wikis.install(app, people, workspace, wiki_index, edited)
     need = people.need
 
     def owner(request: Request) -> int:
