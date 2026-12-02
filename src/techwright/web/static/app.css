@@ -230,6 +230,26 @@ button.small { font-size: 12px; padding: 2px 8px; margin-right: 6px; color: var(
   .splitter { display: none; }
 }
 
+/* A phone: one pane at a time, chosen in the bar at the bottom; bigger things to touch */
+.phone-nav { display: none; }
+@media (max-width: 700px) {
+  .layout { grid-template-rows: minmax(0, 1fr); }
+  .layout:not([data-view="edit"]):not([data-view="side"]) > :not(.sidebar),
+  .layout[data-view="edit"] > :not(.editor-pane),
+  .layout[data-view="side"] > :not(.side-pane) { display: none; }
+  .phone-nav { display: flex; border-top: 1px solid var(--line); background: var(--panel); padding-bottom: env(safe-area-inset-bottom); }
+  .phone-nav button { flex: 1; border: none; border-radius: 0; background: transparent; padding: 12px 4px; font-size: 15px; color: var(--muted); }
+  .phone-nav button.active { color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); }
+  .top { padding: 6px 8px; gap: 4px; }
+  #version, .drop-hint { display: none; }
+  .node { padding-top: 7px; padding-bottom: 7px; }
+  .node .more { visibility: visible; padding: 0 8px; font-size: 18px; }
+  .editor-bar { gap: 6px; }
+  .editor-bar .path { flex-basis: 100%; }
+  .cm-editor .cm-scroller { font-size: 15px; }
+  .menu, .context { max-width: calc(100vw - 16px); }
+}
+
 /* The sign-in page */
 body.login-page { align-items: center; justify-content: center; overflow: auto; padding: 16px; }
 .login { width: 100%; max-width: 340px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;

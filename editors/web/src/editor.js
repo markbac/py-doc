@@ -9,7 +9,7 @@ import {
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore } from "@codemirror/commands";
 import { bracketMatching, foldGutter, foldKeymap, foldService, indentOnInput, indentUnit, syntaxHighlighting } from "@codemirror/language";
 import { autocompletion, completionKeymap } from "@codemirror/autocomplete";
-import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
+import { highlightSelectionMatches, openSearchPanel, searchKeymap } from "@codemirror/search";
 import { classHighlighter, tagHighlighter, tags } from "@lezer/highlight";
 import { foldingRanges } from "../../vscode/src/folding.js";
 import { languageFor } from "./languages.js";
@@ -136,6 +136,7 @@ function create(host, handlers) {
     getWrapperElement: () => view.dom,
     refresh: () => view.requestMeasure(),
     focus: () => view.focus(),
+    find: () => openSearchPanel(view),
     /** Go to a line (from 1) and show it for a moment. */
     jumpTo(number) {
       const line = view.state.doc.line(Math.min(Math.max(1, number), view.state.doc.lines));

@@ -290,7 +290,14 @@ def test_render_rejects_unknown_kinds(capsys):
 
 def test_static_files_are_packaged():
     folder = Path(__file__).resolve().parents[1] / "src" / "techwright" / "web" / "static"
-    assert {p.name for p in folder.iterdir()} >= {"index.html", "app.js", "app.css", "editor.js", "people.js", "login.html"}
+    assert {p.name for p in folder.iterdir()} >= {
+        "index.html",
+        "app.js",
+        "app.css",
+        "editor.js",
+        "people.js",
+        "login.html",
+    }
 
 
 def test_the_page_loads_nothing_from_the_internet():

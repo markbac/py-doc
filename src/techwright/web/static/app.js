@@ -498,6 +498,7 @@ async function openFile(path, line = null) {
   store.set("active", path);
   renderTabs();
   showActive();
+  showView("edit");
   if (line && doc.kind === "text") jumpTo(line);
 }
 
@@ -889,7 +890,16 @@ function showSide(name) {
   store.set("side", name);
 }
 document.querySelectorAll(".side-tabs button").forEach((b) => b.addEventListener("click", () => showSide(b.dataset.side)));
-$("#jobs-badge").addEventListener("click", () => showSide("jobs"));
+$("#jobs-badge").addEventListener("click", () => { showSide("jobs"); showView("side"); });
+
+// On a phone one pane shows at a time, chosen in the bar at the bottom
+function showView(name) {
+  $("#layout").dataset.view = name;
+  document.querySelectorAll("#phone-nav button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+  if (name === "edit") editor.refresh();
+}
+document.querySelectorAll("#phone-nav button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
+$("#find").addEventListener("click", () => editor.find());
 
 function splitters() {
   const layout = $("#layout");

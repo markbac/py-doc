@@ -55,6 +55,7 @@
         <div class="menu" id="convert-menu" hidden></div>
       </div>
       <button id="lint-file">Lint</button>
+      <button id="find" title="Find and replace in this file (Ctrl+F)">Find</button>
     </div>
     <div class="editor-host" id="editor-host">
       <div class="welcome" id="welcome">
@@ -95,6 +96,12 @@
     </div>
   </section>
 </main>
+
+<nav class="phone-nav" id="phone-nav">
+  <button data-view="files" class="active">Files</button>
+  <button data-view="edit">Editor</button>
+  <button data-view="side">Preview</button>
+</nav>
 
 <div class="context" id="context" hidden></div>
 <div class="toast" id="toast" hidden></div>
