@@ -47,8 +47,9 @@ def test_nothing_imports_colorama_or_configures_logging_itself():
 def test_library_modules_do_not_print():
     offenders = []
     for path in sources():
-        relative = path.relative_to(SRC / "techwright").as_posix() if "techwright" in path.parts else path.name
-        if relative in FRONT_ENDS or path.parts[-2] in ("pydoc2docx", "pydoc2slides", "pydoclint", "pyc4exporter"):
+        package, *inside = path.relative_to(SRC).parts  # by the package under src/, not by any folder's name
+        relative = "/".join(inside) if package == "techwright" else path.name
+        if relative in FRONT_ENDS or package in ("pydoc2docx", "pydoc2slides", "pydoclint", "pyc4exporter"):
             continue
         if re.search(r"^\s*print\(", path.read_text(encoding="utf-8"), re.M):
             offenders.append(relative)
