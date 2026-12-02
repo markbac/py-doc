@@ -70,7 +70,9 @@ def served(tmp_path):
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(create_app(Settings(root=root)), port=port, log_level="warning"))
+    server = uvicorn.Server(
+        uvicorn.Config(create_app(Settings(root=root, git_loop=False)), port=port, log_level="warning")
+    )
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     deadline = time.time() + 20
@@ -111,3 +113,65 @@ def test_the_editor_marks_techwright_markdown_and_saves(browser, served):
     assert "> [!NOTE]\n> Saved from the browser" in (root / "demo" / "guide.md").read_text(encoding="utf-8")
     assert errors == [] and outside == []
     page.close()
+
+
+def test_save_with_message_history_and_a_pasted_image(browser, served):
+    url, root = served
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url + "/")
+    page.click("#tree >> text=demo")
+    page.click("#tree >> text=guide.md")
+    page.wait_for_selector(".cm-techwright-directive")
+    page.click(".cm-content")
+    page.keyboard.press("Control+End")
+    page.keyboard.type("\n## Limits\n")
+    deadline = time.time() + 10  # a live document: the server writes it a moment after the last key
+    while "## Limits" not in (root / "demo" / "guide.md").read_text(encoding="utf-8"):
+        assert time.time() < deadline, "the edit did not reach the file"
+        time.sleep(0.1)
+    page.click("#tree >> text=demo", button="right")
+    page.click("text=Save with message…")
+    page.fill("#modal-body input", "First draft")
+    page.click("#modal-ok")
+    page.wait_for_selector("text=Saved: First draft")
+    page.click("#history-file")
+    assert page.wait_for_selector("#history .version b").inner_text() == "First draft"
+
+    page.click(".cm-content")
+    page.keyboard.press("Control+End")
+    page.evaluate("""() => { const t = new DataTransfer();
+      t.items.add(new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], 'pump diagram.png', {type: 'image/png'}));
+      document.querySelector('.cm-content').dispatchEvent(new ClipboardEvent('paste', {clipboardData: t, bubbles: true, cancelable: true})); }""")
+    page.wait_for_function("() => document.querySelector('.cm-content').innerText.includes('assets/pump-diagram.png')")
+    assert (root / "demo" / "assets" / "pump-diagram.png").read_bytes()[:4] == b"\x89PNG"
+    assert errors == []
+    page.close()
+
+
+def test_two_people_edit_one_file_live(browser, served):
+    url, root = served
+    one, two = browser.new_page(), browser.new_page()
+    errors = []
+    for page in (one, two):
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url + "/")
+        page.click("#tree >> text=demo")
+        page.click("#tree >> text=guide.md")
+        page.wait_for_selector(".cm-techwright-directive")
+    one.wait_for_selector("#save-state:text('Live, with')")
+    one.click(".cm-content")
+    one.keyboard.press("Control+End")
+    one.keyboard.type("\nTyped in the first window.")
+    two.wait_for_function(
+        "() => document.querySelector('.cm-content').innerText.includes('Typed in the first window.')"
+    )
+    two.wait_for_selector(".cm-ySelectionCaret")  # the first window's cursor, with its name
+    deadline = time.time() + 10
+    while "Typed in the first window." not in (root / "demo" / "guide.md").read_text(encoding="utf-8"):
+        assert time.time() < deadline, "the edit did not reach the file"
+        time.sleep(0.1)
+    assert errors == []
+    one.close()
+    two.close()

@@ -109,6 +109,62 @@ The editor is CodeMirror 6, built into the package with techwright's own Markdow
 - **Snippets.** Start typing a snippet's name, such as `note`, `listtable`, `mermaid` or `if`, and choose it from the list. The snippets are the VS Code extension's. Tab moves to the next place to fill in.
 - **Keys.** Ctrl+S saves, Ctrl+F finds and replaces (or **Find** in the editor's bar), Ctrl+Z undoes, Tab indents a selection.
 
+## Live editing
+
+Everyone who opens a file they may change edits one shared document. What one types reaches the others as they type, with each person's cursor and name in their colour. The editor's bar says **Live**, and who else is there. There is nothing to save: the server writes the document to its file a moment after the last key. The commit names everyone who typed (see [Saving](#saving)).
+
+- **Undo** (Ctrl+Z) undoes your own typing, not the others'.
+- **Readers** see the document change as others type, but cannot change it.
+- **A change from elsewhere** reaches the live document as an edit, so everyone sees it at once. This covers a pull from the remote, a restored version and a file changed on the server.
+- **Save with message**, closing a change and leaving the page write the live documents first, so a checkpoint has everything typed so far.
+- **Every text file** the editor opens is live: Markdown, `techwright.yml`, PlantUML, Structurizr DSL and the rest.
+
+If the live document cannot be reached, the file opens as before, saved by the page, and a message says so.
+
+## Git: saving, changes and history
+
+Every project is a Git repository. A project cloned from a remote is one already. For a folder that is not, the server makes one when a file is first saved, with the project's files as they were in the first commit. It leaves outputs (`build/`, `out/`) out. A project inside another repository, such as a workspace kept in Git, has no history of its own on the page.
+
+### Saving
+
+A file you cannot change live is saved by the page as you type. About two minutes after the last edit in a project, or when you leave the page, the files edited there are committed. Only those files are committed, so code and anything changed by other means are left alone. The person who edited most is the commit's author, and the others are named with `Co-authored-by:`. Each commit is then pushed. History is never rewritten.
+
+To mark a point in the history, choose **Save with message** on the project's menu. It commits everything changed so far, with your message, as a checkpoint.
+
+### Changes
+
+A change is a branch of its own, `docs/<space>/<change>`, for work that should be reviewed before it reaches the main branch. Choose **Start a change** on a project's menu and give it a name, such as `pump limits`. The change shows under the project, and everyone who opens it edits the same files: the project's main branch is left as it is. Close a change from its menu when it is done. Its commits stay on its branch, to merge with a pull request.
+
+Several changes can be open at once. Each is a Git worktree of its own, kept in `.techwright/changes` in the workspace.
+
+### Remotes
+
+The server pushes every commit and fetches each remote about once a minute. A project with no edits waiting is brought up to date: fast-forwarded, or merged when both sides changed. A merge that clashes is left undone, and the people who edited there are told, to merge with Git.
+
+- **GitHub** is reached as the person who made the commit, with the token from their GitHub sign-in, renewed when it expires.
+- **Other remotes**, and people with local accounts, use the server's own Git credentials: an SSH key, or a credential helper set up for the user the server runs as.
+
+To add a project from a remote, choose **⤓** (Clone a project) above the projects and give its address. For a large code repository, tick the box to check out only the folders its `techwright.yml` names under `spaces:`, and the files at its top.
+
+### History
+
+**History**, in the editor's bar or a file's menu, lists the file's versions, newest first. Each version shows its author, its message and, for Markdown, the sections it added, removed or changed. **View** shows a version, and **Restore** puts it back as a new edit, so nothing in the history is lost.
+
+### Pasted and dropped files
+
+Paste or drop a file into the editor to keep it in an `assets` folder beside the page, under a name not yet taken. A link to it goes in where the cursor is, as a picture for an image. A file over 5 MB is committed through Git LFS when Git LFS is installed.
+
+### Backups
+
+A project with a remote is backed up by its remote. Each night, at 02:00 or the hour of `--backup-hour`, the server makes a `git bundle` of every project with no remote. It also copies its own accounts file, into the backup folder: `--backup-dir`, by default `.techwright/backups` in the workspace. Use another disk or a NAS. The last 14 of each are kept. `techwright web backup` makes one now.
+
+To restore a project, clone its bundle into the workspace. To restore the accounts, stop the server and copy the copy back:
+
+```bash
+git clone backups/notes/2026-12-01.bundle workspace/notes
+cp backups/hub/2026-12-01.sqlite workspace/.techwright/hub.sqlite
+```
+
 ## Phones and tablets
 
 On a narrow screen, the page shows one part at a time. Choose **Files**, **Editor** or **Preview** in the bar at the bottom. Opening a file goes to the editor. Each file and folder has a **⋯** button for what a right-click shows on a computer. Reading, finding and small edits work well on a phone. Write longer pieces, and build, on a computer.
@@ -121,7 +177,7 @@ Signing in with GitHub needs a GitHub App, registered once for each server by it
 1. Give it a name, such as `techwright on pump.lan`, and a homepage URL (the page's address is fine).
 1. Set the **Callback URL** to the page's address followed by `/auth/github/callback`, such as `http://techwright.lan:8888/auth/github/callback`. GitHub sends the browser there, so a home-network address works.
 1. Leave **Expire user authorization tokens** ticked, and **Webhook** unticked: GitHub cannot reach a server on a home network.
-1. Under **Repository permissions**, give **Contents** read and write, **Pull requests** read and write, and **Metadata** read. Later phases use these to commit, push and open pull requests as the person signed in.
+1. Under **Repository permissions**, give **Contents** read and write, **Pull requests** read and write, and **Metadata** read. The server pushes as the person signed in with these; a later phase opens pull requests too.
 1. Create the App. On its page, note the **Client ID**, and generate a **client secret**. Generate a **private key** too, and keep it with the server's settings: later phases need it.
 1. Install the App (**Install App**) on the repositories of your spaces.
 1. Start the server with the client ID and secret:
@@ -147,4 +203,6 @@ Signing in with GitHub needs a GitHub App, registered once for each server by it
 | `--ntfy-url` | `TECHWRIGHT_WEB_NTFY_URL` | `https://ntfy.sh` | The ntfy server notifications go to |
 | | `TECHWRIGHT_WEB_GITHUB_CLIENT_ID`, `TECHWRIGHT_WEB_GITHUB_CLIENT_SECRET` | none | The GitHub App, for signing in with GitHub |
 | | `TECHWRIGHT_WEB_PASSWORD` | none | With no accounts yet, the password of an admin account named `admin` |
+| `--backup-dir` | `TECHWRIGHT_WEB_BACKUP_DIR` | `.techwright/backups` in the workspace | Where the nightly backups go |
+| `--backup-hour` | `TECHWRIGHT_WEB_BACKUP_HOUR` | `2` | The hour of the night they are made, local time |
 | `--workers`, `--timeout` | `TECHWRIGHT_WEB_WORKERS`, `TECHWRIGHT_WEB_TIMEOUT` | `1`, `1800` | Jobs that run at once, and the seconds one may take |

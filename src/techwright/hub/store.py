@@ -43,6 +43,12 @@ CREATE TABLE IF NOT EXISTS grants (
     role TEXT NOT NULL,
     PRIMARY KEY (space, user_id)
 );
+CREATE TABLE IF NOT EXISTS tokens (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    access TEXT NOT NULL,
+    refresh TEXT NOT NULL DEFAULT '',
+    expires REAL NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -208,6 +214,19 @@ class Store:
 
     def grants(self, space: str) -> dict[int, str]:
         return {row["user_id"]: row["role"] for row in self._run("SELECT * FROM grants WHERE space = ?", space)}
+
+    # --- GitHub tokens, to push as the person -------------------------------------------------------
+
+    def save_token(self, user_id: int, access: str, refresh: str = "", expires: float = 0) -> None:
+        """A GitHub user's token, with its refresh token and when it expires (0: never)."""
+        self._run("INSERT OR REPLACE INTO tokens VALUES (?, ?, ?, ?)", user_id, access, refresh, expires)
+
+    def token(self, user_id: int) -> dict | None:
+        rows = self._run("SELECT * FROM tokens WHERE user_id = ?", user_id)
+        return dict(rows[0]) if rows else None
+
+    def tokens(self) -> list[dict]:
+        return [dict(row) for row in self._run("SELECT * FROM tokens")]
 
     # --- notifications -------------------------------------------------------------------------
 

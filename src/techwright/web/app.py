@@ -7,23 +7,31 @@ import json
 import mimetypes
 import os
 import re
+import threading
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path, PurePosixPath
 
-from fastapi import FastAPI, File, Form, Query, Request, UploadFile
+from fastapi import FastAPI, File, Form, Query, Request, UploadFile, WebSocket
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
 from .. import __version__
 from ..config import CONFIG_NAMES
+from ..hub.backup import nightly
+from ..hub.changes import Changes
 from ..hub.github import GitHubApp
+from ..hub.live import QUIET as LIVE_QUIET
+from ..hub.live import Live
+from ..hub.roles import rank
+from ..hub.saving import POLL, QUIET, Saver
 from ..hub.notify import Notifier
 from ..hub.spaces import Spaces
 from ..hub.store import Store
 from . import samples
 from .jobs import Job, JobManager, techwright_command
+from . import versions
 from .people import People, git_identity, hub_file, install
 from .preview import KINDS as PREVIEW_KINDS
 from .preview import PreviewManager
@@ -73,6 +81,12 @@ class Settings:
     ntfy_url: str = "https://ntfy.sh"  # where notifications are sent, to each user's own topic
     url: str | None = None  # the address people open the page at, for links in notifications and GitHub's callback
     notify_send: object = None  # how ntfy messages are sent; replaced in tests
+    quiet: float = QUIET  # seconds with no edits before they are committed
+    poll: float = POLL  # seconds between fetches of a project's remote
+    git_loop: bool = True  # commit, push, pull and back up in the background; tests drive it themselves
+    backup_dir: Path | None = None  # where the nightly backups go (default: .techwright/backups in the workspace)
+    backup_hour: int = 2  # the hour of the night they are made, local time
+    live_quiet: float = LIVE_QUIET  # seconds with no live edits before the document is written to its file
 
 
 class SaveBody(BaseModel):
@@ -131,6 +145,31 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
                     Notifier(store, settings.ntfy_url, settings.url, settings.notify_send), settings.github)  # fmt: skip
     name, email = git_identity(workspace.root)
     people.solo.name, people.solo.email = name, email
+    changes = Changes(workspace.root)
+    saver = Saver(store, people.notifier, settings.github, people.solo, settings.quiet, settings.poll)
+
+    def worktrees() -> list[Path]:
+        """Every project that is a repository of its own, and every open change."""
+        found = []
+        for entry in workspace.root.iterdir():
+            if entry.is_dir() and not entry.name.startswith(".") and (entry / ".git").is_dir():
+                found += [entry, *(c.path for c in changes.list(entry.name))]
+        return found
+
+    def written_live(file: Path, editors: list) -> None:
+        """A live document was written to its file: commit it in its editors' names, and build its preview."""
+        top = workspace.project_of(workspace.relative(file))
+        for user in editors:
+            saver.edited(top, file, user)
+        previews.changed(file)
+
+    live = Live(written_live, settings.live_quiet)
+
+    def edited(request: Request, *paths: Path) -> None:
+        """Files changed on the page, to be committed when their worktree is quiet."""
+        for full in paths:
+            top = workspace.project_of(workspace.relative(full))
+            saver.edited(top, full, request.state.user)
 
     def finished(job: Job) -> None:
         if job.owner and job.state in ("ok", "failed"):
@@ -140,12 +179,26 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
 
     @contextlib.asynccontextmanager
     async def lifespan(_app):
+        stop = threading.Event()
+        await live.start()
+        if settings.git_loop:
+            threading.Thread(target=saver.run, args=(worktrees,), daemon=True, name="git").start()
+            target = settings.backup_dir or workspace.root / ".techwright" / "backups"
+            threading.Thread(target=nightly, args=(workspace.root, hub_file(workspace.root), target, settings.backup_hour, stop),
+                             daemon=True, name="backup").start()  # fmt: skip
         yield
+        await live.stop()  # every live document is written to its file
+        stop.set()
+        saver.stop()
+        for worktree in list(saver.pending):  # what is waiting is committed before the server stops
+            saver.commit(worktree)
         previews.close()  # the preview worker stops with the server
 
     app = FastAPI(title="techwright web", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.workspace, app.state.jobs, app.state.previews, app.state.people = workspace, jobs, previews, people
+    app.state.saver, app.state.changes, app.state.live = saver, changes, live
     install(app, people)
+    versions.install(app, people, workspace, saver, changes, jobs, live)
     need = people.need
 
     def owner(request: Request) -> int:
@@ -186,12 +239,16 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
 
     @app.get("/api/projects")
     def projects(request: Request):
+        """The projects the user can see, each followed by its open changes (project~change)."""
         user = request.state.user
-        return [
-            p
-            for p in workspace.projects()
-            if any(people.spaces.role(user, space) for space in people.spaces.of_project(p["name"]))
-        ]
+        shown = []
+        for project in workspace.projects():
+            if not any(people.spaces.role(user, space) for space in people.spaces.of_project(project["name"])):
+                continue
+            shown.append(project)
+            for change in changes.list(project["name"]) if (workspace.root / project["name"] / ".git").exists() else []:
+                shown.append({"name": change.name, "config": project["config"], "change": change.public()})
+        return shown
 
     @app.get("/api/samples")
     def list_samples():
@@ -257,14 +314,41 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
 
     @app.get("/api/file")
     def read_file(request: Request, path: str = Query(...)):
-        need(request, path)
+        space = need(request, path)
         full = workspace.resolve(path, must_exist=True)
-        return {"path": path, "text": workspace.read_text(path), "modified": full.stat().st_mtime}
+        text = workspace.read_text(path)
+        can_edit = space is not None and rank(people.spaces.role(request.state.user, space)) >= rank("author")
+        return {"path": path, "text": text, "modified": full.stat().st_mtime, "live": can_edit,
+                "people": live.people(path)}  # fmt: skip
+
+    @app.websocket("/live/{path:path}")
+    async def live_document(websocket: WebSocket, path: str):
+        """A file's live document: Yjs's sync protocol. Readers may watch; only authors and above may edit."""
+        user = people.user(websocket)
+        try:
+            space = need_websocket(user, path)
+            full = workspace.resolve(path)
+            workspace.read_text(path)  # a text file the editor may open, and not too large
+        except WorkspaceError:
+            await websocket.close(code=4403)
+            return
+        await websocket.accept()
+        can_edit = rank(people.spaces.role(user, space)) >= rank("author")
+        await live.serve(websocket, workspace.relative(full), full, user, can_edit)
+
+    def need_websocket(user, path: str):
+        if user is None:
+            raise WorkspaceError("Sign in first", 401)
+        space, have = people.role(user, path)
+        if rank(have) < rank("reader"):
+            raise WorkspaceError("No access", 403)
+        return space
 
     @app.put("/api/file")
     def save_file(body: SaveBody, request: Request):
         need(request, body.path, "author")
         full = workspace.write_text(body.path, body.text)
+        edited(request, full)
         previews.changed(full)
         return {"path": body.path, "modified": full.stat().st_mtime}
 
@@ -278,7 +362,13 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
     def move(body: MoveBody, request: Request):
         need(request, body.source, "author")
         need(request, body.target, "author")
+        source = workspace.resolve(body.source)
         moved = workspace.move(body.source, body.target)
+        if workspace.project_of(body.source) == workspace.project_of(body.target):
+            edited(request, source, moved)
+        else:
+            edited(request, source)
+            edited(request, moved)
         previews.changed(moved)
         return {"path": body.target}
 
@@ -289,6 +379,7 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
         need(request, path, "author")
         full = workspace.resolve(path, must_exist=True)
         workspace.delete(path)
+        edited(request, full)
         previews.changed(full)
         return {"deleted": path}
 
@@ -313,6 +404,7 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
             workspace.write_bytes(path, upload_file.file)
             written.append(path)
         if written:
+            edited(request, *(workspace.resolve(path) for path in written))
             previews.changed(workspace.resolve(written[0]))
         return {"written": written}
 
@@ -418,20 +510,19 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
         return jobs.start(f"Lint {workspace.relative(target)}", project.name, command, project, after=read,
                           owner=owner(request)).summary()  # fmt: skip
 
+    def visible_job(request: Request, job: Job) -> bool:
+        """Your own jobs (a clone's, before its project exists), and those of projects you can see."""
+        user = request.state.user
+        return job.owner == user.id or ((workspace.root / job.project).is_dir() and people.readable(user, job.project))
+
     def seen(request: Request, job: Job | None) -> Job:
-        """A job of a project the user can see, else not found."""
-        if (
-            job is None
-            or not (workspace.root / job.project).is_dir()
-            or not people.readable(request.state.user, job.project)
-        ):
+        if job is None or not visible_job(request, job):
             raise WorkspaceError("No such job", 404)
         return job
 
     @app.get("/api/jobs")
     def list_jobs(request: Request):
-        return [job.summary() for job in jobs.list()
-                if (workspace.root / job.project).is_dir() and people.readable(request.state.user, job.project)]  # fmt: skip
+        return [job.summary() for job in jobs.list() if visible_job(request, job)]
 
     @app.get("/api/jobs/{job_id}")
     def get_job(job_id: str, request: Request, since: int = 0):

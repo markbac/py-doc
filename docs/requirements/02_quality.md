@@ -31,6 +31,7 @@ title: Quality requirements
 | QR-043 | Steps that change the machine (`techwright setup`) shall show what they will run and ask first. | Must | Met |
 | QR-044 | `techwright web` shall keep passwords hashed with scrypt, and sign-in sessions as hashes of their tokens, in cookies that scripts cannot read and other sites cannot use to change anything. A wrong password shall cost a second. | Must | Met |
 | QR-045 | The GitHub App's client secret shall be a setting of the server, never in a file of the workspace. | Must | Met |
+| QR-046 | A GitHub token shall reach Git only in the environment of one command, never on a command line, in a log or in a repository's settings. | Must | Met |
 
 ## Reproducibility
 

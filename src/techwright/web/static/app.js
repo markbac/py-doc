@@ -164,7 +164,8 @@ function renderTree() {
   }
   for (const project of state.projects) {
     const open = state.open.has(project.name);
-    tree.append(nodeRow({ name: project.name, path: project.name, type: "dir" }, open, true, project.config));
+    const name = project.change ? `${project.change.project} · ${project.change.title}` : project.name;
+    tree.append(nodeRow({ name, path: project.name, type: "dir", change: project.change }, open, true, project.config && !project.change));
     if (open && state.trees[project.name]) tree.append(childList(state.trees[project.name].children));
   }
   tree.scrollTop = scroll;
@@ -181,6 +182,7 @@ function childList(children) {
 }
 
 function icon(node, project) {
+  if (node.change) return "🔀";
   if (project) return "📘";
   if (node.type === "dir") return state.open.has(node.path) ? "📂" : "📁";
   if (isMarkdown(node.path)) return "📝";
@@ -203,6 +205,7 @@ function nodeRow(node, open, project, config) {
     el("span", { class: "twist" }, node.type === "dir" ? (open ? "▾" : "▸") : ""),
     el("span", { class: "ico" }, icon(node, project)),
     el("span", { class: "name" }, node.name),
+    node.change ? el("span", { class: "tag", title: "A change: the branch " + node.change.branch }, "change") : null,
     config ? el("span", { class: "tag", title: "Has a techwright.yml: builds as a whole" }, "yml") : null,
     el("span", { class: "more", title: "Actions", onclick: (e) => { e.stopPropagation(); contextMenu(e, node, project); } }, "⋯"),
   );
@@ -358,7 +361,11 @@ function contextMenu(event, node, project) {
         { text: "Export as one PDF", run: () => exportPdf(path) },
         { text: "Check (no build)", run: () => runJob("/api/check", { path }) }, "-");
     }
-    items.push({ text: "Lint the project", run: () => lint(path) }, { text: "Roles…", run: () => spaceRoles(path) }, "-");
+    items.push({ text: "Lint the project", run: () => lint(path) }, "-", { label: "Git" },
+      node.change ? { text: "Close the change…", run: () => closeChange(path) } : { text: "Start a change…", run: () => startChange(path) },
+      { text: "Save with message…", run: () => checkpoint(path) });
+    if (!node.change) items.push({ text: "Roles…", run: () => spaceRoles(path) });
+    items.push("-");
   } else if (!dir && isMarkdown(path)) {
     items.push({ text: "Open", run: () => openFile(path) },
       { text: "Preview as document", run: () => openFile(path).then(() => setPreview("document")) },
@@ -366,9 +373,9 @@ function contextMenu(event, node, project) {
       { text: "Preview as poster", run: () => openFile(path).then(() => setPreview("poster")) }, "-",
       { label: "Convert to" },
       ...Object.entries(info.convert).map(([kind, label]) => ({ text: label, run: () => convert(path, kind) })), "-",
-      { text: "Lint", run: () => lint(path) }, "-");
+      { text: "Lint", run: () => lint(path) }, { text: "History", run: () => showHistory(path) }, "-");
   } else if (!dir) {
-    items.push({ text: "Open", run: () => openFile(path) });
+    items.push({ text: "Open", run: () => openFile(path) }, { text: "History", run: () => showHistory(path) });
     if (/\.(html?|pdf|svg|png|jpe?g|gif|webp)$/i.test(path)) items.push({ text: "Open in a new tab", run: () => window.open("/raw/" + urlPath(path), "_blank") });
     items.push("-");
   } else {
@@ -458,6 +465,12 @@ async function remove(path, dir) {
 /** A file or folder moved: the open files below it follow it. */
 function retarget(from, to) {
   for (const doc of [...state.docs.values()]) {
+    if (doc.live && (doc.path === from || doc.path.startsWith(from + "/"))) {
+      // A live document is the room of its path: open it again under its new name
+      const moved = to + doc.path.slice(from.length);
+      closeDoc(doc.path, true).then(() => openFile(moved)).catch(fail);
+      continue;
+    }
     if (doc.path === from || doc.path.startsWith(from + "/")) {
       state.docs.delete(doc.path);
       doc.path = to + doc.path.slice(from.length);
@@ -474,23 +487,36 @@ let editor = null;
 const host = $("#editor-host");
 
 function makeEditor() {
-  editor = TechwrightEditor.create(host, { onChange: edited, onSave: () => saveActive() });
+  editor = TechwrightEditor.create(host, { onChange: edited, onSave: () => saveActive(),
+    onFiles: (files, at) => attachFiles(files, at).catch(fail) });
   editor.getWrapperElement().hidden = true;
 }
 
 async function openFile(path, line = null) {
   hideMenus();
+  if (window.meReady) await meReady;
   let doc = state.docs.get(path);
   if (!doc) {
     doc = { path, dirty: false, kind: isText(path) ? "text" : isImage(path) ? "image" : "binary" };
+    let data = null;
     if (doc.kind === "text") {
       try {
-        const data = await api("GET", "/api/file" + q({ path }));
+        data = await api("GET", "/api/file" + q({ path }));
         doc.text = data.text; doc.modified = data.modified;
       } catch (error) {
         if (/not a text|too large/.test(error.message)) doc.kind = "binary"; else return fail(error);
       }
-      if (doc.kind === "text") doc.editorDoc = editor.newDoc(doc.text, path);
+      if (doc.kind === "text" && data && data.live && window.me) {
+        // Live: everyone with the file open edits one document, which the server saves
+        try {
+          doc.editorDoc = await editor.newLiveDoc(path, { name: me.name, id: me.login }, (others) => {
+            doc.others = others;
+            if (state.active === doc.path) updateSaveState();
+          });
+          doc.live = true;
+        } catch (error) { toast(error.message + ": editing without others", true); }
+      }
+      if (doc.kind === "text" && !doc.editorDoc) doc.editorDoc = editor.newDoc(doc.text, path);
     }
     state.docs.set(path, doc);
   }
@@ -515,6 +541,8 @@ function showActive() {
   $("#preview-kind").disabled = !markdown;
   $("#convert-button").disabled = !markdown;
   $("#lint-file").disabled = !markdown;
+  $("#history-file").disabled = doc.kind !== "text";
+  $("#autosave").parentElement.hidden = !!doc.live;  // a live document is saved by the server
   if (doc.kind === "text") {
     wrapper.hidden = false;
     editor.swapDoc(doc.editorDoc);
@@ -553,6 +581,7 @@ async function closeDoc(path, force = false) {
     if (doc.dirty) return;
   }
   state.docs.delete(path);
+  if (doc.editorDoc && doc.editorDoc.close) doc.editorDoc.close();
   if (state.active === path) state.active = [...state.docs.keys()].pop() || null;
   renderTabs();
   showActive();
@@ -577,13 +606,20 @@ function updateSaveState() {
   const doc = state.docs.get(state.active), box = $("#save-state");
   if (!doc || doc.kind !== "text") { box.textContent = ""; return; }
   box.className = "save-state" + (doc.error ? " error" : doc.dirty ? " unsaved" : "");
+  if (doc.live) {
+    box.className = "save-state live";
+    box.textContent = doc.others && doc.others.length ? "Live, with " + doc.others.join(", ") : "Live";
+    box.title = "Everyone with this file open edits it together; it is saved as you type";
+    return;
+  }
+  box.title = "";
   box.textContent = doc.error ? "Not saved: " + doc.error : doc.saving ? "Saving…" : doc.dirty ? "Unsaved" : "Saved";
 }
 
 const saveActive = () => { const doc = state.docs.get(state.active); if (doc) saveDoc(doc); };
 
 async function saveDoc(doc) {
-  if (doc.kind !== "text" || doc.saving) return;
+  if (doc.kind !== "text" || doc.saving || doc.live) return;  // a live document is saved by the server
   const text = doc.editorDoc.getValue();
   doc.saving = true; updateSaveState();
   try {
@@ -599,7 +635,7 @@ async function saveDoc(doc) {
 
 /** After an upload or a build, a file open but not edited is read again if it changed on the server. */
 async function reloadIfChanged(doc) {
-  if (doc.kind !== "text" || doc.dirty) return;
+  if (doc.kind !== "text" || doc.dirty || doc.live) return;  // a live document hears of changes itself
   try {
     const data = await api("GET", "/api/file" + q({ path: doc.path }));
     if (data.modified !== doc.modified && data.text !== doc.text) {

@@ -31,6 +31,7 @@ class Job:
     timeout: float
     after: Callable[[Job], None] | None = None  # run when the job ends, such as reading a lint report
     owner: int = 0  # the id of the user who started it; 0 in single-user mode
+    env: dict = field(default_factory=dict, repr=False)  # added to the environment, never shown in the log
     state: str = "queued"  # queued, running, ok, failed, stopped
     returncode: int | None = None
     log: str = ""
@@ -74,10 +75,12 @@ class JobManager:
         after: Callable[[Job], None] | None = None,
         timeout: float | None = None,
         owner: int = 0,
+        env: dict | None = None,
     ) -> Job:
         job = Job(
-            uuid.uuid4().hex[:12], title, project, list(command), Path(cwd), timeout or self.timeout, after, owner
-        )
+            uuid.uuid4().hex[:12], title, project, list(command), Path(cwd), timeout or self.timeout, after, owner,
+            env or {},
+        )  # fmt: skip
         with self.lock:
             self.jobs[job.id] = job
             self._forget_old()
@@ -120,7 +123,7 @@ class JobManager:
             job.state, job.started = "running", time.time()
             self._append(job, "$ " + " ".join(_shown(job.command)) + "\n")
             env = {k: v for k, v in os.environ.items() if k != "FORCE_COLOR"}
-            env.update(PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8", NO_COLOR="1")
+            env.update(PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8", NO_COLOR="1", **job.env)
             try:
                 job.process = subprocess.Popen(
                     job.command, cwd=job.cwd, env=env, stdin=subprocess.DEVNULL,

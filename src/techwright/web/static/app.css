@@ -283,3 +283,16 @@ table.people td.actions button { margin-left: 4px; }
 button.danger { color: var(--danger); }
 .modal.wide { width: min(680px, calc(100vw - 32px)); max-width: none; }
 .modal.wide #modal-body { max-height: 65vh; overflow: auto; }
+
+/* A file's history */
+.history { overflow: auto; padding: 8px 12px; height: 100%; }
+.history-head { margin: 4px 0 10px; }
+.version { border-left: 3px solid var(--line); padding: 4px 10px 8px; margin-bottom: 8px; }
+.version.checkpoint { border-left-color: var(--accent); }
+.version ul { margin: 4px 0; padding-left: 18px; font-size: 12.5px; }
+.version .section.added { color: var(--ok); } .version .section.removed { color: var(--danger); }
+.version .actions { margin-top: 4px; }
+pre.version-text { max-height: 60vh; overflow: auto; background: var(--code-bg); padding: 10px; font: 12.5px/1.5 var(--mono); white-space: pre-wrap; }
+.save-state.live { color: var(--ok); }
+.save-state.live::before { content: "● "; }
+.cm-ySelectionInfo { font: 11px var(--sans); padding: 1px 4px; border-radius: 3px; opacity: .95; }

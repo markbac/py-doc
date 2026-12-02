@@ -89,3 +89,15 @@ Each decision records the context, the choice and its consequences.
 - **Context**: the editor was CodeMirror 5 from a CDN, so it needed the internet, and live editing with Yjs needs CodeMirror 6. Building the wiki on CodeMirror 5 would mean building it twice.
 - **Decision**: `editors/web` holds the editor's sources and an esbuild script that bundles CodeMirror 6 and them into `src/techwright/web/static/editor.js`. The highlighting rules of the diagram fences are generated from the VS Code extension's grammars, and the folding and snippets are the extension's own code and files. CI checks that the bundle is what the sources build.
 - **Consequences**: `pip install` needs no Node, and the page works offline. The bundle is about 800 KB, and a change to the editor or to the extension's folding or snippets needs `npm run build`.
+
+## AD-15 A change is a Git worktree, and edits are committed when they go quiet
+
+- **Context**: several people edit a space at once, changes need branches for review, and a project folder is one working tree. Committing every save would make history unreadable; committing only by hand would lose work.
+- **Decision**: a change is a branch `docs/<space>/<change>` checked out in a worktree under `.techwright/changes`, addressed on the page as `project~change`. The server records who saved which file. It commits a worktree's edited files, and only those, about two minutes after the last edit, with the person who edited most as author. It pushes to GitHub with that person's token, kept from their sign-in. It fetches every minute and merges without rewriting history, leaving a clash undone and telling the editors.
+- **Consequences**: several changes can be open at once without disturbing the main branch, and commits are few and readable. Code beside the docs is never committed by the page. The tokens sit in the server's accounts file, so that file and its backups need protecting. A clash needs Git by hand, until live editing merges by section.
+
+## AD-16 Live editing shares one Yjs document per open file, and the file stays the store
+
+- **Context**: several people must edit the same page at once (decision 5 of the hub), and pages must stay plain files in Git.
+- **Decision**: each open file is a room of pycrdt-websocket, made from the file's text; browsers sync with Yjs, y-websocket and y-codemirror.next. The server checks the room's text every half second. It writes the text to the file a moment after it stops changing, recording which editors sent edits so the commit names them. A change to the file from elsewhere is merged into the document as a minimal edit. A reader's connection drops their edits. Nothing of a room is kept once its last editor leaves: the file is the only store.
+- **Consequences**: no database, and Git, builds and previews read ordinary files. A server restart loses at most the last moment of typing, which is written on a clean stop. A change from elsewhere while people are typing waits until the room is quiet. The web server needs WebSockets through any proxy in front of it.

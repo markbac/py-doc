@@ -41,6 +41,8 @@ USER_EXAMPLES = """examples:
 def run_web(argv: list[str]) -> int:
     if argv and argv[0] == "user":
         return run_user(argv[1:])
+    if argv and argv[0] == "backup":
+        return run_backup(argv[1:])
     parser = argparse.ArgumentParser(
         prog="techwright web",
         description="Serve techwright in the browser: explore, edit, preview, convert, build and lint projects",
@@ -64,6 +66,11 @@ def run_web(argv: list[str]) -> int:
                              "notifications and GitHub's sign-in (default: the address of each request)")  # fmt: skip
     parser.add_argument("--ntfy-url", default=env("TECHWRIGHT_WEB_NTFY_URL", "https://ntfy.sh"),
                         help="The ntfy server notifications are sent to (default: https://ntfy.sh)")  # fmt: skip
+    parser.add_argument("--backup-dir", default=env("TECHWRIGHT_WEB_BACKUP_DIR"),
+                        help="Where the nightly backups go, best on another disk "
+                             "(default: .techwright/backups in the workspace)")  # fmt: skip
+    parser.add_argument("--backup-hour", type=int, default=int(env("TECHWRIGHT_WEB_BACKUP_HOUR", "2")),
+                        help="The hour of the night backups are made, local time (default: 2)")  # fmt: skip
     noise = parser.add_mutually_exclusive_group()
     noise.add_argument("-q", "--quiet", action="store_true", help="Only show warnings and errors")
     noise.add_argument("-v", "--verbose", action="store_true", help="Show debug detail")
@@ -96,6 +103,7 @@ def run_web(argv: list[str]) -> int:
     settings = Settings(
         root=root, workers=args.workers, timeout=args.timeout, default_role=args.default_role,
         github=GitHubApp(client_id, secret) if client_id else None, ntfy_url=args.ntfy_url, url=args.url,
+        backup_dir=Path(args.backup_dir).resolve() if args.backup_dir else None, backup_hour=args.backup_hour,
     )  # fmt: skip
     app = create_app(settings)
     logger.info("Workspace %s, on http://%s:%d/", root, args.host, args.port)
@@ -186,6 +194,29 @@ def run_user(argv: list[str]) -> int:
         return 0
     store.delete_user(user.id)
     print(f"removed   {user.login}")
+    return 0
+
+
+def run_backup(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="techwright web backup",
+                                     description="Back up the workspace's local-only projects and the server's users now")  # fmt: skip
+    parser.add_argument(
+        "--root", default=os.environ.get("TECHWRIGHT_WEB_ROOT", "workspace"), help="The workspace folder"
+    )
+    parser.add_argument("--to", default=os.environ.get("TECHWRIGHT_WEB_BACKUP_DIR"),
+                        help="The backup folder (default: .techwright/backups in the workspace)")  # fmt: skip
+    args = parser.parse_args(argv)
+
+    from techwright._logging import configure_logging
+
+    from ..hub.backup import backup
+    from .people import hub_file
+
+    configure_logging()
+    root = Path(args.root).resolve()
+    target = Path(args.to).resolve() if args.to else root / ".techwright" / "backups"
+    for path in backup(root, hub_file(root), target):
+        print(f"written   {path}")
     return 0
 
 

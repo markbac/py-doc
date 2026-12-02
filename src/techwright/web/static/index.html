@@ -30,6 +30,7 @@
       <div class="spacer"></div>
       <button class="icon" id="add-examples" title="Add example projects: techwright's documentation, examples and posters">📚</button>
       <button class="icon" id="new-project" title="New project">＋</button>
+      <button class="icon" id="clone-project" title="Clone a project from a Git repository">⤓</button>
       <button class="icon" id="refresh" title="Refresh">⟳</button>
     </div>
     <div class="tree" id="tree" tabindex="0"></div>
@@ -56,6 +57,7 @@
       </div>
       <button id="lint-file">Lint</button>
       <button id="find" title="Find and replace in this file (Ctrl+F)">Find</button>
+      <button id="history-file" title="This file's versions: what changed, and putting one back">History</button>
     </div>
     <div class="editor-host" id="editor-host">
       <div class="welcome" id="welcome">
@@ -77,6 +79,7 @@
       <button data-side="preview" class="active">Preview</button>
       <button data-side="lint">Lint</button>
       <button data-side="jobs">Jobs</button>
+      <button data-side="history">History</button>
     </div>
     <div class="side-body" data-body="preview">
       <div class="preview-bar">
@@ -93,6 +96,9 @@
     </div>
     <div class="side-body" data-body="jobs" hidden>
       <div class="jobs" id="jobs"></div>
+    </div>
+    <div class="side-body" data-body="history" hidden>
+      <div class="history" id="history"><p class="muted">Choose History on a file to see its versions.</p></div>
     </div>
   </section>
 </main>
@@ -122,5 +128,6 @@
 <script src="/static/editor.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/people.js"></script>
+<script src="/static/versions.js"></script>
 </body>
 </html>

@@ -15,6 +15,9 @@ import { foldingRanges } from "../../vscode/src/folding.js";
 import { languageFor } from "./languages.js";
 import { directiveAt, scan, tooltip } from "./marks.js";
 import { snippetSource } from "./snippets.js";
+import * as Y from "yjs";
+import { WebsocketProvider } from "y-websocket";
+import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 
 // Classes for what classHighlighter leaves out, styled in app.css with the page's colours
 const moreClasses = tagHighlighter([
@@ -90,10 +93,10 @@ function tab(view) {
 
 // --- the editor ------------------------------------------------------------------------------------------
 
-function extensions(path, handlers) {
+function extensions(path, handlers, live = null) {
   const markdown = /\.(md|markdown)$/i.test(path);
   return [
-    lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), foldGutter(), drawSelection(),
+    lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), live ? live : history(), foldGutter(), drawSelection(),
     dropCursor(), EditorState.allowMultipleSelections.of(true), indentOnInput(), bracketMatching(),
     rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(),
     syntaxHighlighting(classHighlighter), syntaxHighlighting(moreClasses), EditorView.lineWrapping, indentUnit.of("  "), EditorState.tabSize.of(4),
@@ -102,12 +105,29 @@ function extensions(path, handlers) {
     keymap.of([
       { key: "Mod-s", preventDefault: true, run: () => { handlers.onSave(); return true; } },
       { key: "Tab", run: tab, shift: indentLess },
-      ...completionKeymap, ...searchKeymap, ...foldKeymap, ...historyKeymap, ...defaultKeymap,
+      ...completionKeymap, ...searchKeymap, ...foldKeymap, ...(live ? yUndoManagerKeymap : historyKeymap), ...defaultKeymap,
     ]),
-    EditorView.updateListener.of((update) => {
+    // Files pasted or dropped: the page keeps them beside the file and puts in a link
+    EditorView.domEventHandlers({
+      paste(event, view) { return files(event.clipboardData, view.state.selection.main.head, handlers); },
+      drop(event, view) {
+        const at = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? view.state.selection.main.head;
+        return files(event.dataTransfer, at, handlers, event);
+      },
+    }),
+    // A live document is saved by the server: it has no unsaved state
+    live ? [] : EditorView.updateListener.of((update) => {
       if (update.docChanged && !update.transactions.some((tr) => tr.annotation(reload))) handlers.onChange();
     }),
   ];
+}
+
+function files(transfer, at, handlers, event) {
+  const list = transfer ? [...transfer.files] : [];
+  if (!list.length || !handlers.onFiles) return false;
+  if (event) event.preventDefault();
+  handlers.onFiles(list, at);
+  return true;
 }
 
 /** An editor in ``host``. ``onChange`` is called when the user changes the shown file, ``onSave`` on Ctrl+S. */
@@ -116,7 +136,7 @@ function create(host, handlers) {
   let current = null;
 
   class Doc {
-    constructor(text, path) { this.state = EditorState.create({ doc: text, extensions: extensions(path, handlers) }); }
+    constructor(text, path, live = null) { this.state = EditorState.create({ doc: text, extensions: extensions(path, handlers, live) }); }
     getValue() { return (this === current ? view.state : this.state).doc.toString(); }
     setValue(text) {
       const spec = { changes: { from: 0, to: this.getValue().length, insert: text }, annotations: reload.of(true) };
@@ -124,8 +144,36 @@ function create(host, handlers) {
     }
   }
 
+  /**
+   * A file's live document, shared with everyone who has it open: resolves once it has the server's text.
+   * ``person`` is {name, id}; ``onPeople(names)`` hears who else is there.
+   */
+  function newLiveDoc(path, person, onPeople) {
+    const ydoc = new Y.Doc();
+    const base = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/live";
+    const provider = new WebsocketProvider(base, path.split("/").map(encodeURIComponent).join("/"), ydoc);
+    const hue = [...String(person.id ?? person.name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+    provider.awareness.setLocalStateField("user", { name: person.name, color: `hsl(${hue} 70% 45%)`, colorLight: `hsl(${hue} 70% 45% / .2)` });
+    provider.awareness.on("change", () => {
+      const others = [...provider.awareness.getStates().entries()].filter(([id]) => id !== ydoc.clientID).map(([, s]) => s.user && s.user.name).filter(Boolean);
+      if (onPeople) onPeople(others);
+    });
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { provider.destroy(); reject(new Error("The live document did not answer")); }, 8000);
+      provider.once("sync", () => {
+        clearTimeout(timer);
+        const ytext = ydoc.getText("text");
+        const doc = new Doc(ytext.toString(), path, yCollab(ytext, provider.awareness, { undoManager: new Y.UndoManager(ytext) }));
+        doc.live = true;
+        doc.close = () => { provider.destroy(); ydoc.destroy(); };
+        resolve(doc);
+      });
+    });
+  }
+
   return {
     newDoc: (text, path) => new Doc(text, path),
+    newLiveDoc,
     swapDoc(doc) {
       if (current === doc) return;
       if (current) current.state = view.state;
@@ -137,6 +185,11 @@ function create(host, handlers) {
     refresh: () => view.requestMeasure(),
     focus: () => view.focus(),
     find: () => openSearchPanel(view),
+    /** Put text in at a place in the shown file (its end when the place is beyond it). */
+    insert(text, at) {
+      const pos = Math.min(at ?? view.state.selection.main.head, view.state.doc.length);
+      view.dispatch({ changes: { from: pos, insert: text }, selection: { anchor: pos + text.length }, userEvent: "input" });
+    },
     /** Go to a line (from 1) and show it for a moment. */
     jumpTo(number) {
       const line = view.state.doc.line(Math.min(Math.max(1, number), view.state.doc.lines));
