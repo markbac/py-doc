@@ -11,10 +11,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
-# git: the py-logkit dependency installs from Git, and generators read project history.
+# git: the py-logkit dependency installs from Git, generators read project history, and the web page commits,
+# pushes and pulls its spaces. git-lfs: attachments over 5 MB.
 # The Docker CLI and its buildx plugin: techwright starts tool containers and builds the tool image with them.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends git ca-certificates \
+ && apt-get install -y --no-install-recommends git git-lfs ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-buildx

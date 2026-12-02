@@ -76,9 +76,31 @@ The server runs techwright on whatever is uploaded, and it can start containers 
 | `TECHWRIGHT_WEB_DEFAULT_ROLE` | `author` | A signed-in user's role in a shared space that gives them none: `none`, `reader` or `author` |
 | `TECHWRIGHT_WEB_URL` | empty | The page's address, for GitHub sign-in and the links in notifications |
 | `TECHWRIGHT_WEB_NTFY_URL` | `https://ntfy.sh` | Where notifications go, to each user's own topic |
-| `TECHWRIGHT_WEB_GITHUB_CLIENT_ID`, `TECHWRIGHT_WEB_GITHUB_CLIENT_SECRET` | empty | The server's GitHub App, for signing in with GitHub |
+| `TECHWRIGHT_WEB_GITHUB_CLIENT_ID`, `TECHWRIGHT_WEB_GITHUB_CLIENT_SECRET` | empty | The server's GitHub App, for signing in with GitHub and pushing as each person |
+| `TECHWRIGHT_WEB_BACKUP_DIR` | `TECHWRIGHT_DATA/backups` | Where the nightly backups go: best another disk or a NAS |
+| `TECHWRIGHT_WEB_BACKUP_HOUR` | `2` | The hour of the night they are made |
 | `TECHWRIGHT_WEB_WORKERS` | `1` | Jobs that run at the same time |
 | `TECHWRIGHT_WEB_TIMEOUT` | `1800` | Seconds a job may take before it is stopped |
+
+## Git and backups
+
+Every project is a Git repository: a clone of a remote, or one the server makes for a folder that is not one. Edits are committed about two minutes after the last one, and pushed. The page's **Clone a project** takes an `https://`, `ssh://` or `git@` address.
+
+- **GitHub** remotes are reached as the person signed in, with their GitHub token.
+- **Other remotes**, and people with local accounts, use the server's own Git credentials: an SSH key in `TECHWRIGHT_DATA/home/.ssh`, or a credential helper set up for the user the server runs as.
+
+Each night the server bundles every project with no remote, and copies its own accounts file, into `TECHWRIGHT_WEB_BACKUP_DIR`, keeping the last 14. To make one now:
+
+```bash
+docker compose run --rm techwright-web techwright web backup
+```
+
+To restore a project, clone its bundle into the workspace. To restore the accounts, stop the server and copy the file back:
+
+```bash
+git clone /srv/backups/notes/2026-12-01.bundle "$TECHWRIGHT_DATA/workspace/notes"
+cp /srv/backups/hub/2026-12-01.sqlite "$TECHWRIGHT_DATA/workspace/.techwright/hub.sqlite"
+```
 
 ## Without Docker for the web part
 

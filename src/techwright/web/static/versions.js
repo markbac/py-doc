@@ -45,6 +45,20 @@ async function checkpoint(path) {
   if (state.active && $("[data-body=history]") && !$("[data-body=history]").hidden) showHistory(state.active);
 }
 
+async function cloneProject() {
+  const r = await dialog("Clone a project", [
+    { type: "text-only", label: "A Git repository becomes a project. A GitHub repository is reached as you, when you signed in with GitHub." },
+    { name: "url", label: "Address", placeholder: "https://github.com/acme/pump.git" },
+    { name: "name", label: "Project name" },
+    { name: "sparse", type: "check", label: "Only the folders its techwright.yml names under spaces: (for a large code repository)" },
+  ], "Clone");
+  if (!r || !r.url) return;
+  const name = r.name || (r.url.replace(/\.git$/, "").split(/[/:]/).pop() || "project");
+  const job = await api("POST", "/api/clone", { url: r.url, name, sparse: r.sparse });
+  watchJob(job.id, true);
+  toast(`Cloning ${name}; it shows here when it is done`);
+}
+
 // --- a file's history ------------------------------------------------------------------------------
 
 async function showHistory(path) {
@@ -106,5 +120,6 @@ async function attachFiles(files, at) {
 
 // --- start -------------------------------------------------------------------------------------------
 
+$("#clone-project").addEventListener("click", () => cloneProject().catch(fail));
 $("#history-file").addEventListener("click", () => state.active && showHistory(state.active).catch(fail));
 addEventListener("pagehide", () => navigator.sendBeacon("/api/leave"));  // commit what you edited when you leave

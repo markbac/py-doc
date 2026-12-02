@@ -169,3 +169,14 @@ title: Functional requirements
 | FR-187 | The editor shall highlight, fold, hover and complete techwright's Markdown as the VS Code extension does, from one file built into the package, with nothing loaded from the internet. | Must | Met |
 | FR-188 | On a phone, the page shall show one part at a time, with reading, finding and small edits. | Should | Met |
 | FR-189 | The shared password of earlier versions shall become an admin account named `admin` when the server has no accounts yet. | Must | Met |
+| FR-190 | Every project shall be a Git repository: a clone, or one the server makes for a folder that is not, starting with the project's files as they were. A project inside another repository shall have no history on the page. | Must | Met |
+| FR-191 | The files edited in a project shall be committed about two minutes after the last edit, and when the editor leaves the page. Only those files shall be committed. The one who edited most is the author, and the others `Co-authored-by:`. | Must | Met |
+| FR-192 | Save with message shall commit what changed so far as a named checkpoint, shown as one in the history. | Should | Met |
+| FR-193 | A change shall be a branch `docs/<space>/<change>` in a Git worktree of its own, edited by everyone who opens it, leaving the main branch as it is. Several changes shall be open at once. | Must | Met |
+| FR-194 | Commits shall be pushed, to GitHub with the author's token from their sign-in, renewed when it expires. The remote shall be fetched about every minute. A project with no edits waiting is fast-forwarded or merged. A clash is left undone, and the editors are told. | Must | Met |
+| FR-195 | A file's history shall list its versions with their sections changed, show any version, and restore one as a new edit. History shall never be rewritten. | Must | Met |
+| FR-196 | A file pasted or dropped into the editor shall be kept in `assets/` beside the page, with a link put in. Above 5 MB it shall go through Git LFS where Git LFS is installed. | Should | Met |
+| FR-197 | A project shall be cloned from an `https://`, `ssh://` or `git@` address, optionally checking out only the folders its spaces name. | Should | Met |
+| FR-198 | Each night, every project with no remote shall be bundled, and the server's accounts file copied, into a backup folder, keeping the last 14. `techwright web backup` shall make one at once. | Must | Met |
+| FR-199 | A folder of a project with a `techwright.yml` of its own shall be a space, with the roles of that file's space whose path is `.`. | Should | Met |
+
