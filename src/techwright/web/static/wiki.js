@@ -114,6 +114,46 @@ async function captureNote() {
   refreshProject(done.path);
 }
 
+// --- blueprints --------------------------------------------------------------------------------------------
+
+async function blueprintChoices() {
+  const list = await api("GET", "/api/blueprints").catch(() => []);
+  return list.map((b) => [b.name, b.title]);
+}
+
+async function newTypedPage(path, blueprint) {
+  const r = await dialog(`New page: ${blueprint.title}`, [
+    { type: "select", name: "type", label: "Type", value: blueprint.types[0].name,
+      options: blueprint.types.map((t) => [t.name, t.description ? `${t.title}: ${t.description}` : t.title]) },
+    { name: "title", label: "Title" },
+  ], "Make it");
+  if (!r || !r.title) return;
+  const made = await api("POST", "/api/pages/typed", { path, type: r.type, title: r.title });
+  await refreshProject(made.path);
+  await openFile(made.path);
+}
+
+async function archivePath(path) {
+  const ok = await confirmBox("Archive", `Move ${path} to the archive? Links to it are changed to find it there.`, "Archive");
+  if (!ok) return;
+  const done = await api("POST", "/api/archive", { path });
+  retarget(path, done.path);
+  toast(done.updated.length ? `Archived, and the links in ${done.updated.length} page(s) changed to match` : "Archived");
+  for (const doc of state.docs.values()) if (done.updated.includes(doc.path)) reloadIfChanged(doc);
+  await refreshProject(done.path);
+}
+
+async function useBlueprint(path) {
+  const r = await dialog("Use a blueprint", [
+    { type: "text-only", label: `Give ${path} the page types, templates and checks of a blueprint. Files already there are kept.` },
+    { type: "select", name: "blueprint", label: "Blueprint", value: "diataxis", options: await blueprintChoices() },
+  ], "Use it");
+  if (!r) return;
+  const done = await api("POST", "/api/blueprint/use", { path, blueprint: r.blueprint });
+  toast(`Wrote ${done.written.length} file(s)`);
+  await refreshProject(path);
+}
+
 // --- start -------------------------------------------------------------------------------------------------
 
 $("#search-input").addEventListener("input", searchSoon);

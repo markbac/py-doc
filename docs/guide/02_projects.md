@@ -21,6 +21,7 @@ techwright init docs-project --name "Pump Controller" --c4 --site mkdocs -y
 | `--c4` | `architecture/workspace.dsl`, a C4 model, and a document generated from it |
 | `--templates` | `templates/reference.docx` and `reference.pptx`: pandoc's own, with techwright's callout styles in the Word one. They need the tool container |
 | `--site mkdocs` or `--site starlight` | A site section in `techwright.yml` and the site project in `site/` |
+| `--blueprint NAME` | The structure of a blueprint: its skeleton pages, the folders of its page types and `blueprint:` in `techwright.yml`. `diataxis`, `para`, or the path of a blueprint folder. See [Blueprints](17_blueprints.md) |
 | `-y`, `--yes` | Ask nothing: what is not given is left out |
 
 It always writes `techwright.yml`, with a comment on every setting, and `docs/overview.md`, a first document with YAML front matter, and adds `build/`, `.techwright/` and `.structurizr/` to `.gitignore`. In a terminal, `init` asks for what the options do not say, and with `--yes` or in a script it asks nothing. A folder that already has a `techwright.yml` is refused and left as it is. A file that is already there is kept and named, never replaced. The new project lints clean and builds at once, and `init` ends with the commands to run next.

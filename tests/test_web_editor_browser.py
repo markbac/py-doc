@@ -200,3 +200,21 @@ def test_a_wiki_link_opens_its_page_and_the_picker_finds_pages(browser, served):
     page.wait_for_selector("#file-path:text('demo/home.md')")
     assert errors == []
     page.close()
+
+
+def test_a_new_page_of_a_type_from_the_spaces_blueprint(browser, served):
+    url, root = served
+    (root / "demo" / "techwright.yml").write_text("blueprint: diataxis\n", encoding="utf-8")
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url + "/")
+    page.click("#tree >> text=demo", button="right")
+    page.click("text=New page of type… (Diátaxis)")
+    page.select_option("#modal-body select", "how-to")
+    page.fill("#modal-body input", "Change the filter")
+    page.click("#modal-ok")
+    page.wait_for_selector("#file-path:text('demo/how-to/change-the-filter.md')")
+    page.wait_for_function("() => document.querySelector('.cm-content').innerText.includes('## Before you start')")
+    assert errors == []
+    page.close()

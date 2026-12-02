@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
+from ..blueprint import shipped
 from .. import __version__
 from ..config import CONFIG_NAMES
 from ..hub.backup import nightly
@@ -115,6 +116,7 @@ class ProjectBody(BaseModel):
     name: str
     init: bool = False
     title: str | None = None
+    blueprint: str | None = None  # a shipped blueprint, for techwright init
 
 
 class ConvertBody(BaseModel):
@@ -304,11 +306,14 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
         path = workspace.resolve(name)
         if path.exists():
             raise WorkspaceError(f"{name} already exists", 409)
+        if body.blueprint and body.blueprint not in shipped():
+            raise WorkspaceError(f"There is no blueprint {body.blueprint}. Blueprints: {', '.join(shipped())}")
         made(request, name)
         if body.init:
             job = jobs.start(
                 f"New project {name}", name,
-                techwright_command("init", name, "--name", body.title or name, "-y"), workspace.root,
+                techwright_command("init", name, "--name", body.title or name, "-y",
+                                   *(["--blueprint", body.blueprint] if body.blueprint else [])), workspace.root,
                 owner=owner(request),
             )  # fmt: skip
             return {"name": name, "job": job.summary()}

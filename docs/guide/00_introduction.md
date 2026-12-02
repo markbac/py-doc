@@ -61,6 +61,7 @@ Pandoc writes every output, and it runs in a container with every other tool, so
 1. [Writing a document](14_writing_documents.md): a technical document from an outline to a reviewed Word, PDF or HTML file.
 1. [Writing a slide deck](15_writing_slides.md): a PowerPoint deck in Markdown, with notes, columns and diagrams.
 1. [techwright web](16_web.md): techwright in the browser: accounts, spaces and roles, notifications, the editor and GitHub sign-in.
+1. [Blueprints](17_blueprints.md): the structure of a space: page types, templates, checks and coverage, with Diátaxis and PARA.
 
 ## The examples
 

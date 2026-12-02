@@ -1,0 +1,37 @@
+# PARA: personal notes in four folders, by how soon they are needed.
+title: PARA
+description: >
+  Personal notes in Projects (work with a goal and an end), Areas (things you look after, with no end),
+  Resources (topics of interest) and an Archive. Archive moves a finished project out of the way and keeps the
+  links to it working.
+licence: MIT, as techwright
+
+schema:
+  type:
+    values: [project, area, resource]
+
+types:
+  project:
+    title: Project
+    description: Work with a goal and an end date.
+    folder: projects
+    template: templates/project.md
+    schema:
+      status:
+        required: true
+        values: [active, on-hold, done]
+      due:
+        pattern: '^\d{4}-\d{2}-\d{2}$'
+    headings: [Outcome, Tasks]
+  area:
+    title: Area
+    description: Something you look after, with a standard to keep and no end.
+    folder: areas
+    template: templates/area.md
+  resource:
+    title: Resource
+    description: A topic of interest, and what you have found about it.
+    folder: resources
+    template: templates/resource.md
+
+archive: archive

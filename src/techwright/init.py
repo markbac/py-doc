@@ -21,6 +21,8 @@ import yaml
 from ._logging import configure_logging
 from .platform import restore_console_input
 from .config import CONFIG_NAMES, SITE_ENGINES, ConfigError, load_config, parse_config
+from .blueprint import BlueprintError, render, shipped
+from .blueprint import load as load_blueprint
 from .errors import ConversionError, EnvironmentProblem, exit_status
 from .runtime import Mount, connect
 
@@ -35,6 +37,7 @@ class Choices:
     site: str | None = None  # mkdocs, starlight or None
     c4: bool = False
     templates: bool = False
+    blueprint: str | None = None  # a shipped blueprint's name, or a path
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -52,6 +55,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         default=None,
         help="Also write Word and PowerPoint templates (needs the tool container)",
+    )
+    parser.add_argument(
+        "--blueprint",
+        metavar="NAME",
+        help=f"Give it the structure of a blueprint: {', '.join(shipped())}, or the path of one's folder",
     )
     parser.add_argument("-y", "--yes", action="store_true", help="Ask nothing: take the defaults for what is not given")
     noise = parser.add_mutually_exclusive_group()
@@ -83,15 +91,22 @@ def choose(args: argparse.Namespace, folder: Path, ask: Callable[[str], str] | N
         if args.templates is not None
         else (_yes("Word and PowerPoint templates?", ask) if ask else False)
     )
-    return Choices(name, None if site in (None, "none") else site, c4, templates)
+    return Choices(name, None if site in (None, "none") else site, c4, templates, args.blueprint)
 
 
-def project_files(choices: Choices) -> dict[str, str]:
+def project_files(choices: Choices, folder: Path = Path(".")) -> dict[str, str]:
     """The text files of a new project, by path below its folder."""
     files = {"techwright.yml": config_text(choices), "docs/overview.md": OVERVIEW.format(name=choices.name)}
     if choices.c4:
         files["architecture/workspace.dsl"] = WORKSPACE.format(name=choices.name)
         files["docs/architecture-intro.md"] = ARCHITECTURE_INTRO
+    if choices.blueprint:
+        blueprint = load_blueprint(choices.blueprint, folder)
+        skeleton = blueprint.skeleton
+        for path in sorted(skeleton.rglob("*")) if skeleton.is_dir() else ():
+            if path.is_file():
+                text = render(path.read_text(encoding="utf-8"), {"name": choices.name, "title": choices.name})
+                files[path.relative_to(skeleton).as_posix()] = text
     return files
 
 
@@ -106,6 +121,9 @@ def config_text(choices: Choices) -> str:
         )
     if choices.site:
         text += SITE.format(engine=choices.site)
+    if choices.blueprint:
+        text = text.replace("\n# Defaults for every document.", BLUEPRINT.format(blueprint=choices.blueprint)
+                            + "\n# Defaults for every document.", 1)  # fmt: skip
     return text
 
 
@@ -117,7 +135,10 @@ def make_project(folder: Path, choices: Choices, runtime=connect) -> list[Path]:
             raise ConversionError(
                 f"{folder / name} is already there: this folder is a techwright project. Nothing was changed"
             )
-    files = project_files(choices)
+    try:
+        files = project_files(choices, folder)
+    except BlueprintError as exc:
+        raise ConversionError(str(exc)) from None
     try:  # a configuration that would not load is a bug: say so before anything is written
         parse_config(yaml.safe_load(files["techwright.yml"]), folder.resolve())
     except (ConfigError, yaml.YAMLError) as exc:
@@ -131,6 +152,12 @@ def make_project(folder: Path, choices: Choices, runtime=connect) -> list[Path]:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
         written.append(path)
+    if choices.blueprint:  # the folders of its page types, for their first pages
+        used = load_blueprint(choices.blueprint, folder)
+        for name in [t.folder for t in used.types.values()] + ([used.archive] if used.archive else []):
+            if name not in (".", "") and not (folder / name).exists():
+                (folder / name).mkdir(parents=True)
+                written.append(folder / name)
     gitignore = _gitignore(folder)
     if gitignore:
         written.append(gitignore)
@@ -292,6 +319,12 @@ SITE = """
 site:
   engine: {engine}
   dir: site
+"""
+
+BLUEPRINT = """
+# The structure of this space: its page types and templates ("New page of type" in techwright web), the front
+# matter and headings each type needs (checked by `techwright lint`) and its views, such as a coverage page.
+blueprint: {blueprint}
 """
 
 OVERVIEW = """\

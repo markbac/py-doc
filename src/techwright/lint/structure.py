@@ -14,6 +14,12 @@ Rule types
                               must match ``required_pattern``.
     ``cross-file-anchors``    every ``#anchor`` link must match a heading anchor of the whole document, with
                               pandoc's ``-1`` and ``-2`` suffixes for repeated headings.
+    ``front-matter``          the front matter ``fields`` a page needs or may have: ``required``, the allowed
+                              ``values`` or a ``pattern`` for each.
+    ``required-headings``     the ``headings`` a page needs, in that ``order`` unless ``order: false``.
+
+``page_types`` limits a rule to pages whose front matter ``type`` is one of them. A blueprint's rules are also
+limited to the folder of the space that uses it.
 
 Fenced code is never searched, and neither are inline code spans, so a document can show the syntax.
 """
@@ -39,7 +45,7 @@ logger = logging.getLogger(__name__)
 CATEGORY = "Structure"
 TYPES = (
     "manifest-file-exists", "regex-line", "blank-line-between", "path-exists", "balanced-markers",
-    "requires-caption", "cross-file-anchors",
+    "requires-caption", "cross-file-anchors", "front-matter", "required-headings",
 )  # fmt: skip
 BLOCKS = ("table", "image", "fence", "line")
 # Rules of the createdocs bundle that techwright replaces: both callout spellings are accepted.
@@ -48,7 +54,8 @@ SUPERSEDED = {"structure/admonition-legacy-format": "both callout spellings are 
 _KEYS = {
     "id", "type", "enabled", "severity", "message", "pattern", "exclude_pattern", "scope_prefix", "open_pattern",
     "close_pattern", "unmatched_open_message", "unmatched_close_message", "block", "languages", "div_languages",
-    "trigger_pattern", "required_pattern", "collision_severity", "collision_message",
+    "trigger_pattern", "required_pattern", "collision_severity", "collision_message", "fields", "headings", "order",
+    "page_types",
 }  # fmt: skip
 _PATTERN_KEYS = ("pattern", "exclude_pattern", "open_pattern", "close_pattern", "trigger_pattern", "required_pattern")
 _REQUIRED = {
@@ -59,7 +66,10 @@ _REQUIRED = {
     "requires-caption": ("block", "required_pattern"),
     "cross-file-anchors": ("message",),
     "manifest-file-exists": (),
-}  # fmt: skip
+    "front-matter": ("fields",),
+    "required-headings": ("headings",),
+}
+_FIELD_KEYS = ("required", "values", "pattern")  # fmt: skip
 
 
 class StructureRuleError(ValueError):
@@ -87,6 +97,21 @@ class StructureRule:
     required_pattern: re.Pattern | None = None
     collision_severity: str | None = None
     collision_message: str | None = None
+    fields: tuple[Field, ...] = ()
+    headings: tuple[str, ...] = ()
+    order: bool = True
+    page_types: tuple[str, ...] | None = None
+    folder: Path | None = None  # only pages below it: set for a blueprint's rules, to the folder of its space
+
+
+@dataclass(frozen=True)
+class Field:
+    """A front matter field of a ``front-matter`` rule."""
+
+    name: str
+    required: bool = False
+    values: tuple[str, ...] | None = None
+    pattern: re.Pattern | None = None
 
 
 def parse_rules(entries: Any, where: str = "lint.structure") -> list[StructureRule]:
@@ -137,6 +162,20 @@ def parse_rules(entries: Any, where: str = "lint.structure") -> list[StructureRu
                     raise StructureRuleError(f"{place}: {key} is not a valid regular expression: {exc}") from None
         if kind == "path-exists" and compiled["pattern"].groups < 1:
             raise StructureRuleError(f"{place}: pattern needs a group around the path")
+        extra: dict[str, Any] = {}
+        if kind == "front-matter":
+            extra["fields"] = parse_fields(entry["fields"], f"{place}: fields")
+        if kind == "required-headings":
+            headings = entry["headings"]
+            if not isinstance(headings, list) or not headings or not all(isinstance(h, str) and h for h in headings):
+                raise StructureRuleError(f"{place}: headings must be a list of heading texts")
+            extra["headings"] = tuple(headings)
+            extra["order"] = bool(entry.get("order", True))
+        if "page_types" in entry:
+            types = entry["page_types"]
+            if not isinstance(types, list) or not all(isinstance(t, str) for t in types):
+                raise StructureRuleError(f"{place}: page_types must be a list of page types")
+            extra["page_types"] = tuple(types)
         rules.append(
             StructureRule(
                 id=name, type=kind, severity=severity, message=str(entry.get("message", "")),
@@ -146,10 +185,34 @@ def parse_rules(entries: Any, where: str = "lint.structure") -> list[StructureRu
                 languages=tuple(str(x).lower() for x in entry["languages"]) if "languages" in entry else None,
                 div_languages=tuple(str(x).lower() for x in entry["div_languages"]) if "div_languages" in entry else None,
                 collision_severity=entry.get("collision_severity"), collision_message=entry.get("collision_message"),
-                **compiled,
+                **compiled, **extra,
             )
         )  # fmt: skip
     return rules
+
+
+def parse_fields(raw: Any, where: str) -> tuple[Field, ...]:
+    """``name: {required, values, pattern}`` for each front matter field; ``name: {}`` allows it with any value."""
+    if not isinstance(raw, dict) or not raw:
+        raise StructureRuleError(f"{where} must be a mapping of field names")
+    fields = []
+    for name, spec in raw.items():
+        spec = spec or {}
+        if not isinstance(spec, dict):
+            raise StructureRuleError(f"{where}.{name} must be a mapping with required, values or pattern")
+        unknown = sorted(set(spec) - set(_FIELD_KEYS))
+        if unknown:
+            raise StructureRuleError(f"{where}.{name} has unknown key '{unknown[0]}'. Keys: {', '.join(_FIELD_KEYS)}")
+        values = spec.get("values")
+        if values is not None and not isinstance(values, list):
+            raise StructureRuleError(f"{where}.{name}.values must be a list")
+        try:
+            pattern = re.compile(str(spec["pattern"])) if "pattern" in spec else None
+        except re.error as exc:
+            raise StructureRuleError(f"{where}.{name}.pattern is not a valid regular expression: {exc}") from None
+        fields.append(Field(str(name), bool(spec.get("required")),
+                            tuple(str(v) for v in values) if values is not None else None, pattern))  # fmt: skip
+    return tuple(fields)
 
 
 def load_rules(path: Path) -> list[StructureRule]:
@@ -234,9 +297,32 @@ def anchor(text: str) -> str:
     return kept or "section"
 
 
+def front_matter(text: str) -> tuple[dict, dict[str, int]]:
+    """The front matter's fields, and the line each top-level field is on. Empty when there is none or it is not YAML."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}, {}
+    end = next((i for i, line in enumerate(lines[1:], 1) if line.strip() in ("---", "...")), None)
+    if end is None:
+        return {}, {}
+    try:
+        data = yaml.safe_load("\n".join(lines[1:end]))
+    except yaml.YAMLError:
+        return {}, {}
+    places = {m.group(1): i + 1 for i, line in enumerate(lines[1:end], 1) if (m := re.match(r"([\w-]+)\s*:", line))}
+    return (data if isinstance(data, dict) else {}), places
+
+
+def _applies(rule: StructureRule, file: Path, page_type: Any) -> bool:
+    if rule.folder is not None and rule.folder not in Path(file).resolve().parents:
+        return False
+    return rule.page_types is None or str(page_type) in rule.page_types
+
+
 def check_file(file: Path, text: str, rules: list[StructureRule]) -> list[LintIssue]:
     """Findings of every enabled per-file rule for one file."""
-    active = [r for r in rules if r.enabled]
+    meta, places = front_matter(text) if any(r.folder or r.page_types or r.fields for r in rules) else ({}, {})
+    active = [r for r in rules if r.enabled and _applies(r, file, meta.get("type"))]
     lines = text.splitlines()
     issues: list[LintIssue] = []
     by_type = {kind: [r for r in active if r.type == kind] for kind in TYPES}
@@ -273,9 +359,49 @@ def check_file(file: Path, text: str, rules: list[StructureRule]) -> list[LintIs
 
     for rule in by_type["balanced-markers"]:
         issues += _balanced(file, lines, rule)
+    for rule in by_type["front-matter"]:
+        issues += _front_matter(file, meta, places, rule)
+    for rule in by_type["required-headings"]:
+        issues += _headings(file, lines, rule)
     if by_type["requires-caption"]:
         issues += _captions(file, lines, by_type["requires-caption"])
     return sorted(issues, key=lambda i: (i.line, i.rule))
+
+
+def _front_matter(file: Path, meta: dict, places: dict[str, int], rule: StructureRule) -> list[LintIssue]:
+    issues = []
+    for field in rule.fields:
+        if field.name not in meta or meta[field.name] in (None, ""):
+            if field.required:
+                issues.append(_issue(rule, file, 1, f"the front matter needs '{field.name}'"
+                                     + (f": one of {', '.join(field.values)}" if field.values else "")))  # fmt: skip
+            continue
+        value = meta[field.name]
+        line = places.get(field.name, 1)
+        for item in value if isinstance(value, list) else [value]:
+            if field.values is not None and str(item) not in field.values:
+                issues.append(_issue(rule, file, line,
+                                     f"{field.name} is '{item}': it may be {', '.join(field.values)}"))  # fmt: skip
+            elif field.pattern is not None and not field.pattern.search(str(item)):
+                issues.append(_issue(rule, file, line, f"{field.name} is '{item}', which does not match "
+                                     f"{field.pattern.pattern}"))  # fmt: skip
+    return issues
+
+
+def _headings(file: Path, lines: list[str], rule: StructureRule) -> list[LintIssue]:
+    """Each heading is found by its text (as its anchor, so case and formatting do not matter)."""
+    found = [(number, anchor(m.group(2))) for number, line in live_lines(lines) if (m := _HEADING.match(line))]
+    issues, last, last_name = [], 0, None
+    for heading in rule.headings:
+        place = next((number for number, name in found if name == anchor(heading)), None)
+        if place is None:
+            issues.append(_issue(rule, file, 1, rule.message or f"the page needs a heading '{heading}'"))
+            continue
+        if rule.order and place < last:
+            issues.append(_issue(rule, file, place, f"'{heading}' should come after '{last_name}'"))
+        else:
+            last, last_name = place, heading
+    return issues
 
 
 def _balanced(file: Path, lines: list[str], rule: StructureRule) -> list[LintIssue]:

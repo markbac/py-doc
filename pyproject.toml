@@ -83,7 +83,7 @@ version = {attr = "techwright.__version__"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-techwright = ["runtime/definition/*", "runtime/definition/extra-ca/*", "runtime/science/*", "pandoc/resources/*", "diagrams/tools/*", "report.schema.json", "lint/examples/*", "lint/vale_styles/Techwright/*", "lint/vale.schema.json", "web/static/*"]
+techwright = ["runtime/definition/*", "runtime/definition/extra-ca/*", "runtime/science/*", "pandoc/resources/*", "diagrams/tools/*", "report.schema.json", "lint/examples/*", "lint/vale_styles/Techwright/*", "lint/vale.schema.json", "web/static/*", "blueprints/*", "blueprints/diataxis/*", "blueprints/diataxis/skeleton/*", "blueprints/diataxis/templates/*", "blueprints/para/*", "blueprints/para/skeleton/*", "blueprints/para/templates/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

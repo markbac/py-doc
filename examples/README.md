@@ -225,6 +225,14 @@ techwright web --root .. --default-role reader
 
 `bob` may change `architecture/` and only read the rest. The [techwright web](../docs/guide/16_web.md) chapter of the user guide covers accounts, spaces and roles.
 
+## A space with a blueprint
+
+`docs/userdocs` is a space with the Diátaxis blueprint (`blueprint: diataxis` under `spaces:`). Its pages are
+tutorials, how-to guides, reference and explanation, each with a `type` and a `topic` in its front matter.
+`techwright lint docs` checks their front matter and headings, `techwright build` writes `docs/userdocs/coverage.md`,
+a grid of topics by type with the gaps marked, and **New page of type…** in techwright web makes a page from a
+template. The [Blueprints](../docs/guide/17_blueprints.md) chapter of the user guide covers them.
+
 ## Structurizr and C4
 
 ```bash
