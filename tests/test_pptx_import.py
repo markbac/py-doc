@@ -1,4 +1,4 @@
-"""py-doc import: PowerPoint to Markdown, in the form `py-doc slides` builds again."""
+"""techwright import: PowerPoint to Markdown, in the form `techwright slides` builds again."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.util import Inches
 
-from py_doc.app import main
-from py_doc.errors import ConversionError
-from py_doc.pptx_import import InvalidPptx, import_pptx
+from techwright.app import main
+from techwright.errors import ConversionError
+from techwright.pptx_import import InvalidPptx, import_pptx
 
 # Layouts of python-pptx's default template
 TITLE, TITLE_AND_CONTENT, SECTION, TWO_CONTENT, TITLE_ONLY, BLANK = 0, 1, 2, 3, 5, 6

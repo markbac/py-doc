@@ -6,7 +6,7 @@ title: Writing a poster
 
 This chapter walks through writing a poster from an empty file to a printed page. It explains what each part of the Markdown becomes, which block suits which kind of idea, and how to make the layout fit. [Posters](12_posters.md) is the reference for every setting and block.
 
-A poster is read standing up, from a few steps away, in a minute or two. So it says one thing, in few words, with pictures doing most of the work. py-doc lays it out for you: you write the Markdown in reading order, and it places the parts and sizes the page.
+A poster is read standing up, from a few steps away, in a minute or two. So it says one thing, in few words, with pictures doing most of the work. techwright lays it out for you: you write the Markdown in reading order, and it places the parts and sizes the page.
 
 ## Plan before you write
 
@@ -35,7 +35,7 @@ The node has a sensor, a microcontroller and a radio.
 ```
 
 ```bash
-py-doc poster sn100.md        # writes sn100.html
+techwright poster sn100.md        # writes sn100.html
 ```
 
 Open `sn100.html` in a browser. Keep it open as you write: build again and reload to see each change. The page is self-contained, so you can send it or move it on its own.
@@ -120,7 +120,7 @@ Five attributes in braces after a heading change one section:
 
 ## Choose a block for each idea
 
-A section is ordinary Markdown with py-doc's blocks in it. Pick the block by what the idea is, not by what looks busy:
+A section is ordinary Markdown with techwright's blocks in it. Pick the block by what the idea is, not by what looks busy:
 
 | The idea is | Use | For example |
 |---|---|---|
@@ -325,7 +325,7 @@ Warehouse | 1440 | 980
 ```
 ````
 
-`type` is `column`, `bar` or `line`. Each line is a label and one value for each series, and `series:` names them. Use `bar` when the labels are long, and `line` for a change over time. A chart is drawn by py-doc itself, in the theme's colours, so it needs no tool container.
+`type` is `column`, `bar` or `line`. Each line is a label and one value for each series, and `series:` names them. Use `bar` when the labels are long, and `line` for a change over time. A chart is drawn by techwright itself, in the theme's colours, so it needs no tool container.
 
 A line chart can start its axis above zero, so a small change shows, and can mark a target with a dashed line:
 
@@ -456,7 +456,7 @@ A local picture, `![Board](board.svg)`, is embedded in the page. A table is show
 
 ### Finding pictures
 
-Draw diagrams and charts with py-doc, and source pictures. An illustration such as an exploded rocket, the geometry of a pulsar, a terrain cross-section or a cell is drawing work, not code. Good open-licensed artwork already exists:
+Draw diagrams and charts with techwright, and source pictures. An illustration such as an exploded rocket, the geometry of a pulsar, a terrain cross-section or a cell is drawing work, not code. Good open-licensed artwork already exists:
 
 | Domain | Source | Licence |
 |---|---|---|
@@ -549,7 +549,7 @@ A theme sets the colours, fonts and logo. Use a built-in one (`default`, `dark` 
 theme: brand/company.yml
 ```
 
-Set a theme once for every poster of a project in `py-doc.yml`, so a poster's Markdown needs only the words:
+Set a theme once for every poster of a project in `techwright.yml`, so a poster's Markdown needs only the words:
 
 ```yaml
 poster:
@@ -557,7 +557,7 @@ poster:
   footer: {centre: Example Instruments}
 ```
 
-Change one colour for one poster beside the theme with `colours:`, such as `colours: {accent: "#d9573a"}`. Set `embed_fonts: true` to put the theme's fonts inside the page, so a poster you send by email keeps them without internet. A PDF that py-doc prints always gets the fonts inside. [Posters](12_posters.md) lists every colour and what it paints.
+Change one colour for one poster beside the theme with `colours:`, such as `colours: {accent: "#d9573a"}`. Set `embed_fonts: true` to put the theme's fonts inside the page, so a poster you send by email keeps them without internet. A PDF that techwright prints always gets the fonts inside. [Posters](12_posters.md) lists every colour and what it paints.
 
 ## Reuse text
 
@@ -573,9 +573,9 @@ Field trial results, not for release.
 This is firmware {{version}}.
 ```
 
-Set the values under the poster in `py-doc.yml`, in its front matter, or for one build with `--var version=2.1 --condition internal=false`.
+Set the values under the poster in `techwright.yml`, in its front matter, or for one build with `--var version=2.1 --condition internal=false`.
 
-A condition that has no value is an error, which names the file and line, so a poster never leaves text out by mistake. Give each condition a value in the front matter, the one a reader outside the company should get, and set the other in `py-doc.yml`:
+A condition that has no value is an error, which names the file and line, so a poster never leaves text out by mistake. Give each condition a value in the front matter, the one a reader outside the company should get, and set the other in `techwright.yml`:
 
 ```yaml
 ---
@@ -583,11 +583,11 @@ conditions: {internal: false}   # the poster on its own: the public version
 ---
 ```
 
-`examples/poster/reliability.md` does this. Its entry in `py-doc.yml` sets `internal: true`, which wins over the front matter.
+`examples/poster/reliability.md` does this. Its entry in `techwright.yml` sets `internal: true`, which wins over the front matter.
 
 ## Build, print and share
 
-List the project's posters in `py-doc.yml`, then build them all, or one by name:
+List the project's posters in `techwright.yml`, then build them all, or one by name:
 
 ```yaml
 posters:
@@ -597,13 +597,13 @@ posters:
 ```
 
 ```bash
-py-doc poster                 # every poster
-py-doc poster sensor-node     # one
-py-doc poster --pdf           # and a one-page PDF of each
-py-doc poster sensor-node --watch   # build again on every save, and reload it in the browser
+techwright poster                 # every poster
+techwright poster sensor-node     # one
+techwright poster --pdf           # and a one-page PDF of each
+techwright poster sensor-node --watch   # build again on every save, and reload it in the browser
 ```
 
-While you write, keep `--watch` running. It opens the poster in your browser and builds it again each time you save the Markdown, a picture, an included file, the theme or `py-doc.yml`, and the page reloads itself. A save that does not build keeps the last good page and shows the error across its top until you fix it. Diagrams that did not change come from the cache, so a build takes a second or two. Ctrl+C stops it.
+While you write, keep `--watch` running. It opens the poster in your browser and builds it again each time you save the Markdown, a picture, an included file, the theme or `techwright.yml`, and the page reloads itself. A save that does not build keeps the last good page and shows the error across its top until you fix it. Diagrams that did not change come from the cache, so a build takes a second or two. Ctrl+C stops it.
 
 The HTML page is the one to share by email or on a screen. The PDF is the one to send to a printer: it is one page of the poster's paper size. To print from a browser instead, use Chrome's print dialogue with no margins and background graphics on.
 
@@ -676,7 +676,7 @@ Every update reports its result.
 1. Stand back from the screen. Can you read the section text from two steps away at the size it will print?
 1. Check every number, name and date against its source.
 1. Scan the QR code with a phone.
-1. Lint it with `py-doc lint posters/`, and fix every warning. It checks the glossary and wording, but not document rules such as captions, acronym definitions or the passive voice.
+1. Lint it with `techwright lint posters/`, and fix every warning. It checks the glossary and wording, but not document rules such as captions, acronym definitions or the passive voice.
 1. Build the PDF and open it. Check it is one page of the right paper size and orientation.
 
 ## When something goes wrong
@@ -684,7 +684,7 @@ Every update reports its result.
 | Message or symptom | Cause and fix |
 |---|---|
 | `no sections found` | The file has no `##` heading other than the special ones. Add a section |
-| `unknown key ... in posters.name` | A misspelt setting in `py-doc.yml`. The message lists the allowed keys |
+| `unknown key ... in posters.name` | A misspelt setting in `techwright.yml`. The message lists the allowed keys |
 | `'x' is not a poster setting, so it is ignored` | A front matter key the poster does not use, such as `author`. It is harmless |
 | `split cannot be used with wide sections` | Remove `split:`; the columns between wide sections are balanced for you |
 | `... is not a colour` | Use a hex value such as `#2a3150`, a CSS colour name, or a palette name |

@@ -145,7 +145,7 @@ A 2400 mAh cell at 90 uA lasts about three years.
 ## Text styles and links
 
 This slide has **bold**, *italic*, ~~struck out~~ and `inline code` text. It links to the
-[py-doc repository](https://github.com/markbac/py-doc). Version {{version}} of the deck is shown in the footer.
+[techwright repository](https://github.com/markbac/techwright). Version {{version}} of the deck is shown in the footer.
 
 ::: {.pagebreak}
 :::

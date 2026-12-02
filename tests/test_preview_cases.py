@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from py_doc.convert import DocxConverter, SlidesConverter
+from techwright.convert import DocxConverter, SlidesConverter
 
 CASES = json.loads((Path(__file__).parent / "fixtures" / "preview" / "cases.json").read_text(encoding="utf-8"))["cases"]
 

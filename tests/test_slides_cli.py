@@ -9,7 +9,7 @@ import pytest
 from pptx import Presentation
 from pptx.util import Inches
 from pptx_helpers import titles
-from py_doc.slides_cli import main
+from techwright.slides_cli import main
 
 
 pytestmark = pytest.mark.usefixtures("pandoc_runtime")
@@ -91,25 +91,25 @@ def test_batch_continues_after_a_bad_file(tmp_path, monkeypatch, capsys):
 
 
 def test_version(monkeypatch, capsys):
-    import py_doc
+    import techwright
 
     with pytest.raises(SystemExit) as exc:
         run_cli(monkeypatch, "--version")
     assert exc.value.code == 0
-    assert capsys.readouterr().out.strip() == f"py-doc2slides {py_doc.__version__}"
+    assert capsys.readouterr().out.strip() == f"py-doc2slides {techwright.__version__}"
 
 
 def test_module_entry_point_prints_help():
     result = subprocess.run(
-        [sys.executable, "-m", "py_doc.slides_cli", "--help"], capture_output=True, text=True, check=False
+        [sys.executable, "-m", "techwright.slides_cli", "--help"], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0
     assert "PowerPoint" in result.stdout
 
 
 def test_slides_watch_mode(tmp_path, monkeypatch):
-    from py_doc.slides_cli import run_slides
-    from py_doc import watch as watcher
+    from techwright.slides_cli import run_slides
+    from techwright import watch as watcher
 
     src = tmp_path / "deck.md"
     src.write_text("# Deck\n\n## S1\n\n- a\n\n<!-- notes: Say this -->\n", encoding="utf-8")
@@ -126,7 +126,7 @@ def test_slides_watch_mode(tmp_path, monkeypatch):
     assert code == 0
     assert len(called) == 1
     pages, sources, port, open_browser, title = called[0]
-    assert pages == {"deck": (tmp_path / ".py-doc" / "preview" / "deck.html").resolve()}
+    assert pages == {"deck": (tmp_path / ".techwright" / "preview" / "deck.html").resolve()}
     assert (tmp_path / "deck.pptx").is_file()
     assert port == 9875
     assert open_browser is False
@@ -138,8 +138,8 @@ def test_slides_watch_mode(tmp_path, monkeypatch):
 
 
 def test_slides_watch_twin_follows_the_split_level(tmp_path, monkeypatch):
-    from py_doc import watch as watcher
-    from py_doc.slides_cli import run_slides
+    from techwright import watch as watcher
+    from techwright.slides_cli import run_slides
 
     src = tmp_path / "deck.md"
     src.write_text("# One\n\n## Sub\n\ntext\n\n# Two\n\n::: {.pagebreak}\n:::\n\nAfter the break\n", encoding="utf-8")

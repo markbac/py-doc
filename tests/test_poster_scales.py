@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from py_doc.poster_blocks import BLOCKS, Ctx, PosterError, block_fragment, parse_opts
-from py_doc.poster_scales import wavelength_to_rgb
-from py_doc.poster_svg import standalone
-from py_doc.poster_themes import Theme
+from techwright.poster_blocks import BLOCKS, Ctx, PosterError, block_fragment, parse_opts
+from techwright.poster_scales import wavelength_to_rgb
+from techwright.poster_svg import standalone
+from techwright.poster_themes import Theme
 
 
 def ctx():

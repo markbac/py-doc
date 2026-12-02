@@ -51,7 +51,7 @@ def install(folder: Path, monkeypatch, *, canned: dict | None = None, version="3
 
 
 def alert(
-    check="PyDoc.WeaselWords",
+    check="Techwright.WeaselWords",
     line=1,
     message="'very' is a weasel word.",
     severity="suggestion",

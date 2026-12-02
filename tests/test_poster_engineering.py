@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from py_doc.diagrams.blocks import SVG_BLOCK, prepare, theme_for
-from py_doc.poster_blocks import BLOCKS, Ctx, PosterError, block_fragment, parse_opts
-from py_doc.poster_engineering import _runs, expression, minimal_cover
-from py_doc.poster_themes import Theme
+from techwright.diagrams.blocks import SVG_BLOCK, prepare, theme_for
+from techwright.poster_blocks import BLOCKS, Ctx, PosterError, block_fragment, parse_opts
+from techwright.poster_engineering import _runs, expression, minimal_cover
+from techwright.poster_themes import Theme
 
 ENGINEERING = ("bowtie", "fault-tree", "gsn", "kmap", "plc-ladder", "structogram", "n2", "idef0", "vsm")
 

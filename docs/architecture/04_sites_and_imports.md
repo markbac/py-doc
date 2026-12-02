@@ -11,8 +11,8 @@ The site package keeps what all site generators share in `site/pages.py`, and wh
 1. **Pages**: for each document, the C4 sources are expanded and the sources joined as for a build, but with page breaks and heading offsets left out. Each source becomes one page, with its diagrams drawn as SVG.
 1. **Conversion**: every page goes through pandoc with `site.lua` in a single container run (a generated shell script), writing GitHub-flavoured Markdown with dollar maths.
 1. **Links and pictures**: links to other source files are pointed at the pages made from them (relative `.md` paths for MkDocs, site URLs for Starlight). Pictures are copied beside the page.
-1. **Writing**: the pages, their pictures and a `.gitignore` per document folder are written into the site's content folder. A manifest (`.py-doc-site.json`) lists them, so the next run removes pages whose sources are gone and refuses to replace a file it did not write.
-1. **Navigation**: written into a file py-doc owns (`py-doc-nav.yml`, or `src/py-doc-sidebar.json`), which the site's configuration takes in. The site's configuration is never edited.
+1. **Writing**: the pages, their pictures and a `.gitignore` per document folder are written into the site's content folder. A manifest (`.techwright-site.json`) lists them, so the next run removes pages whose sources are gone and refuses to replace a file it did not write.
+1. **Navigation**: written into a file techwright owns (`techwright-nav.yml`, or `src/techwright-sidebar.json`), which the site's configuration takes in. The site's configuration is never edited.
 1. **Build**: MkDocs runs from the tool image. Astro runs `npm install` with the network, then `astro build`, in the container.
 
 ## Imports
@@ -23,4 +23,4 @@ Both importers share picture conversion (Pillow for bitmaps, Inkscape in the con
 
 ## Project scaffolding
 
-`init.py` builds the new `py-doc.yml` from a commented template and the choices made. It loads the result with the configuration parser before writing anything, so a project that would not load is never written. Files are written only where none exists. Templates come from pandoc in the container, and when the container is not available the step is skipped with a warning. A site is scaffolded by the site engine, the same code `py-doc site init` uses.
+`init.py` builds the new `techwright.yml` from a commented template and the choices made. It loads the result with the configuration parser before writing anything, so a project that would not load is never written. Files are written only where none exists. Templates come from pandoc in the container, and when the container is not available the step is skipped with a warning. A site is scaffolded by the site engine, the same code `techwright site init` uses.

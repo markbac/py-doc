@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from py_doc import wave
+from techwright import wave
 
 ROOT = Path(__file__).parent.parent
 SCRIPT = ROOT / "scripts" / "install-wave-widget.ps1"

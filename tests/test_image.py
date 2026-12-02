@@ -10,10 +10,10 @@ from pathlib import Path
 import pytest
 from fake_engine import install
 
-from py_doc import tools_cli
-from py_doc.app import main
-from py_doc.errors import ConversionError, EnvironmentProblem, ToolTimeout
-from py_doc.runtime import Runtime, image
+from techwright import tools_cli
+from techwright.app import main
+from techwright.errors import ConversionError, EnvironmentProblem, ToolTimeout
+from techwright.runtime import Runtime, image
 
 REAL = image.IMAGE_DIR
 
@@ -40,7 +40,7 @@ def engine(tmp_path, monkeypatch):
     return install(tmp_path, monkeypatch)
 
 
-def runtime_for(engine, ref: str = "py-doc-tools:test") -> Runtime:
+def runtime_for(engine, ref: str = "techwright-tools:test") -> Runtime:
     return Runtime(ref, docker=engine.docker, platform_name="linux")
 
 
@@ -91,7 +91,7 @@ def test_the_image_has_mermaid_cli_12_and_the_puppeteer_it_needs():
 
 def test_the_tag_comes_from_the_content(definition):
     first = image.image_ref()
-    assert re.fullmatch(r"py-doc-tools:[0-9a-f]{12}", first)
+    assert re.fullmatch(r"techwright-tools:[0-9a-f]{12}", first)
     assert image.image_ref() == first
     (definition / "requirements.txt").write_text("Pillow==1.0\n", encoding="utf-8")
     assert image.image_ref() != first
@@ -156,7 +156,7 @@ def test_lock_records_checksums_and_refuses_a_changed_file(tmp_path):
 
 
 def test_a_build_is_refused_until_every_checksum_is_recorded(definition, engine):
-    with pytest.raises(EnvironmentProblem, match="py-doc tools lock"):
+    with pytest.raises(EnvironmentProblem, match="techwright tools lock"):
         image.build(runtime_for(engine))
     assert engine.docker_calls() == []
 
@@ -164,9 +164,9 @@ def test_a_build_is_refused_until_every_checksum_is_recorded(definition, engine)
 def test_a_build_runs_docker_build_on_a_copy_of_the_definition(definition, engine, monkeypatch):
     record_checksums(definition)
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:3128")
-    image.build(runtime_for(engine, "py-doc-tools:abc"))
+    image.build(runtime_for(engine, "techwright-tools:abc"))
     (call,) = [c for c in engine.docker_calls() if c[0] == "build"]
-    assert call[call.index("--tag") + 1] == "py-doc-tools:abc"
+    assert call[call.index("--tag") + 1] == "techwright-tools:abc"
     assert call[call.index("--file") + 1].endswith("/Dockerfile")
     assert "HTTPS_PROXY=http://proxy.example:3128" in call
     (record,) = engine.builds()
@@ -180,7 +180,7 @@ def test_the_build_context_has_unix_line_endings(definition, engine):
     seen = []
 
     # the fake engine records the context listing only, so check the copy through the runtime call
-    from py_doc.runtime import engine as engine_module
+    from techwright.runtime import engine as engine_module
 
     real = engine_module.Runtime.engine
 
@@ -210,7 +210,7 @@ def test_a_certificate_is_added_to_the_build_context(definition, engine, tmp_pat
 
 def test_ensure_builds_a_missing_image_and_skips_an_existing_one(definition, engine):
     record_checksums(definition)
-    runtime = runtime_for(engine, "py-doc-tools:new")
+    runtime = runtime_for(engine, "techwright-tools:new")
     image.ensure(runtime)
     assert len(engine.builds()) == 1
     image.ensure(runtime)
@@ -218,8 +218,8 @@ def test_ensure_builds_a_missing_image_and_skips_an_existing_one(definition, eng
 
 
 def test_ensure_with_no_build_says_what_to_run(definition, engine):
-    with pytest.raises(EnvironmentProblem, match="py-doc tools build"):
-        image.ensure(runtime_for(engine, "py-doc-tools:new"), allow_build=False)
+    with pytest.raises(EnvironmentProblem, match="techwright tools build"):
+        image.ensure(runtime_for(engine, "techwright-tools:new"), allow_build=False)
     assert engine.builds() == []
 
 
@@ -245,10 +245,22 @@ def test_a_failed_build_shows_the_builders_output(definition, engine):
 
 
 def test_prune_removes_every_tag_but_the_current_one(engine):
-    engine.configure(images=["py-doc-tools:old1", "py-doc-tools:cur", "py-doc-tools:old2", "other:1"])
-    assert image.prune(runtime_for(engine, "py-doc-tools:cur")) == ["py-doc-tools:old1", "py-doc-tools:old2"]
+    engine.configure(
+        images=[
+            "techwright-tools:old1",
+            "techwright-tools:cur",
+            "techwright-tools:old2",
+            "py-doc-tools:old3",
+            "other:1",
+        ]
+    )
+    assert image.prune(runtime_for(engine, "techwright-tools:cur")) == [
+        "py-doc-tools:old3",
+        "techwright-tools:old1",
+        "techwright-tools:old2",
+    ]
     removed = [c[-1] for c in engine.docker_calls() if c[:2] == ["image", "rm"]]
-    assert removed == ["py-doc-tools:old1", "py-doc-tools:old2"]
+    assert removed == ["py-doc-tools:old3", "techwright-tools:old1", "techwright-tools:old2"]
 
 
 # --- commands ------------------------------------------------------------------------------------
@@ -294,7 +306,7 @@ class Clock:
 def test_the_build_progress_names_each_step_once(caplog):
     clock = Clock()
     progress = image.BuildProgress(clock)
-    with caplog.at_level("INFO", logger="py_doc.runtime.image"):
+    with caplog.at_level("INFO", logger="techwright.runtime.image"):
         for line in (
             "#1 [internal] load build definition from Dockerfile",
             "#5 [ 2/14] RUN apt-get update && apt-get install -y curl",
@@ -313,7 +325,7 @@ def test_a_long_step_gets_a_note_every_minute(caplog):
     clock = Clock()
     progress = image.BuildProgress(clock)
     progress("#5 [ 2/14] RUN apt-get update")
-    with caplog.at_level("INFO", logger="py_doc.runtime.image"):
+    with caplog.at_level("INFO", logger="techwright.runtime.image"):
         clock.now = 30
         progress("#5 0.5 downloading")
         clock.now = 95
@@ -326,7 +338,7 @@ def test_a_long_step_gets_a_note_every_minute(caplog):
 
 def test_a_build_passes_plain_progress_and_reports_the_steps(definition, engine, caplog):
     record_checksums(definition)
-    with caplog.at_level("INFO", logger="py_doc.runtime.image"):
+    with caplog.at_level("INFO", logger="techwright.runtime.image"):
         image.build(runtime_for(engine))
     (call,) = [c for c in engine.docker_calls() if c[0] == "build"]
     assert "--progress=plain" in call

@@ -4,12 +4,12 @@
 !LICENSE
 !src/**
 !deploy/web/entrypoint.sh
-!py-doc.yml
+!techwright.yml
 !c4-images.lock
 !docs/**
 !examples/**
 **/build
-**/.py-doc
+**/.techwright
 **/node_modules
 **/__pycache__
 **/*.pyc

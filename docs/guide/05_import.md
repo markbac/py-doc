@@ -4,13 +4,13 @@ title: Importing
 
 # Importing Word and PowerPoint files
 
-`py-doc import` turns a Word document or a PowerPoint deck into Markdown that py-doc builds again, so a document can start in Office and move to Markdown.
+`techwright import` turns a Word document or a PowerPoint deck into Markdown that techwright builds again, so a document can start in Office and move to Markdown.
 
 ```bash
-py-doc import Report.docx                 # report.md and report/media/image_001.png, ... beside it
-py-doc import Briefing.pptx -o imported   # imported/briefing.md and imported/briefing/media/
-py-doc docx report.md                     # the round trip
-py-doc slides imported/briefing.md
+techwright import Report.docx                 # report.md and report/media/image_001.png, ... beside it
+techwright import Briefing.pptx -o imported   # imported/briefing.md and imported/briefing/media/
+techwright docx report.md                     # the round trip
+techwright slides imported/briefing.md
 ```
 
 | Option | Description |
@@ -34,7 +34,7 @@ A file that is not a Word document or deck exits with status 2. The file's prope
 
 ## PowerPoint decks
 
-The Markdown follows what `py-doc slides` reads, so a deck built by py-doc comes back as the same slides.
+The Markdown follows what `techwright slides` reads, so a deck built by techwright comes back as the same slides.
 
 - The first slide, when it has a centred title, gives the title and subtitle of the front matter.
 - A Section Header slide becomes a `#` heading and any other slide a `##` heading. A slide without a title becomes a page break.

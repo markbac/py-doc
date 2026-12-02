@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Add py-doc's preview widget to Wave Terminal's sidebar, or bring it up to date, when Wave is installed.
+    Add techwright's preview widget to Wave Terminal's sidebar, or bring it up to date, when Wave is installed.
 
 .DESCRIPTION
     Wave Terminal (https://www.waveterm.dev/) keeps its sidebar widgets in widgets.json, in its configuration
-    folder (~\.config\waveterm). This script adds py-doc's "preview" widget there, or updates it when py-doc's
+    folder (~\.config\waveterm). This script adds techwright's "preview" widget there, or updates it when techwright's
     definition of it changed, and otherwise says it is up to date. Every other widget and key in widgets.json
     is kept as it is. A widgets.json that cannot be read is left alone, with a note saying why.
 
@@ -16,7 +16,7 @@
     the widget could not be added.
 
 .PARAMETER Python
-    The Python that has py-doc installed (default: the py-doc command on the PATH).
+    The Python that has techwright installed (default: the techwright command on the PATH).
 
 .PARAMETER ConfigDir
     Wave's configuration folder (default: WAVETERM_CONFIG_HOME, else ~\.config\waveterm). Wave counts as
@@ -68,29 +68,29 @@ if (-not $found) {
 }
 Write-Ok "Wave Terminal found: $found"
 
-# W-42, W-43: the widget, through py-doc, which keeps every other widget
+# W-42, W-43: the widget, through techwright, which keeps every other widget
 $arguments = @('wave', 'widget', '--install', '--yes', '--config-dir', $ConfigDir)
 if ($Python) {
-    $output = & $Python -m py_doc @arguments 2>&1 | ForEach-Object { "$_" }
-} elseif (Get-Command py-doc -ErrorAction SilentlyContinue) {
-    $output = & py-doc @arguments 2>&1 | ForEach-Object { "$_" }
+    $output = & $Python -m techwright @arguments 2>&1 | ForEach-Object { "$_" }
+} elseif (Get-Command techwright -ErrorAction SilentlyContinue) {
+    $output = & techwright @arguments 2>&1 | ForEach-Object { "$_" }
 } else {
-    Write-Note "py-doc is not on the PATH, so the widget was not added. Run: py-doc wave widget --install"
+    Write-Note "techwright is not on the PATH, so the widget was not added. Run: techwright wave widget --install"
     exit 1
 }
 $status = $LASTEXITCODE
 $line = @($output | Where-Object { $_ -match '^(added|updated|up to date|note):' } | Select-Object -Last 1)
 if ($status -ne 0) {
     $why = if ($line) { $line[0] -replace '^note:\s*', '' } else { ($output -join ' ').Trim() }
-    Write-Note "py-doc's widget was not added: $why"
+    Write-Note "techwright's widget was not added: $why"
     exit 1
 }
 if ($line -and $line[0] -match '^up to date') {
-    Write-Ok "py-doc's preview widget is up to date"
+    Write-Ok "techwright's preview widget is up to date"
 } elseif ($line -and $line[0] -match '^updated') {
-    Write-Ok "py-doc's preview widget updated, as its definition changed ($(Join-Path $ConfigDir 'widgets.json'))"
+    Write-Ok "techwright's preview widget updated, as its definition changed ($(Join-Path $ConfigDir 'widgets.json'))"
 } else {
-    Write-Ok "py-doc's preview widget added to Wave's sidebar ($(Join-Path $ConfigDir 'widgets.json'))"
+    Write-Ok "techwright's preview widget added to Wave's sidebar ($(Join-Path $ConfigDir 'widgets.json'))"
 }
 
 # W-44: wsh, which opens the preview in a Wave pane
@@ -102,7 +102,7 @@ if (-not $named) {
         if ($LASTEXITCODE -eq 0) {
             Write-Ok "wsh answers ($answer)"
         } else {
-            Write-Note "wsh is at $wsh but answers only inside a Wave terminal; py-doc doctor checks it there"
+            Write-Note "wsh is at $wsh but answers only inside a Wave terminal; techwright doctor checks it there"
         }
     }
 }

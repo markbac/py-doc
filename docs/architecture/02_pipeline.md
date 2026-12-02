@@ -4,11 +4,11 @@ title: The build pipeline
 
 # The build pipeline
 
-`py-doc build` makes every output of a document in five steps. `py-doc docx` and `py-doc slides` run the same steps for a single file, and `py-doc site` runs the first three for each page. Around the documents, `app.py` runs the project's generators first and its lint and site on request, as the last section describes.
+`techwright build` makes every output of a document in five steps. `techwright docx` and `techwright slides` run the same steps for a single file, and `techwright site` runs the first three for each page. Around the documents, `app.py` runs the project's generators first and its lint and site on request, as the last section describes.
 
 ```mermaid
 flowchart LR
-  config[py-doc.yml] --> sources[Expand C4 sources]
+  config[techwright.yml] --> sources[Expand C4 sources]
   sources --> join[Join sources]
   join --> draw[Draw diagrams]
   draw --> pandoc[pandoc and Lua filters]
@@ -18,11 +18,11 @@ flowchart LR
 
 ## 1. Configuration
 
-`config.py` loads `py-doc.yml` into typed objects (`ProjectConfig`, `DocumentConfig`, `Source`, `OutputSettings`, `SiteConfig`). Each section has a parser that accepts only its known keys and types, so the rest of the code never sees a value it did not expect. Paths are resolved against the file's folder.
+`config.py` loads `techwright.yml` into typed objects (`ProjectConfig`, `DocumentConfig`, `Source`, `OutputSettings`, `SiteConfig`). Each section has a parser that accepts only its known keys and types, so the rest of the code never sees a value it did not expect. Paths are resolved against the file's folder.
 
 ## 2. C4 sources
 
-A source with `structurizr:` is replaced by Markdown files before anything else (`c4/source.py`). The `structurizr-cli` program exports the workspace to JSON, cached by the hash of the DSL and its includes. `c4/generate.py` writes the chapters. Structurizr Local draws the views (`c4/render.py`), or they are written as PlantUML or Mermaid for the diagram step. The result is cached in `.py-doc/c4/<document>`, keyed by the workspace and the source's options.
+A source with `structurizr:` is replaced by Markdown files before anything else (`c4/source.py`). The `structurizr-cli` program exports the workspace to JSON, cached by the hash of the DSL and its includes. `c4/generate.py` writes the chapters. Structurizr Local draws the views (`c4/render.py`), or they are written as PlantUML or Mermaid for the diagram step. The result is cached in `.techwright/c4/<document>`, keyed by the workspace and the source's options.
 
 ## 3. Joining
 
@@ -34,7 +34,7 @@ A source with `structurizr:` is replaced by Markdown files before anything else 
 
 ## 5. Pandoc and finishing
 
-`pandoc/engine.py` writes the joined Markdown, the pictures and a metadata file into a temporary folder and runs pandoc in the container with py-doc's Lua filters:
+`pandoc/engine.py` writes the joined Markdown, the pictures and a metadata file into a temporary folder and runs pandoc in the container with techwright's Lua filters:
 
 | Filter | Job | Formats |
 |---|---|---|
@@ -49,11 +49,11 @@ Word handles the markers itself after pandoc (`pandoc/docx_post.py`), because th
 
 ## Around the documents
 
-`py-doc build` runs the steps above for each document inside a pipeline of the whole project (`app.py`). A failed stage stops the stages after it, but every document is tried. Each stage is recorded in the build report as `ok`, `failed` or `skipped`.
+`techwright build` runs the steps above for each document inside a pipeline of the whole project (`app.py`). A failed stage stops the stages after it, but every document is tried. Each stage is recorded in the build report as `ok`, `failed` or `skipped`.
 
 ```mermaid
 flowchart LR
-  load[Load py-doc.yml] --> generate[Generators]
+  load[Load techwright.yml] --> generate[Generators]
   generate --> lint[Lint]
   lint --> documents[Documents and bundles]
   documents --> posters[Posters]
@@ -61,14 +61,14 @@ flowchart LR
   site --> verify[Check outputs]
 ```
 
-- **Generators** (`generators/`): each entry of `content.generators` returns Markdown, written only when it changes. The built-in types are in `generators/builtin.py`, and others are found through the `py_doc.generators` entry point group, so the core depends on none of their tools. They run before anything reads the sources, because the files they write are sources.
+- **Generators** (`generators/`): each entry of `content.generators` returns Markdown, written only when it changes. The built-in types are in `generators/builtin.py`, and others are found through the `techwright.generators` entry point group, so the core depends on none of their tools. They run before anything reads the sources, because the files they write are sources.
 - **Lint** (`lint/`): with `build.lint` or `--lint`, the sources of the documents being built are linted before anything is written, and the issues can go to a SARIF, JSON or CSV file for CI (`lint/formats.py`).
 - **Documents and bundles**: a bundle is a document whose sources are those of its documents, so it takes the same path.
-- **Posters** (`poster*.py`): every poster under `posters:`, one self-contained HTML page each, with its PDF when it asks for one. The settings come in layers (`poster_settings.py`): `poster:`, the front matter, the poster's entry, then the command line. The page is built in Python, with diagrams through the same cache as the documents. A script in the page balances the columns by measured height and fits the poster to its paper. The PDF is that page printed by the container's Chromium (`diagrams/tools/poster_pdf.js`), from a copy with the web fonts inside, as the container has no network. `py-doc poster --watch` (`watch.py`) runs the same build on every save and serves the page with a script that reloads it.
+- **Posters** (`poster*.py`): every poster under `posters:`, one self-contained HTML page each, with its PDF when it asks for one. The settings come in layers (`poster_settings.py`): `poster:`, the front matter, the poster's entry, then the command line. The page is built in Python, with diagrams through the same cache as the documents. A script in the page balances the columns by measured height and fits the poster to its paper. The PDF is that page printed by the container's Chromium (`diagrams/tools/poster_pdf.js`), from a copy with the web fonts inside, as the container has no network. `techwright poster --watch` (`watch.py`) runs the same build on every save and serves the page with a script that reloads it.
 - **Site** (`site/`): with `build.site` or `--site`, the pages are written and the site tool runs. The posters `site.posters` names are built into it as pages of their own.
 - **Check outputs**: every file the build wrote is there and not empty.
 
-`py-doc check`, `py-doc stats` and `py-doc diff` (`analysis/`) read the same configuration and the same document model, and build nothing. The diff splits each version into sections by its top-level headings. It matches them by heading path, then by text, so a renamed or moved section is not mistaken for one removed and another added.
+`techwright check`, `techwright stats` and `techwright diff` (`analysis/`) read the same configuration and the same document model, and build nothing. The diff splits each version into sections by its top-level headings. It matches them by heading path, then by text, so a renamed or moved section is not mistaken for one removed and another added.
 
 ## Live previews
 
@@ -84,21 +84,21 @@ The blocks themselves are in modules by kind:
 | `poster_shapes.py` | Pyramids, cutaways, memory maps and the other shapes |
 | `poster_space.py` | Orbits, Feynman diagrams, element tiles (from the table in `poster_elements.py`) |
 
- Each registers itself in `BLOCKS` when `poster_blocks` imports it. Maths (`$...$`) is compiled to MathML by `poster_math.py`, so a poster needs no script for it. A `plot` fence is not drawn by py-doc. `poster_plot.py` expands it into a Vega-Lite or Vega spec, and the container draws that in the theme's Vega config.
+ Each registers itself in `BLOCKS` when `poster_blocks` imports it. Maths (`$...$`) is compiled to MathML by `poster_math.py`, so a poster needs no script for it. A `plot` fence is not drawn by techwright. `poster_plot.py` expands it into a Vega-Lite or Vega spec, and the container draws that in the theme's Vega config.
 
 Documents, decks and sites draw poster blocks too. `diagrams/render.py` finds block fences beside diagram fences, and `diagrams/blocks.py` draws each block with the poster code in the theme of `diagrams.theme`. It then gives the container one of two jobs. An all-SVG block is written as an SVG file, which Inkscape makes PNG where the output needs one. A block made of HTML is laid out with the poster's styles at the width of the page's text, and photographed by Chromium (`tools/block_png.js`). Both go through the diagram cache, captions and sizes as diagrams do.
 
 Some fences are drawn by specialist libraries in the image: schemdraw, python-chess, abcjs and, in the optional science image, RDKit, CoolProp, matplotlib and others. No code in such a fence runs. A renderer of `diagrams/registry.py` has a `translate` step, from `diagrams/declarative.py`, that reads the fence's written form, such as one circuit element a line, and writes the JSON its runner script (`tools/*_render.py`) reads. A mistake is reported with the fence's file and line. A renderer with `image="science"` runs in the science image, built on first use.
 
-`py-doc diagram` (`diagram_cli.py`) uses the same pieces to write one diagram or block as a file of its own. It takes a diagram source, a block or plot with `--type`, or every fence of a Markdown file. Its engine is `diagram_api.py`, which is also the Python API: `render_diagram()` returns a `Picture` that is drawn in a format only when one is asked for. A block that is all SVG needs no container for SVG. PNG at a chosen density and PDF come from Chromium, through `tools/block_png.js`, which draws the HTML labels of Mermaid that Inkscape leaves out. A PNG-only tool's picture is scaled and put in a PDF by Pillow.
+`techwright diagram` (`diagram_cli.py`) uses the same pieces to write one diagram or block as a file of its own. It takes a diagram source, a block or plot with `--type`, or every fence of a Markdown file. Its engine is `diagram_api.py`, which is also the Python API: `render_diagram()` returns a `Picture` that is drawn in a format only when one is asked for. A block that is all SVG needs no container for SVG. PNG at a chosen density and PDF come from Chromium, through `tools/block_png.js`, which draws the HTML labels of Mermaid that Inkscape leaves out. A PNG-only tool's picture is scaled and put in a PDF by Pillow.
 
-An HTML deck (`deck.py`) is the slides of a deck's Markdown as one page. It splits them at headings up to `split_level` and at page breaks, as pandoc's PowerPoint writer does, and keeps speaker notes and columns. Each slide is rendered by the poster engine (`poster.render`), so blocks are HTML, diagrams SVG and maths MathML. The page carries its own script: navigation, an overview, a presenter view kept in step through a `BroadcastChannel`, and a check that marks a slide whose content overflows. `diagrams/tools/deck_pdf.js` prints it, one slide a page, and reports the slides that overflow. An `html` output with `deck: true` goes to `deck.write_deck` instead of pandoc, and `py-doc slides --watch` serves the deck as its preview.
+An HTML deck (`deck.py`) is the slides of a deck's Markdown as one page. It splits them at headings up to `split_level` and at page breaks, as pandoc's PowerPoint writer does, and keeps speaker notes and columns. Each slide is rendered by the poster engine (`poster.render`), so blocks are HTML, diagrams SVG and maths MathML. The page carries its own script: navigation, an overview, a presenter view kept in step through a `BroadcastChannel`, and a check that marks a slide whose content overflows. `diagrams/tools/deck_pdf.js` prints it, one slide a page, and reports the slides that overflow. An `html` output with `deck: true` goes to `deck.write_deck` instead of pandoc, and `techwright slides --watch` serves the deck as its preview.
 
 Icons (`icons.py`) are the Iconify packs pinned in `runtime/definition/package.json`. The image installs them for Mermaid. The host downloads the same versions once, checks their SHA-256 and caches them for poster blocks. `Icons` of a poster resolves `icon=` names, gives each use its own ids, and keeps the list for the credits and the build report.
 
-`--watch` on `py-doc poster`, `py-doc docx` and `py-doc slides` runs one loop (`watch.py`). It builds, then serves the pages on 127.0.0.1 from a thread of its own. Every half second it looks at the modification times of the source files: the Markdown, includes, pictures, diagram sources and templates below the folders of the sources. The pages it wrote and hidden folders are not watched. A change builds again. Each page is served with a small script that asks `/__status` whether a newer build is there, and reloads when it is. The script is added as the page is served, so the files are the same as without `--watch`. A build that fails keeps the last good page and shows its error over it.
+`--watch` on `techwright poster`, `techwright docx` and `techwright slides` runs one loop (`watch.py`). It builds, then serves the pages on 127.0.0.1 from a thread of its own. Every half second it looks at the modification times of the source files: the Markdown, includes, pictures, diagram sources and templates below the folders of the sources. The pages it wrote and hidden folders are not watched. A change builds again. Each page is served with a small script that asks `/__status` whether a newer build is there, and reloads when it is. The script is added as the page is served, so the files are the same as without `--watch`. A build that fails keeps the last good page and shows its error over it.
 
-A poster is already a web page. A Word document or deck is not, so `docx` and `slides` (`_cli.py`) also write an *HTML twin* of each file (`convert.py`, `convert_twin`). The twin is the same Markdown through the same pipeline to pandoc's HTML. It adds `preview.css` after `html.css` to show page breaks and columns. The twin of a deck is its HTML deck (`deck.py`), split where pandoc's PowerPoint writer splits it: at headings up to the split level and at page breaks. The twins go to `.py-doc/preview/` below the input's folder and are served by their path. No file of the user's is overwritten, and two `readme.md` in different folders stay apart. When Word or PowerPoint has the output open, the engine raises `OutputLocked`; the watch loop warns and still writes the twin.
+A poster is already a web page. A Word document or deck is not, so `docx` and `slides` (`_cli.py`) also write an *HTML twin* of each file (`convert.py`, `convert_twin`). The twin is the same Markdown through the same pipeline to pandoc's HTML. It adds `preview.css` after `html.css` to show page breaks and columns. The twin of a deck is its HTML deck (`deck.py`), split where pandoc's PowerPoint writer splits it: at headings up to the split level and at page breaks. The twins go to `.techwright/preview/` below the input's folder and are served by their path. No file of the user's is overwritten, and two `readme.md` in different folders stay apart. When Word or PowerPoint has the output open, the engine raises `OutputLocked`; the watch loop warns and still writes the twin.
 
-The VS Code extension (`editors/vscode`) is outside the Python package. Its only preview is the live preview (`src/watch.js`), so no py-doc block is drawn a second time in JavaScript. It runs `py-doc <command> --watch --no-open` as a child process, with the output in an output channel. py-doc picks a free port, and the extension reads the address from the `serving` line it prints, then opens it in VS Code's Simple Browser. Stopping the preview ends the whole process tree. It chooses the command with one function (`src/detect.js`), from the front matter and the blocks only a deck has. A line `Error: ...` printed after the page is served is a save that did not build, shown as a warning.
+The VS Code extension (`editors/vscode`) is outside the Python package. Its only preview is the live preview (`src/watch.js`), so no techwright block is drawn a second time in JavaScript. It runs `techwright <command> --watch --no-open` as a child process, with the output in an output channel. techwright picks a free port, and the extension reads the address from the `serving` line it prints, then opens it in VS Code's Simple Browser. Stopping the preview ends the whole process tree. It chooses the command with one function (`src/detect.js`), from the front matter and the blocks only a deck has. A line `Error: ...` printed after the page is served is a save that did not build, shown as a warning.
 

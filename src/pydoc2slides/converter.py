@@ -1,5 +1,5 @@
-"""Compatibility alias for `py_doc.convert`."""
+"""Compatibility alias for `techwright.convert`."""
 
-from py_doc.convert import SlidesConverter
+from techwright.convert import SlidesConverter
 
 __all__ = ["SlidesConverter"]

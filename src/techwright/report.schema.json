@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "techwright build report",
+  "type": "object",
+  "required": ["schema", "techwright", "status", "error", "image", "tools", "documents", "diagrams", "templates", "warnings"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": 1},
+    "techwright": {"type": "string"},
+    "status": {"enum": ["ok", "failed"]},
+    "error": {"type": ["string", "null"]},
+    "steps": {
+      "description": "The stages of the build pipeline that ran, in order",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["step", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "step": {"enum": ["generate", "lint", "documents", "posters", "site", "verify", "combine"]},
+          "status": {"enum": ["ok", "failed", "skipped"]},
+          "detail": {"type": "string"}
+        }
+      }
+    },
+    "generated": {"type": "string", "description": "UTC time, only with --timestamps"},
+    "image": {
+      "type": "object",
+      "properties": {"tag": {"type": "string"}, "id": {"type": ["string", "null"]}},
+      "additionalProperties": false
+    },
+    "tools": {"type": "object", "additionalProperties": {"type": ["string", "null"]}},
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status", "sources", "outputs"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "status": {"enum": ["ok", "failed"]},
+          "error": {"type": "string"},
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["file", "words", "sentences", "paragraphs", "rich_tables"],
+              "additionalProperties": false,
+              "properties": {
+                "file": {"type": "string"},
+                "words": {"type": "integer", "minimum": 0},
+                "sentences": {"type": "integer", "minimum": 0},
+                "paragraphs": {"type": "integer", "minimum": 0},
+                "rich_tables": {"type": "integer", "minimum": 0, "description": "The [[LISTTABLE]] tables of the file and the files it includes"}
+              }
+            }
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["format", "path", "bytes", "sha256"],
+              "additionalProperties": false,
+              "properties": {
+                "format": {"enum": ["docx", "pptx", "pdf", "html"]},
+                "path": {"type": "string"},
+                "bytes": {"type": "integer", "minimum": 0},
+                "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+              }
+            }
+          },
+          "icons": {
+            "description": "The icons a poster uses, with where each comes from and its licence",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "source", "licence"],
+              "additionalProperties": false,
+              "properties": {
+                "name": {"type": "string"},
+                "source": {"type": "string"},
+                "licence": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "diagrams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["document", "format", "type", "file", "line", "kind", "status", "cached"],
+        "additionalProperties": false,
+        "properties": {
+          "document": {"type": "string"},
+          "format": {"type": "string"},
+          "type": {"type": "string"},
+          "file": {"type": "string"},
+          "line": {"type": "integer", "minimum": 1},
+          "kind": {"enum": ["png", "svg"]},
+          "status": {"enum": ["ok", "failed"]},
+          "cached": {"type": "boolean"},
+          "seconds": {"type": "number", "description": "only with --timestamps"},
+          "error": {"type": "string"}
+        }
+      }
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["document", "path", "failures", "warnings"],
+        "additionalProperties": false,
+        "properties": {
+          "document": {"type": "string"},
+          "path": {"type": "string"},
+          "failures": {"type": "array", "items": {"type": "string"}},
+          "warnings": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["level", "message"],
+        "additionalProperties": false,
+        "properties": {
+          "level": {"enum": ["warning", "error", "critical"]},
+          "message": {"type": "string"},
+          "file": {"type": "string"},
+          "line": {"type": "integer"}
+        }
+      }
+    }
+  }
+}

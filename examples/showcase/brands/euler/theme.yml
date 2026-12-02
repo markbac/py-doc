@@ -1,5 +1,5 @@
 # Euler Academy: sixth-form mathematics. Ink, red pen and cream paper.
-# A made-up brand, for py-doc's showcase posters. Copy it as a start for your own.
+# A made-up brand, for techwright's showcase posters. Copy it as a start for your own.
 extends: print
 
 colours:

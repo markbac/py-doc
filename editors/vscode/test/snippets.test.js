@@ -17,7 +17,7 @@ test('every snippet has a prefix, a body and a description, and no two share a p
   }
 });
 
-test('the snippets write what py-doc reads', () => {
+test('the snippets write what techwright reads', () => {
   assert.match(snippets['Rich table'].body.join('\n'), /^\[\[LISTTABLE: header, widths=\$\{2:30,70\}\]\]$/m);
   assert.deepStrictEqual(snippets['Condition'].body, ['[[IF: ${1:key}]]', '$0', '[[ENDIF]]']);
   assert.strictEqual(snippets['Callout: warning'].body[0], '> [!WARNING]');

@@ -11,9 +11,9 @@ from pathlib import Path, PureWindowsPath
 import pytest
 from fake_engine import install
 
-from py_doc.errors import EnvironmentProblem, ToolFailed, ToolTimeout, exit_status
-from py_doc.runtime import Mount, Runtime
-from py_doc.runtime.engine import ToolResult, decode_wsl
+from techwright.errors import EnvironmentProblem, ToolFailed, ToolTimeout, exit_status
+from techwright.runtime import Mount, Runtime
+from techwright.runtime.engine import ToolResult, decode_wsl
 
 IMAGE = "tools:test"
 
@@ -53,7 +53,7 @@ def test_a_run_is_locked_down_and_runs_as_the_calling_user(engine, tmp_path):
     mounts = options(run, "--mount")
     assert f"type=bind,source={src.resolve().as_posix()},target={src.resolve().as_posix()},readonly" in mounts
     assert f"type=bind,source={out.resolve().as_posix()},target={out.resolve().as_posix()}" in mounts
-    assert "type=volume,source=py-doc-cache,target=/cache" in mounts
+    assert "type=volume,source=techwright-cache,target=/cache" in mounts
     assert "HOME=/cache/home" in options(run, "-e")
     assert run[-3:] == [IMAGE, "pandoc", "--version"]
 
@@ -143,7 +143,7 @@ def test_a_stopped_engine_in_wsl_says_to_start_it_inside_the_distro(engine):
 
 def test_a_missing_image_names_the_build_command(engine):
     engine.configure(images=[])
-    with pytest.raises(EnvironmentProblem, match="py-doc tools build"):
+    with pytest.raises(EnvironmentProblem, match="techwright tools build"):
         linux(engine).run(["tool"])
 
 
@@ -163,12 +163,12 @@ def test_a_tool_that_overruns_is_stopped_and_its_container_killed(engine):
     engine.configure(sleep=5)
     with pytest.raises(ToolTimeout, match="did not finish within 0.5 seconds"):
         linux(engine).run(["slow"], timeout=0.5)
-    assert any(call[:1] == ["kill"] and call[1].startswith("py-doc-") for call in engine.docker_calls())
+    assert any(call[:1] == ["kill"] and call[1].startswith("techwright-") for call in engine.docker_calls())
 
 
 def test_output_that_is_not_utf8_is_replaced_with_a_warning(engine, caplog):
     engine.configure(stdout_hex="636166e9")  # "caf" and a Latin-1 e-acute
-    with caplog.at_level(logging.WARNING, logger="py_doc"):
+    with caplog.at_level(logging.WARNING, logger="techwright"):
         result = linux(engine).run(["tool"])
     assert result.stdout == "caf\ufffd"
     assert [r for r in caplog.records if "UTF-8" in r.getMessage()]
@@ -227,9 +227,9 @@ def test_translated_paths_are_cached(engine):
 def test_wsl_is_asked_once_per_drive_not_per_path(engine):
     """Each wslpath call starts WSL, about a quarter of a second, and a build hands the tools dozens of paths."""
     runtime = windows(engine)
-    paths = [rf"C:\Users\me\Temp\py-doc-{n}\combined.md" for n in range(20)] + [r"D:\proj\a.md", r"D:\proj"]
+    paths = [rf"C:\Users\me\Temp\techwright-{n}\combined.md" for n in range(20)] + [r"D:\proj\a.md", r"D:\proj"]
     converted = [runtime.container_path(p) for p in paths]
-    assert converted[0] == "/mnt/c/Users/me/Temp/py-doc-0/combined.md"
+    assert converted[0] == "/mnt/c/Users/me/Temp/techwright-0/combined.md"
     assert converted[-2:] == ["/mnt/d/proj/a.md", "/mnt/d/proj"]
     asked = [c[-1] for c in engine.wsl_calls() if "wslpath" in c]
     assert asked == ["C:\\", "D:\\"]

@@ -1,6 +1,6 @@
 # Scales, measures and proportions
 
-Blocks that place values on a scale, show a reading against its limits, or compare sizes and amounts. Each is drawn by py-doc itself.
+Blocks that place values on a scale, show a reading against its limits, or compare sizes and amounts. Each is drawn by techwright itself.
 
 ## `gauge`
 

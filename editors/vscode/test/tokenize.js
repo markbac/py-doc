@@ -3,7 +3,7 @@
 // Tokenizes Markdown with the extension's grammars, through vscode-textmate and Oniguruma, the engine VS Code uses.
 // VS Code's own Markdown grammar and the JSON, JavaScript, YAML and Clojure grammars are built into VS Code, not
 // published on npm, so they are stand-ins here: a host that does nothing, so the injections run everywhere.
-// To test against VS Code's real Markdown grammar, set PYDOC_MARKDOWN_GRAMMAR to a copy of
+// To test against VS Code's real Markdown grammar, set TECHWRIGHT_MARKDOWN_GRAMMAR to a copy of
 // extensions/markdown-basics/syntaxes/markdown.tmLanguage.json from the VS Code repository.
 
 const fs = require('fs');
@@ -29,7 +29,7 @@ async function load() {
       createOnigString: (text) => new oniguruma.OnigString(text)
     }),
     loadGrammar: async (scopeName) => {
-      const real = process.env.PYDOC_MARKDOWN_GRAMMAR;
+      const real = process.env.TECHWRIGHT_MARKDOWN_GRAMMAR;
       if (scopeName === 'text.html.markdown' && real) return vsctm.parseRawGrammar(fs.readFileSync(real, 'utf8'), real);
       if (BUILT_IN.includes(scopeName)) return vsctm.parseRawGrammar(JSON.stringify(stub(scopeName)), 'stub.json');
       if (!paths[scopeName]) return null;

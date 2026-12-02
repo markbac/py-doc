@@ -1,4 +1,4 @@
-"""py-doc build --combine: the PDFs of a project's documents joined into one, with a bookmark each."""
+"""techwright build --combine: the PDFs of a project's documents joined into one, with a bookmark each."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from pypdf import PdfReader, PdfWriter
 
-from py_doc.app import main
-from py_doc.pdf_combine import combine
+from techwright.app import main
+from techwright.pdf_combine import combine
 
 
 def pdf(path: Path, pages: int, title: str | None = None, headings: tuple[str, ...] = ()) -> Path:
@@ -44,7 +44,7 @@ def test_nothing_to_join_is_an_error(tmp_path):
 
 
 def test_combine_takes_only_pdf(tmp_path, monkeypatch, capsys):
-    (tmp_path / "py-doc.yml").write_text("documents:\n  a:\n    sources: [a.md]\n", encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text("documents:\n  a:\n    sources: [a.md]\n", encoding="utf-8")
     (tmp_path / "a.md").write_text("# A\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     assert main(["build", "--combine", "all.pdf", "-f", "docx", "--no-lint"]) == 1

@@ -4,9 +4,9 @@ title: Writing a document
 
 # Writing a document
 
-This chapter walks through writing a technical document with py-doc, from planning it to a reviewed Word, PDF or HTML file and a page on the web site. It shows how to lay out the files, what to put in each part, and which py-doc feature fits each job. [Writing](03_writing.md) is the reference for the Markdown, and [Outputs](04_outputs.md) for the formats.
+This chapter walks through writing a technical document with techwright, from planning it to a reviewed Word, PDF or HTML file and a page on the web site. It shows how to lay out the files, what to put in each part, and which techwright feature fits each job. [Writing](03_writing.md) is the reference for the Markdown, and [Outputs](04_outputs.md) for the formats.
 
-One set of Markdown files makes every format. So write for the reader, not for Word: headings, paragraphs, lists, tables and pictures, with py-doc's markers where you need more. The template decides how it looks.
+One set of Markdown files makes every format. So write for the reader, not for Word: headings, paragraphs, lists, tables and pictures, with techwright's markers where you need more. The template decides how it looks.
 
 ## Plan the document
 
@@ -19,10 +19,10 @@ Answer four questions before the first heading:
 
 ## Set up the files
 
-Start a project, then add the document to `py-doc.yml`:
+Start a project, then add the document to `techwright.yml`:
 
 ```bash
-py-doc init my-docs --name "Pump Controller"
+techwright init my-docs --name "Pump Controller"
 ```
 
 ```yaml
@@ -59,7 +59,7 @@ description: How to install, wire and commission the PC-200 pump controller.
 ---
 ```
 
-Write `version` in quotes, so `1.10` is not read as a number and shortened to `1.1`. `status: Draft` makes a template with a `_Draft` twin use the draft one. A value in `py-doc.yml` wins over the front matter, so a project can fix the company name in one place.
+Write `version` in quotes, so `1.10` is not read as a number and shortened to `1.1`. `status: Draft` makes a template with a `_Draft` twin use the draft one. A value in `techwright.yml` wins over the front matter, so a project can fix the company name in one place.
 
 ## Headings
 
@@ -67,7 +67,7 @@ Use `#` for the chapter title in each file and `##` to `####` inside it. Do not 
 
 Write headings as short statements of what the section is about, in sentence case, without a full stop. A reader skims the headings first, so they should tell the story on their own.
 
-Numbers are optional. Write `## 2.1 Wiring` or `## Wiring`; when the Word template numbers its headings, py-doc takes the written numbers off so they never show twice. [Heading numbers](04_outputs.md#heading-numbers) has the details.
+Numbers are optional. Write `## 2.1 Wiring` or `## Wiring`; when the Word template numbers its headings, techwright takes the written numbers off so they never show twice. [Heading numbers](04_outputs.md#heading-numbers) has the details.
 
 ## Paragraphs and lists
 
@@ -198,7 +198,7 @@ documents:
     conditions: {internal: false}
 ```
 
-`py-doc build --condition internal=true` builds the internal version without changing a file.
+`techwright build --condition internal=true` builds the internal version without changing a file.
 
 ## Page layout
 
@@ -219,34 +219,34 @@ outputs:
   docx: {template: templates/Company.docx}
 ```
 
-Placeholders such as `Replace-with-Title` and `Replace-with-Version` in the template are filled from the front matter. `py-doc template check templates/Company.docx` reports what a template lacks. [Templates](04_outputs.md#templates) has the details, and the PDF and HTML outputs take a template of their own.
+Placeholders such as `Replace-with-Title` and `Replace-with-Version` in the template are filled from the front matter. `techwright template check templates/Company.docx` reports what a template lacks. [Templates](04_outputs.md#templates) has the details, and the PDF and HTML outputs take a template of their own.
 
 ## Check the writing
 
 Lint the document before review, and fix what it finds:
 
 ```bash
-py-doc lint docs/install
+techwright lint docs/install
 ```
 
-The lint checks glossary terms, wordy phrases, acronyms that are not spelt out, broken links, pictures without alt text, skipped heading levels and long sentences. Structure rules can also ask for a caption on every table and picture. Add your own terms to `lint.glossary` in `py-doc.yml`, so a product name is always spelt the same way. [Linting](07_lint.md) has every rule.
+The lint checks glossary terms, wordy phrases, acronyms that are not spelt out, broken links, pictures without alt text, skipped heading levels and long sentences. Structure rules can also ask for a caption on every table and picture. Add your own terms to `lint.glossary` in `techwright.yml`, so a product name is always spelt the same way. [Linting](07_lint.md) has every rule.
 
 ## Build and publish
 
 ```bash
-py-doc build install-guide              # Word, PDF and HTML, as py-doc.yml lists
-py-doc build install-guide -f docx      # only Word, for review
-py-doc build --lint --site              # lint, every document, then the web site
+techwright build install-guide              # Word, PDF and HTML, as techwright.yml lists
+techwright build install-guide -f docx      # only Word, for review
+techwright build --lint --site              # lint, every document, then the web site
 ```
 
-The files go to `build/` unless `py-doc.yml` says otherwise. The same sources make a page of the web site for each chapter, with the callouts, diagrams and links kept. See [Web sites](08_sites.md).
+The files go to `build/` unless `techwright.yml` says otherwise. The same sources make a page of the web site for each chapter, with the callouts, diagrams and links kept. See [Web sites](08_sites.md).
 
 ## Before review
 
 1. Read only the headings. Do they tell the reader what is in each part?
 1. Check every step in a numbered list is one action, in the order a reader does it.
 1. Check every picture, diagram and table has a caption, and every picture has alt text.
-1. Run `py-doc lint` and fix every warning.
+1. Run `techwright lint` and fix every warning.
 1. Open the Word file and update its fields, so the contents list has page numbers.
 1. Check the version, status and document number on the title page.
 

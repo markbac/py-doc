@@ -1,4 +1,4 @@
-"""py-doc setup: what it runs, in what order, and what it refuses to do."""
+"""techwright setup: what it runs, in what order, and what it refuses to do."""
 
 from __future__ import annotations
 
@@ -7,11 +7,11 @@ import subprocess
 import pytest
 from fake_engine import install
 
-from py_doc.app import main
-from py_doc.errors import EnvironmentProblem
-from py_doc.runtime import Runtime
-from py_doc.runtime import setup as docker_setup
-from py_doc.tools_cli import run_setup
+from techwright.app import main
+from techwright.errors import EnvironmentProblem
+from techwright.runtime import Runtime
+from techwright.runtime import setup as docker_setup
+from techwright.tools_cli import run_setup
 
 
 class Recorder:
@@ -47,10 +47,10 @@ def windows(tmp_path, monkeypatch):
 
 
 def settle(monkeypatch, runtime):
-    monkeypatch.setattr("py_doc.tools_cli.make_runtime", lambda settings: runtime)
+    monkeypatch.setattr("techwright.tools_cli.make_runtime", lambda settings: runtime)
     monkeypatch.setattr(
-        "py_doc.tools_cli.settings_from_config",
-        lambda path: __import__("py_doc.runtime", fromlist=["RuntimeSettings"]).RuntimeSettings(),
+        "techwright.tools_cli.settings_from_config",
+        lambda path: __import__("techwright.runtime", fromlist=["RuntimeSettings"]).RuntimeSettings(),
     )
 
 

@@ -1,4 +1,4 @@
-"""py-doc template check and show: one failing fixture per rule."""
+"""techwright template check and show: one failing fixture per rule."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
 from pptx import Presentation
 
-from py_doc.app import main
-from py_doc.template_check import check_template, inventory
+from techwright.app import main
+from techwright.template_check import check_template, inventory
 
 
 def checks(report, level):
@@ -175,7 +175,7 @@ class TestCommand:
 
 
 def test_a_build_reports_template_problems_once_and_goes_on(tmp_path, pandoc_runtime, caplog):
-    from py_doc.convert import DocxConverter
+    from techwright.convert import DocxConverter
 
     template = tmp_path / "t.docx"
     document = Document()

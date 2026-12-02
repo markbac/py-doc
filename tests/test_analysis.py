@@ -1,4 +1,4 @@
-"""py-doc stats, check and diff."""
+"""techwright stats, check and diff."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ import json
 import subprocess
 
 import pytest
-from py_doc.analysis import diff_markdown, sections
-from py_doc.analysis.stats import text_stats
-from py_doc.app import main
+from techwright.analysis import diff_markdown, sections
+from techwright.analysis.stats import text_stats
+from techwright.app import main
 
 
 class TestStats:
@@ -27,7 +27,7 @@ class TestStats:
     def test_the_command_reports_each_document_and_the_total(self, tmp_path, monkeypatch, capsys):
         (tmp_path / "a.md").write_text("# A\n\nOne two.\n", encoding="utf-8")
         (tmp_path / "b.md").write_text("# B\n\nThree.\n", encoding="utf-8")
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             "documents:\n  guide: {sources: [a.md, b.md]}\n  notes: {sources: [b.md]}\n", encoding="utf-8"
         )
         monkeypatch.chdir(tmp_path)
@@ -40,7 +40,7 @@ class TestStats:
 class TestCheck:
     def test_missing_sources_and_templates_fail_without_building(self, tmp_path, monkeypatch, capsys):
         (tmp_path / "a.md").write_text("# A\n\nFine.\n", encoding="utf-8")
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             "documents:\n  guide: {sources: [a.md, gone.md], outputs: {docx: {template: t.docx}}}\n", encoding="utf-8"
         )
         monkeypatch.chdir(tmp_path)
@@ -50,7 +50,7 @@ class TestCheck:
 
     def test_a_clean_project_passes_and_strict_fails_on_warnings(self, tmp_path, monkeypatch):
         (tmp_path / "a.md").write_text("# A\n\nWe do it in order to win.\n", encoding="utf-8")
-        (tmp_path / "py-doc.yml").write_text("documents:\n  guide: {sources: [a.md]}\n", encoding="utf-8")
+        (tmp_path / "techwright.yml").write_text("documents:\n  guide: {sources: [a.md]}\n", encoding="utf-8")
         monkeypatch.chdir(tmp_path)
         assert main(["check", "--engine", "builtin"]) == 0
         assert main(["check", "--engine", "builtin", "--strict"]) == 1
@@ -127,7 +127,7 @@ class TestDiff:
             pytest.skip("git is not installed")
         git("init", "-q")
         (tmp_path / "a.md").write_text(OLD, encoding="utf-8")
-        (tmp_path / "py-doc.yml").write_text("documents:\n  guide: {sources: [a.md]}\n", encoding="utf-8")
+        (tmp_path / "techwright.yml").write_text("documents:\n  guide: {sources: [a.md]}\n", encoding="utf-8")
         git("add", ".")
         git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "one")
         (tmp_path / "a.md").write_text(NEW, encoding="utf-8")

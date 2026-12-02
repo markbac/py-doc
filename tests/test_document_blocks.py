@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from py_doc.config import load_config
-from py_doc.diagrams import DiagramError, blocks, render
-from py_doc.diagrams.scan import find_blocks
-from py_doc.poster_themes import load_theme
+from techwright.config import load_config
+from techwright.diagrams import DiagramError, blocks, render
+from techwright.diagrams.scan import find_blocks
+from techwright.poster_themes import load_theme
 
 CHART = '```chart unit=" msg"\nOffice | 1440 | 610\n```\n'
 CARDS = "```cards cols=2\nSensor | On I2C\nRadio | Sends, then sleeps\n```\n"
@@ -137,7 +137,7 @@ def test_the_build_report_names_the_block(tmp_path, drawn):
 
 
 def test_diagrams_theme_is_a_name_or_a_theme_file(tmp_path):
-    (tmp_path / "py-doc.yml").write_text("diagrams:\n  theme: dark\n", encoding="utf-8")
-    assert load_config(tmp_path / "py-doc.yml").blocks_theme == "dark"
-    (tmp_path / "py-doc.yml").write_text("diagrams:\n  theme: brand/theme.yml\n", encoding="utf-8")
-    assert load_config(tmp_path / "py-doc.yml").blocks_theme == tmp_path / "brand" / "theme.yml"
+    (tmp_path / "techwright.yml").write_text("diagrams:\n  theme: dark\n", encoding="utf-8")
+    assert load_config(tmp_path / "techwright.yml").blocks_theme == "dark"
+    (tmp_path / "techwright.yml").write_text("diagrams:\n  theme: brand/theme.yml\n", encoding="utf-8")
+    assert load_config(tmp_path / "techwright.yml").blocks_theme == tmp_path / "brand" / "theme.yml"

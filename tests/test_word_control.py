@@ -12,11 +12,11 @@ import pytest
 from docx import Document
 from fake_engine import install
 
-from py_doc.build import build_document
-from py_doc.config import ConfigError, load_config
-from py_doc.errors import ConversionError
-from py_doc.naming import check_name_pattern, expand_name, git_version, safe_version, status_template
-from py_doc.runtime import Runtime
+from techwright.build import build_document
+from techwright.config import ConfigError, load_config
+from techwright.errors import ConversionError
+from techwright.naming import check_name_pattern, expand_name, git_version, safe_version, status_template
+from techwright.runtime import Runtime
 
 needs_pandoc = pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc is not installed")
 needs_git = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
@@ -96,8 +96,8 @@ class TestGitVersion:
 
 
 def write_config(folder: Path, text: str):
-    (folder / "py-doc.yml").write_text(text, encoding="utf-8")
-    return load_config(folder / "py-doc.yml")
+    (folder / "techwright.yml").write_text(text, encoding="utf-8")
+    return load_config(folder / "techwright.yml")
 
 
 class TestConfig:

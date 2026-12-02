@@ -1,6 +1,6 @@
 # Charts and plots
 
-Numbers drawn as charts. A `chart` block is drawn by py-doc itself as SVG. A `plot` is a short form that py-doc turns into Vega-Lite (or Vega). A `vega-lite` or `vega` fence takes a full specification, for any chart those draw.
+Numbers drawn as charts. A `chart` block is drawn by techwright itself as SVG. A `plot` is a short form that techwright turns into Vega-Lite (or Vega). A `vega-lite` or `vega` fence takes a full specification, for any chart those draw.
 
 ## `chart`: column
 

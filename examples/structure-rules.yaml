@@ -1,4 +1,4 @@
-# An example rule set for `lint.structure` in py-doc.yml (name this file there, or paste the list).
+# An example rule set for `lint.structure` in techwright.yml (name this file there, or paste the list).
 # It is the createdocs docs-check rule set with one change: both callout spellings
 # (`> [!NOTE]` and `> **Note:**`) are accepted, so the legacy-format rule is gone.
 # The engine is generic - it only knows how to run seven rule *types*. Everything about what to

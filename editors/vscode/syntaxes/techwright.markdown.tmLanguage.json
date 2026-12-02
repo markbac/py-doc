@@ -1,0 +1,308 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "comment": "techwright in Markdown outside code: directives such as [[INCLUDE: a.md]], [[LISTTABLE]] tables and their cells, callouts, fenced divs, attribute blocks and {{variables}}",
+  "scopeName": "markdown.techwright.directives",
+  "injectionSelector": "L:text.html.markdown -markup.fenced_code -markup.inline.raw",
+  "patterns": [
+    {
+      "include": "#listtable"
+    },
+    {
+      "include": "#directive"
+    },
+    {
+      "include": "#callout"
+    },
+    {
+      "include": "#fenced-div"
+    },
+    {
+      "include": "#attributes"
+    },
+    {
+      "include": "#variable"
+    }
+  ],
+  "repository": {
+    "directive": {
+      "match": "^(\\[\\[)([A-Z][A-Z-]*)(?:(:)\\s*([^\\]]*))?(\\]\\])",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.techwright"
+        },
+        "2": {
+          "name": "keyword.control.directive.techwright"
+        },
+        "3": {
+          "name": "punctuation.separator.key-value.techwright"
+        },
+        "4": {
+          "name": "string.unquoted.argument.techwright"
+        },
+        "5": {
+          "name": "punctuation.definition.tag.end.techwright"
+        }
+      }
+    },
+    "variable": {
+      "match": "\\{\\{\\s*[A-Za-z_][A-Za-z0-9_]*\\s*\\}\\}",
+      "name": "variable.other.techwright"
+    },
+    "listtable": {
+      "comment": "A [[LISTTABLE]] marker and the | ... | rows straight after it",
+      "name": "meta.table.listtable.techwright",
+      "begin": "^(\\[\\[)(LISTTABLE)(?:(:)\\s*([^\\]]*))?(\\]\\])\\s*$",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.techwright"
+        },
+        "2": {
+          "name": "keyword.control.directive.techwright"
+        },
+        "3": {
+          "name": "punctuation.separator.key-value.techwright"
+        },
+        "4": {
+          "name": "string.unquoted.argument.techwright"
+        },
+        "5": {
+          "name": "punctuation.definition.tag.end.techwright"
+        }
+      },
+      "while": "^(?=\\|)",
+      "patterns": [
+        {
+          "include": "#cell-style"
+        },
+        {
+          "include": "#merge"
+        },
+        {
+          "include": "#slot"
+        },
+        {
+          "include": "#break"
+        },
+        {
+          "include": "#cell-item"
+        },
+        {
+          "match": "(?<!\\\\)\\|",
+          "name": "punctuation.separator.table.cell.techwright"
+        },
+        {
+          "include": "#variable"
+        },
+        {
+          "include": "#attributes"
+        },
+        {
+          "include": "text.html.markdown#inline"
+        }
+      ]
+    },
+    "cell-style": {
+      "comment": "{bg=E8F5E9 valign=middle} at the start of a cell",
+      "match": "(?<=\\|)\\s*(\\{)((?:\\s*(?:bg|valign)=[^\\s}]+)+)\\s*(\\})",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.attributes.techwright"
+        },
+        "2": {
+          "patterns": [
+            {
+              "match": "(bg|valign)(=)(#?[0-9A-Fa-f]{6}\\b|top|middle|bottom)?",
+              "captures": {
+                "1": {
+                  "name": "entity.other.attribute-name.techwright"
+                },
+                "2": {
+                  "name": "keyword.operator.assignment.techwright"
+                },
+                "3": {
+                  "name": "constant.other.color.techwright"
+                }
+              }
+            }
+          ]
+        },
+        "3": {
+          "name": "punctuation.definition.attributes.techwright"
+        }
+      }
+    },
+    "merge": {
+      "comment": "A cell of only < (joined to its left) or ^ (joined to the cell above)",
+      "match": "(?<=\\|)\\s*([<^])\\s*(?=\\|)",
+      "captures": {
+        "1": {
+          "name": "keyword.operator.merge.techwright"
+        }
+      }
+    },
+    "slot": {
+      "match": "(\\[\\[)(BLOCK)(:)\\s*([\\w-]+)\\s*(\\]\\])",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.techwright"
+        },
+        "2": {
+          "name": "keyword.control.directive.techwright"
+        },
+        "3": {
+          "name": "punctuation.separator.key-value.techwright"
+        },
+        "4": {
+          "name": "string.unquoted.argument.techwright"
+        },
+        "5": {
+          "name": "punctuation.definition.tag.end.techwright"
+        }
+      }
+    },
+    "break": {
+      "match": "<br\\s*/?>",
+      "name": "entity.name.tag.break.techwright"
+    },
+    "cell-item": {
+      "comment": "A bullet or numbered item at the start of a cell paragraph",
+      "match": "(?:(?<=<br>)|(?<=<br/>)|(?<=<br />)|(?<=\\|))(\\s*)(-|\\d+\\.)(?=\\s)",
+      "captures": {
+        "2": {
+          "name": "punctuation.definition.list.begin.markdown"
+        }
+      }
+    },
+    "callout": {
+      "patterns": [
+        {
+          "comment": "> [!NOTE] and the other kinds",
+          "match": "(?i)(\\[!)(note|tip|important|warning|caution)(\\])",
+          "captures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.techwright"
+            },
+            "2": {
+              "name": "keyword.other.callout.techwright"
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.techwright"
+            }
+          }
+        },
+        {
+          "comment": "> **Note:** and the other kinds",
+          "match": "(?<=^>\\s|^>)\\*\\*(Note|Tip|Important|Warning|Caution):\\*\\*",
+          "name": "keyword.other.callout.techwright"
+        }
+      ]
+    },
+    "fenced-div": {
+      "comment": "::: {.class key=value}, ::: name and the closing :::. A diagram written :::mermaid ... ::: is techwright-fences.markdown.tmLanguage.json's",
+      "begin": "^(:{3,})(?!\\s*(?i:bpmnt|bytefield\\-svg|thermo\\-cycle|gene\\-locus|packetdiag|blockdiag|phylogeny|vega\\-lite|graphviz|molecule|plantuml|rackdiag|railroad|seq\\-logo|sun\\-path|wavedrom|actdiag|circuit|mermaid|plasmid|seqdiag|ternary|wireviz|nwdiag|pikchr|chess|ditaa|music|smith|upset|puml|vega|abc|cie|dot)\\s*$)(?=\\s*(?:\\{[^}]*\\}|[\\w-]+)?\\s*$)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.div.techwright"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "name": "meta.attributes.techwright",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.attributes.techwright"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.attributes.techwright"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#attribute-parts"
+            }
+          ]
+        },
+        {
+          "match": "[\\w-]+",
+          "name": "entity.other.attribute-name.class.techwright"
+        }
+      ]
+    },
+    "attributes": {
+      "comment": "{#id .class key=value} after a ], ) or ` (spans, links, pictures, code), and {#id} or {.class} at the end of a heading",
+      "patterns": [
+        {
+          "begin": "(?<=[\\])`])\\{(?!\\{)(?=[^{}\\n]*\\}(?!\\}))",
+          "end": "\\}",
+          "name": "meta.attributes.techwright",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.attributes.techwright"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.attributes.techwright"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#attribute-parts"
+            }
+          ]
+        },
+        {
+          "begin": "(?<=\\s)\\{(?=[#.][^{}\\n]*\\}\\s*$)",
+          "end": "\\}",
+          "name": "meta.attributes.techwright",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.attributes.techwright"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.attributes.techwright"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#attribute-parts"
+            }
+          ]
+        }
+      ]
+    },
+    "attribute-parts": {
+      "patterns": [
+        {
+          "match": "#[\\w-]+",
+          "name": "entity.other.attribute-name.id.techwright"
+        },
+        {
+          "match": "\\.[\\w-]+",
+          "name": "entity.other.attribute-name.class.techwright"
+        },
+        {
+          "match": "([\\w-]+)(=)(\"[^\"]*\"|[^\\s}]+)",
+          "captures": {
+            "1": {
+              "name": "entity.other.attribute-name.techwright"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.techwright"
+            },
+            "3": {
+              "name": "string.unquoted.value.techwright"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

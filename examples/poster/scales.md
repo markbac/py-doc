@@ -1,7 +1,7 @@
 ---
 title: Smart prepayment, in numbers
 subtitle: Credit, the grid and the light that carries the readings
-byline: py-doc example poster for the scale blocks
+byline: techwright example poster for the scale blocks
 orientation: landscape
 paper: a1
 width: 1800

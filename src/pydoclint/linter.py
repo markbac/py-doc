@@ -1,8 +1,8 @@
-"""The old `pydoclint` interface on top of `py_doc.lint`.
+"""The old `pydoclint` interface on top of `techwright.lint`.
 
 The old methods returned plain lists and dictionaries, and could not report a file that was
 missing or unreadable. The new linter reports that, so here it is logged and the file has no issues,
-as before. New code should use `py_doc.lint.DocLinter`.
+as before. New code should use `techwright.lint.DocLinter`.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from py_doc.lint import DocLinter as _DocLinter
+from techwright.lint import DocLinter as _DocLinter
 
 logger = logging.getLogger(__name__)
 

@@ -1,35 +1,36 @@
 'use strict';
 
-// The live preview: runs `py-doc preview FILE --kind KIND --stdin --no-open` as a child process, shows what it
+// The live preview: runs `techwright preview FILE --kind KIND --stdin --no-open` as a child process, shows what it
 // prints in an output channel, reads the address it serves from its "serving http://..." line, and opens that
 // in VS Code's Simple Browser beside the editor.
 //
-// `py-doc preview` writes only the preview page, to a temporary folder it removes when it stops, so nothing is
+// `techwright preview` writes only the preview page, to a temporary folder it removes when it stops, so nothing is
 // left beside the Markdown. It keeps running when the preview moves to another file: the extension writes the
 // file on its standard input, and the page in the Simple Browser reloads with it, so following the editor is
 // one build and no new tab. Closing standard input stops it.
 //
-// A py-doc older than `py-doc preview` is run as before, with `py-doc docx|slides|poster FILE --watch`, which
+// A techwright older than `techwright preview` is run as before, with `techwright docx|slides|poster FILE --watch`, which
 // also writes the document beside the Markdown and starts again for each file.
 //
-// py-doc picks a free port unless the pydoc.watch.port setting names one, so two windows never fight over a
+// techwright picks a free port unless the techwright.watch.port setting names one, so two windows never fight over a
 // port. One preview runs at a time. A build that fails after the preview opened ("Error: ..." on a line) is
 // also shown as a warning.
 
 const path = require('path');
 const { spawn, execFile } = require('child_process');
+const { setting } = require('./settings');
 
 const START_TIMEOUT = 180000;  // ms: a first build may have to start the tool container
 const STOP_TIMEOUT = 5000;
 const SERVING = /^serving (http:\/\/127\.0\.0\.1:\d+\/)/m;
-const FAILED = /^Error: (.+?)\r?$/m;  // what py-doc prints when a build on save fails
+const FAILED = /^Error: (.+?)\r?$/m;  // what techwright prints when a build on save fails
 const BUILT = /^built /m;
 const NO_PREVIEW_COMMAND = /invalid choice: 'preview'|unknown command.*preview|No such command/i;
 
 class LiveWatch {
   /**
    * @param vscode the vscode module
-   * @param options.command the program and its first arguments, in place of the pydoc.executable setting (tests)
+   * @param options.command the program and its first arguments, in place of the techwright.executable setting (tests)
    */
   constructor(vscode, options = {}) {
     this.vscode = vscode;
@@ -40,8 +41,8 @@ class LiveWatch {
     this.filePath = null;  // the file being previewed
     this.format = null;  // docx, slides or poster
     this.lastError = null;  // the build error last shown, so a repeated one is not shown again
-    this.noPreviewCommand = false;  // this py-doc has no `preview`: use --watch until the window reloads
-    this.output = vscode.window.createOutputChannel('py-doc live preview');
+    this.noPreviewCommand = false;  // this techwright has no `preview`: use --watch until the window reloads
+    this.output = vscode.window.createOutputChannel('techwright live preview');
   }
 
   get running() {
@@ -49,8 +50,8 @@ class LiveWatch {
   }
 
   /**
-   * Preview filePath as `format` (docx, slides or poster). A running `py-doc preview` moves to it, in the same
-   * tab; otherwise py-doc is started and the Simple Browser opened. Resolves to the address, or null.
+   * Preview filePath as `format` (docx, slides or poster). A running `techwright preview` moves to it, in the same
+   * tab; otherwise techwright is started and the Simple Browser opened. Resolves to the address, or null.
    */
   async start(format, filePath, cwd) {
     if (this.running && !this.legacy && this.child.stdin && this.child.stdin.writable) {
@@ -65,18 +66,17 @@ class LiveWatch {
     let address = this.noPreviewCommand ? undefined : await this.launch(format, filePath, cwd, false);
     if (address === undefined) {
       this.noPreviewCommand = true;
-      this.output.appendLine('This py-doc has no `py-doc preview`, so the preview uses --watch, which also writes '
-        + 'the document beside the Markdown. Update py-doc for faster previews that write nothing.');
+      this.output.appendLine('This techwright has no `techwright preview`, so the preview uses --watch, which also writes '
+        + 'the document beside the Markdown. Update techwright for faster previews that write nothing.');
       address = await this.launch(format, filePath, cwd, true);
     }
     return address || null;
   }
 
-  /** Start py-doc. Resolves to its address, to null if it failed, or to undefined if it has no `preview`. */
+  /** Start techwright. Resolves to its address, to null if it failed, or to undefined if it has no `preview`. */
   async launch(format, filePath, cwd, legacy) {
-    const config = this.vscode.workspace.getConfiguration('pydoc');
-    const [program, ...first] = this.command || [config.get('executable', 'py-doc')];
-    const port = config.get('watch.port', 0);
+    const [program, ...first] = this.command || [setting(this.vscode, 'executable', 'techwright')];
+    const port = setting(this.vscode, 'watch.port', 0);
     const ports = port ? ['--port', String(port)] : [];
     const args = legacy
       ? [...first, format, filePath, '--watch', '--no-open', ...ports]
@@ -95,7 +95,7 @@ class LiveWatch {
       windowsHide: true,
     });
     this.child = child;
-    if (child.stdin) child.stdin.on('error', () => {});  // py-doc gone: its exit says why
+    if (child.stdin) child.stdin.on('error', () => {});  // techwright gone: its exit says why
 
     let printed = '';
     const started = new Promise((resolve) => {
@@ -125,11 +125,11 @@ class LiveWatch {
       child.stderr.on('data', (chunk) => this.output.append(chunk.toString()));
       child.stderr.on('data', (chunk) => { printed += chunk.toString(); });
       child.on('error', (err) => {
-        this.output.appendLine(`Cannot start ${program}: ${err.message}. Set pydoc.executable to the py-doc program.`);
+        this.output.appendLine(`Cannot start ${program}: ${err.message}. Set techwright.executable to the techwright program.`);
         done(null);
       });
       child.on('exit', (code, signal) => {
-        this.output.appendLine(`py-doc stopped (${signal || `exit status ${code}`})`);
+        this.output.appendLine(`techwright stopped (${signal || `exit status ${code}`})`);
         if (this.child === child) {
           this.child = null;
           this.filePath = null;
@@ -140,7 +140,7 @@ class LiveWatch {
     });
 
     const address = await this.vscode.window.withProgress(
-      { location: this.vscode.ProgressLocation.Window, title: `py-doc: starting the ${format} preview` },
+      { location: this.vscode.ProgressLocation.Window, title: `techwright: starting the ${format} preview` },
       () => started
     );
     if (child.stoppedByUs) return null;  // stopped, or replaced by another preview, while it started
@@ -156,16 +156,16 @@ class LiveWatch {
     await this.stop();
     if (!legacy && NO_PREVIEW_COMMAND.test(printed)) return undefined;
     this.output.show(true);
-    this.vscode.window.showErrorMessage(`The py-doc ${format} preview did not start. See the "py-doc live preview" output.`);
+    this.vscode.window.showErrorMessage(`The techwright ${format} preview did not start. See the "techwright live preview" output.`);
     return null;
   }
 
-  /** Show a build failure from what py-doc printed after the preview opened, once until a build succeeds. */
+  /** Show a build failure from what techwright printed after the preview opened, once until a build succeeds. */
   report(text) {
     const failed = text.match(FAILED);
     if (failed && failed[1] !== this.lastError) {
       this.lastError = failed[1];
-      this.vscode.window.showWarningMessage(`py-doc preview: ${failed[1]}`);
+      this.vscode.window.showWarningMessage(`techwright preview: ${failed[1]}`);
     } else if (BUILT.test(text)) {
       this.lastError = null;
     }
@@ -189,7 +189,7 @@ class LiveWatch {
         resolve(true);
       });
       if (child.stdin && child.stdin.writable) {
-        child.stdin.end();  // `py-doc preview` stops by itself, and removes its temporary folder
+        child.stdin.end();  // `techwright preview` stops by itself, and removes its temporary folder
         setTimeout(() => { if (child.exitCode === null && child.signalCode === null) kill(child); }, 1500);
       } else {
         kill(child);
@@ -203,7 +203,7 @@ class LiveWatch {
   }
 }
 
-// End the process tree: py-doc.exe is a launcher that starts Python, so /T ends the tree, not only the launcher
+// End the process tree: techwright.exe is a launcher that starts Python, so /T ends the tree, not only the launcher
 function kill(child) {
   if (process.platform === 'win32') {
     execFile('taskkill', ['/pid', String(child.pid), '/T', '/F'], () => {});

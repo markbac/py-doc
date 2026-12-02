@@ -1,6 +1,6 @@
 name: Pages
 
-# Builds py-doc's own documentation site with py-doc (`py-doc site build`, MkDocs in the tool container) and
+# Builds techwright's own documentation site with techwright (`techwright site build`, MkDocs in the tool container) and
 # publishes it to GitHub Pages. The diagram gallery draws the science fences too, so both images are needed. They
 # are kept in the Actions cache, keyed on their definitions, so they are built again (5 to 40 minutes) only when
 # a definition changes.
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      PY_DOC_CACHE: /tmp/py-doc-cache  # the diagrams already drawn, kept between runs
+      TECHWRIGHT_CACHE: /tmp/techwright-cache  # the diagrams already drawn, kept between runs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -33,25 +33,25 @@ jobs:
         id: image
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /tmp/py-doc-images.tar
-          key: py-doc-images-${{ hashFiles('src/py_doc/runtime/definition/**', 'src/py_doc/runtime/science/**') }}
+          path: /tmp/techwright-images.tar
+          key: techwright-images-${{ hashFiles('src/techwright/runtime/definition/**', 'src/techwright/runtime/science/**') }}
       - name: Load the images
         if: steps.image.outputs.cache-hit == 'true'
-        run: docker load --input /tmp/py-doc-images.tar
+        run: docker load --input /tmp/techwright-images.tar
       - name: Build the images
         if: steps.image.outputs.cache-hit != 'true'
         run: |
-          py-doc tools build
-          py-doc tools build --science
-          docker save --output /tmp/py-doc-images.tar $(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^py-doc-(tools|science):')
+          techwright tools build
+          techwright tools build --science
+          docker save --output /tmp/techwright-images.tar $(docker images --format '{{.Repository}}:{{.Tag}}' | grep -E '^techwright-(tools|science):')
       - name: The diagrams drawn by the last run
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /tmp/py-doc-cache
-          key: py-doc-diagrams-${{ github.sha }}
-          restore-keys: py-doc-diagrams-
+          path: /tmp/techwright-cache
+          key: techwright-diagrams-${{ github.sha }}
+          restore-keys: techwright-diagrams-
       - name: Build the site
-        run: py-doc site build
+        run: techwright site build
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

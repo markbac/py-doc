@@ -1,7 +1,7 @@
 ---
 title: Drawn by the experts
 subtitle: Circuits, chess, music and science, each by the library made for it
-byline: py-doc example poster for the specialist fences (it needs the science image)
+byline: techwright example poster for the specialist fences (it needs the science image)
 orientation: landscape
 paper: a1
 width: 1800
@@ -13,7 +13,7 @@ footer:
 
 ## Introduction {.abstract}
 
-Each section is drawn by an open-source library in the tool image, from a short written form that py-doc reads. The scientific ones come from the optional science image, built the first time it is needed.
+Each section is drawn by an open-source library in the tool image, from a short written form that techwright reads. The scientific ones come from the optional science image, built the first time it is needed.
 
 ## 1. Electronics: a voltage divider
 
@@ -139,4 +139,4 @@ Terminator | 3500..3600 | - | grey
 
 ## In short {.summary}
 
-Let each library draw what it was made for; py-doc only reads what you wrote.
+Let each library draw what it was made for; techwright only reads what you wrote.

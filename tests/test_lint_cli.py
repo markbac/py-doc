@@ -7,8 +7,8 @@ import subprocess
 import sys
 
 import pytest
-from py_doc.lint import DocLinter, LintConfig, LintTargetError
-from py_doc.lint.cli import run
+from techwright.lint import DocLinter, LintConfig, LintTargetError
+from techwright.lint.cli import run
 
 
 @pytest.fixture
@@ -46,8 +46,8 @@ class TestFileErrors:
         assert len(report.issues) == 1
 
     def test_unsupported_markdown_is_an_error_result(self, tmp_path, monkeypatch):
-        from py_doc.lint import linter
-        from py_doc.markdown import ParseError
+        from techwright.lint import linter
+        from techwright.markdown import ParseError
 
         def fail(_text):
             raise ParseError("Unsupported Markdown block 'x' at line 2")
@@ -167,7 +167,7 @@ class TestCommandLine:
 
     def test_installed_module_runs_as_a_script(self, tree):
         result = subprocess.run(
-            [sys.executable, "-m", "py_doc.lint.cli", str(tree), "--strict"],
+            [sys.executable, "-m", "techwright.lint.cli", str(tree), "--strict"],
             capture_output=True,
             text=True,
             check=False,
@@ -184,7 +184,7 @@ class TestConfigFile:
         return tmp_path
 
     def write(self, root, text):
-        (root / "py-doc.yml").write_text(text, encoding="utf-8")
+        (root / "techwright.yml").write_text(text, encoding="utf-8")
 
     def test_without_a_config_the_built_in_policy_applies(self, docs, capsys):
         assert run([str(docs / "docs")]) == 0
@@ -266,7 +266,11 @@ class TestSeveralTargets:
         with pytest.raises(SystemExit):
             run(["--help"])
         out = capsys.readouterr().out
-        assert out.startswith("usage: py-doc lint") and "[TARGET ...]" in out and "py-doc lint docs README.md" in out
+        assert (
+            out.startswith("usage: techwright lint")
+            and "[TARGET ...]" in out
+            and "techwright lint docs README.md" in out
+        )
 
 
 def test_json_and_sarif_output(tmp_path, monkeypatch, capsys):

@@ -6,7 +6,7 @@ title: Generators, the build pipeline and analysis
 
 ## Content generators
 
-A generator writes a Markdown file from another source before anything reads the sources. Examples are a glossary from a list of terms, an index of the documents, or a table of an API's operations. A document lists the file it writes like any other source. `py-doc build` and `py-doc site` run the generators first, and `py-doc generate` runs them on their own.
+A generator writes a Markdown file from another source before anything reads the sources. Examples are a glossary from a list of terms, an index of the documents, or a table of an API's operations. A document lists the file it writes like any other source. `techwright build` and `techwright site` run the generators first, and `techwright generate` runs them on their own.
 
 ```yaml
 content:
@@ -23,12 +23,12 @@ documents:
 ```
 
 ```bash
-py-doc generate             # every generator
-py-doc generate glossary    # one, by name (default: the output's file name without .md)
-py-doc generate --list      # the generators of py-doc.yml and the types there are
+techwright generate             # every generator
+techwright generate glossary    # one, by name (default: the output's file name without .md)
+techwright generate --list      # the generators of techwright.yml and the types there are
 ```
 
-Each generator has a `type`, an `output` and the options of its type. Paths are relative to `py-doc.yml`. A file is written only when its text changes, so a site or a build tool that watches files is not woken for nothing.
+Each generator has a `type`, an `output` and the options of its type. Paths are relative to `techwright.yml`. A file is written only when its text changes, so a site or a build tool that watches files is not woken for nothing.
 
 | Type | Options | What it writes |
 |---|---|---|
@@ -70,19 +70,19 @@ content:
 - **What the Markdown holds**: for OpenAPI, the servers, authentication, and each operation by tag with its parameters, request body, example responses and response codes, then every schema with its properties. For AsyncAPI, the servers, each channel and operation, and each message with its headers, payload and examples.
 - **Checking**: an OpenAPI description is linted with Redocly's `minimal` rules first, and an error stops the build. `ruleset` picks `recommended`, `recommended-strict` or `spec` instead, and `validate: false` skips it. An AsyncAPI description that the parser rejects always stops the build.
 - **Code samples**: Widdershins writes none by default, because a document is read rather than run. `samples: [shell, python, javascript]` adds them.
-- **For Word and PDF**: the tools write for web pages, so py-doc turns their HTML headings into Markdown headings and their asides into callouts. `heading_offset` moves every heading down, and `title` replaces the top one.
+- **For Word and PDF**: the tools write for web pages, so techwright turns their HTML headings into Markdown headings and their asides into callouts. `heading_offset` moves every heading down, and `title` replaces the top one.
 - **HTML pages**: `html` writes the standalone Redoc or AsyncAPI page too. In the content folder of a site it is published as it is, and `site.pages` can add it to the navigation.
 - **Without the container**: `engine: summary` writes only an overview (the operations or channels in a table) with no tool.
 
 The [examples](../../examples/README.md) build both from the sample descriptions in `examples/docs/includes/apis`.
 
-Mermaid and PlantUML written in a fenced block need no generator: the build draws them. A package can add generator types through the `py_doc.generators` entry point group, so py-doc does not depend on its tools. Each is a function that takes the generator's settings and the project and returns Markdown.
+Mermaid and PlantUML written in a fenced block need no generator: the build draws them. A package can add generator types through the `techwright.generators` entry point group, so techwright does not depend on its tools. Each is a function that takes the generator's settings and the project and returns Markdown.
 
 ## The build pipeline
 
-`py-doc build` runs these steps in order. A failed step stops the ones after it, except that every document and every poster is tried:
+`techwright build` runs these steps in order. A failed step stops the ones after it, except that every document and every poster is tried:
 
-1. **Configuration**: `py-doc.yml` is read and checked.
+1. **Configuration**: `techwright.yml` is read and checked.
 2. **Generators**: `content.generators` write their files. A build of named documents runs only the generators whose output is one of their sources. `--no-generate` or `build.generate: false` skips them.
 3. **Lint**: with `build.lint: on`, `--lint`, `build.lint: strict` or `--strict`, the sources of the documents being built are linted first. Files that generators write are left out, because the project's writing rules are for the files people write. An error (or, when strict, a warning) stops the build before anything is written. `--no-lint` skips it.
 4. **Documents and bundles**: every document named, or all, in every format asked for.
@@ -98,41 +98,41 @@ build:
 ```
 
 ```bash
-py-doc build --strict --lint-report build/lint.sarif --report build/report.json
+techwright build --strict --lint-report build/lint.sarif --report build/report.json
 ```
 
 The JSON build report lists the steps that ran, with `ok`, `failed` or `skipped`, beside the documents, diagrams and tools. In CI, upload the SARIF file to code scanning, or lint with `--format github` for annotations on the changed lines. The exit status is not zero when any step fails.
 
 ## Checking a project
 
-`py-doc check` finds what would stop a build without building: a source or template that is not there, a site section without its site project, and every lint error. It needs no container unless markdownlint is set.
+`techwright check` finds what would stop a build without building: a source or template that is not there, a site section without its site project, and every lint error. It needs no container unless markdownlint is set.
 
 ```bash
-py-doc check                  # the project and the writing
-py-doc check --strict         # fail on lint warnings too
-py-doc check --no-lint        # the project only
-py-doc check --format sarif --output build/check.sarif
+techwright check                  # the project and the writing
+techwright check --strict         # fail on lint warnings too
+techwright check --no-lint        # the project only
+techwright check --format sarif --output build/check.sarif
 ```
 
 ## Statistics
 
-`py-doc stats` counts the words of prose, the headings, code blocks, tables, pictures and links of each document, or of the files and folders named. Code, link targets and front matter are not words. `--lint` adds the lint issues of each.
+`techwright stats` counts the words of prose, the headings, code blocks, tables, pictures and links of each document, or of the files and folders named. Code, link targets and front matter are not words. `--lint` adds the lint issues of each.
 
 ```bash
-py-doc stats
-py-doc stats docs/guide README.md --lint
-py-doc stats --format json
+techwright stats
+techwright stats docs/guide README.md --lint
+techwright stats --format json
 ```
 
 ## Comparing versions
 
-`py-doc diff` compares two versions of a document section by section, not line by line. A section is a heading and the text up to the next heading, named by the headings above it, such as `Install > Windows`. Rewrapping a paragraph is not a change.
+`techwright diff` compares two versions of a document section by section, not line by line. A section is a heading and the text up to the next heading, named by the headings above it, such as `Install > Windows`. Rewrapping a paragraph is not a change.
 
 ```bash
-py-doc diff old/guide.md docs/guide.md    # two files
-py-doc diff --rev main                    # every source of py-doc.yml against a Git revision
-py-doc diff --rev v1.0 docs/guide         # the Markdown below a folder
-py-doc diff --rev HEAD~1 --format json --exit-code
+techwright diff old/guide.md docs/guide.md    # two files
+techwright diff --rev main                    # every source of techwright.yml against a Git revision
+techwright diff --rev v1.0 docs/guide         # the Markdown below a folder
+techwright diff --rev HEAD~1 --format json --exit-code
 ```
 
 Each change is one of:

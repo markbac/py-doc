@@ -1,4 +1,4 @@
-"""``py-doc preview``: the live preview for editors, which writes nothing beside the Markdown."""
+"""``techwright preview``: the live preview for editors, which writes nothing beside the Markdown."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import time
 import urllib.request
 from pathlib import Path
 
-from py_doc import preview_cli
-from py_doc.preview_cli import PREFIX, STALE, STOP, _read_requests, _remove_stale, preview
+from techwright import preview_cli
+from techwright.preview_cli import PREFIX, STALE, STOP, _read_requests, _remove_stale, preview
 
 
 def _fake_build(calls):
@@ -78,7 +78,7 @@ def test_preview_follows_files_and_writes_nothing_beside_them(tmp_path, capsys):
     requests.put(STOP)
     thread.join(5)
     assert result["code"] == 0
-    assert sorted(p.name for p in tmp_path.iterdir()) == before  # no .docx, no .py-doc
+    assert sorted(p.name for p in tmp_path.iterdir()) == before  # no .docx, no .techwright
 
 
 def test_a_failed_build_keeps_serving(tmp_path, capsys):
@@ -109,8 +109,8 @@ def test_a_missing_file_is_an_error(tmp_path, capsys):
     assert "Path not found" in capsys.readouterr().err
 
 
-def test_py_doc_lists_the_command():
-    from py_doc.app import _DELEGATES
+def test_techwright_lists_the_command():
+    from techwright.app import _DELEGATES
 
     assert _DELEGATES["preview"][1] is preview_cli.run_preview
     assert Path(preview_cli.__file__).name == "preview_cli.py"

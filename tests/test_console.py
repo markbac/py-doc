@@ -5,7 +5,7 @@ from __future__ import annotations
 import io
 import sys
 
-from py_doc._cli import safe_console
+from techwright._cli import safe_console
 
 
 def test_a_character_the_output_cannot_encode_becomes_a_question_mark(monkeypatch):

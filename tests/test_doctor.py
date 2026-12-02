@@ -1,15 +1,15 @@
-"""``py-doc doctor`` and the runtime section of py-doc.yml."""
+"""``techwright doctor`` and the runtime section of techwright.yml."""
 
 from __future__ import annotations
 
 import pytest
 from fake_engine import install
 
-from py_doc import tools_cli
-from py_doc.app import main
-from py_doc.config import ConfigError, parse_config
-from py_doc.runtime import Runtime
-from py_doc.runtime.doctor import diagnose
+from techwright import tools_cli
+from techwright.app import main
+from techwright.config import ConfigError, parse_config
+from techwright.runtime import Runtime
+from techwright.runtime.doctor import diagnose
 
 
 @pytest.fixture
@@ -17,7 +17,7 @@ def engine(tmp_path, monkeypatch):
     return install(tmp_path, monkeypatch)
 
 
-def runtime_for(engine, ref: str = "py-doc-tools:test") -> Runtime:
+def runtime_for(engine, ref: str = "techwright-tools:test") -> Runtime:
     return Runtime(ref, docker=engine.docker, platform_name="linux")
 
 
@@ -90,7 +90,7 @@ def test_doctor_on_windows_rejects_wsl_1(engine, monkeypatch):
     assert "docker" not in checks
 
 
-# --- the runtime section of py-doc.yml -------------------------------------------------------------
+# --- the runtime section of techwright.yml -------------------------------------------------------------
 
 
 def test_the_runtime_section_is_read(tmp_path):

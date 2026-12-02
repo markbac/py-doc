@@ -14,7 +14,7 @@ div.warning { background: #fff4e0; border-color: #e08a00; }
 div.caution { background: #fce8e8; border-color: #c62828; }
 @media print { h1, h2, h3 { break-after: avoid; } pre, table, img { break-inside: avoid; } }
 
-/* Company look: colours and measure. Everything above is py-doc's own stylesheet, kept so that
+/* Company look: colours and measure. Everything above is techwright's own stylesheet, kept so that
    callouts, captions and code blocks still work. */
 body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem; font-family: Calibri, 'Segoe UI', sans-serif; }
 h1, h2, h3 { color: #0b4f8a; }

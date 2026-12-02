@@ -614,7 +614,7 @@ gitGraph
 
 ## C4 context
 
-`C4Context`: the people and systems around the system. Mermaid's C4 support is experimental; for C4 models use Structurizr and `py-doc c4`.
+`C4Context`: the people and systems around the system. Mermaid's C4 support is experimental; for C4 models use Structurizr and `techwright c4`.
 
 ````markdown
 ```mermaid

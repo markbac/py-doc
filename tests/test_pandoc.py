@@ -14,11 +14,11 @@ from conftest import tex_packages_found
 from fake_engine import install
 from pptx import Presentation
 
-from py_doc.build import build_document
-from py_doc.config import load_config
-from py_doc.errors import ConversionError, ToolFailed
-from py_doc.pandoc import source
-from py_doc.runtime import Runtime
+from techwright.build import build_document
+from techwright.config import load_config
+from techwright.errors import ConversionError, ToolFailed
+from techwright.pandoc import source
+from techwright.runtime import Runtime
 
 needs_pandoc = pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc is not installed")
 needs_xelatex = pytest.mark.skipif(
@@ -95,7 +95,7 @@ class TestSource:
 
 
 def _write(folder: Path, text: str) -> Path:
-    path = folder / "py-doc.yml"
+    path = folder / "techwright.yml"
     path.write_text(text, encoding="utf-8")
     return path
 
@@ -256,7 +256,7 @@ def test_the_command_mounts_resources_read_only_and_translates_paths(tmp_path, m
     mounts = [word.replace("\\", "/") for word in run if word.startswith("type=bind")]
     assert any("pandoc/resources" in m and m.endswith("readonly") for m in mounts)
     assert any(f"source={tmp_path.as_posix()}," in m and m.endswith("readonly") for m in mounts)
-    assert any("py-doc-" in m and not m.endswith("readonly") for m in mounts)
+    assert any("techwright-" in m and not m.endswith("readonly") for m in mounts)
     resource_path = next(w for w in run if w.startswith("--resource-path=")).replace("\\", "/")
     assert tmp_path.as_posix() in resource_path
     assert run.count("--lua-filter") == 4 and "--embed-resources" in run
@@ -268,13 +268,13 @@ def test_pdf_and_html_need_a_runtime(tmp_path):
         build_document(config, doc, ["html"])
 
 
-# --- the py-doc build command ----------------------------------------------------------------------
+# --- the techwright build command ----------------------------------------------------------------------
 
 
 @needs_pandoc
 class TestCommand:
     def test_build_makes_html_through_the_runtime(self, tmp_path, host, monkeypatch, capsys):
-        from py_doc import app
+        from techwright import app
 
         _, runtime = host
         project(tmp_path, "      html: {}\n")
@@ -284,8 +284,8 @@ class TestCommand:
         assert (tmp_path / "build" / "guide.html").is_file()
 
     def test_a_missing_container_engine_is_exit_status_2_with_the_reason(self, tmp_path, monkeypatch, capsys):
-        from py_doc import app
-        from py_doc.errors import EnvironmentProblem
+        from techwright import app
+        from techwright.errors import EnvironmentProblem
 
         project(tmp_path, "      html: {}\n")
         monkeypatch.chdir(tmp_path)
@@ -337,7 +337,7 @@ def test_greek_and_subscripts_are_kept_in_a_pdf_whose_font_has_none(tmp_path, ho
 
 
 def test_pdf_html_and_pptx_turn_caption_markers_into_captions():
-    from py_doc.pandoc.engine import FILTERS
+    from techwright.pandoc.engine import FILTERS
 
     assert "markers.lua" in FILTERS["pdf"]
     assert "markers.lua" in FILTERS["html"]
@@ -349,7 +349,7 @@ def test_pdf_html_and_pptx_turn_caption_markers_into_captions():
 def test_marker_filter_makes_captions_and_drops_word_only_markers(tmp_path):
     import subprocess
 
-    from py_doc.pandoc.engine import INPUT_FORMAT, RESOURCES
+    from techwright.pandoc.engine import INPUT_FORMAT, RESOURCES
 
     md = tmp_path / "c.md"
     md.write_text(
@@ -385,11 +385,11 @@ def test_marker_filter_makes_captions_and_drops_word_only_markers(tmp_path):
     ("pandoc 3.1.3", "--highlight-style"), ("nonsense", "--syntax-highlighting"),
 ])  # fmt: skip
 def test_the_highlight_option_follows_the_pandoc_version(banner, option):
-    from py_doc.pandoc.engine import _highlight_option
+    from techwright.pandoc.engine import _highlight_option
 
     class Fake:
         def run(self, argv, **kwargs):
-            from py_doc.runtime import ToolResult
+            from techwright.runtime import ToolResult
 
             return ToolResult(0, banner + "\nFeatures: x\n", "")
 
@@ -400,7 +400,7 @@ def test_markers_shown_as_code_or_within_a_sentence_are_text():
     from docx import Document as NewDocument
     from docx.enum.style import WD_STYLE_TYPE
 
-    from py_doc.pandoc.docx_post import apply_explicit_styles
+    from techwright.pandoc.docx_post import apply_explicit_styles
 
     doc = NewDocument()
     doc.styles.add_style("Verbatim Char", WD_STYLE_TYPE.CHARACTER)

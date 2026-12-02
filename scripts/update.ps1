@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Bring a py-doc install up to date and check that it works: the code, the Python packages, the py-doc
+    Bring a techwright install up to date and check that it works: the code, the Python packages, the techwright
     command, Docker and the tool image.
 
 .DESCRIPTION
-    Run it after every pull, or whenever py-doc misbehaves after a change. Each step says what it does,
+    Run it after every pull, or whenever techwright misbehaves after a change. Each step says what it does,
     and the script stops at the first step that fails, with what to do about it.
 
       1. Code         git pull --ff-only (skipped with -NoPull, or when this is not a Git checkout). When
@@ -12,19 +12,19 @@
       2. Python       the project's own virtual environment, .venv in this folder, made from a Python 3.10
                       or later when it is missing or broken (-System or -Python: another Python instead)
       3. Packages     pip install -e . into it (with the test tools when -Dev), then pip check, which
-                      sees only py-doc's own packages because the environment is py-doc's alone
-      4. Command      py-doc runs, and the py-doc on the PATH is this one: its folder is put first on your
+                      sees only techwright's own packages because the environment is techwright's alone
+      4. Command      techwright runs, and the techwright on the PATH is this one: its folder is put first on your
                       user PATH when it is not already (-NoPath leaves the PATH alone)
-      5. VS Code      when VS Code is there, py-doc's extension is installed into it, and installed again
+      5. VS Code      when VS Code is there, techwright's extension is installed into it, and installed again
                       when it changed (install-vscode-extension.ps1, which needs Node.js). A failure here
                       is reported but does not stop the update. -NoVSCode skips it
-      6. Wave         when Wave Terminal is installed, py-doc's preview widget is added to its sidebar, and
+      6. Wave         when Wave Terminal is installed, techwright's preview widget is added to its sidebar, and
                       updated when it changed (install-wave-widget.ps1); your other widgets are kept. A
                       failure here is reported but does not stop the update. -NoWave skips it
-      7. Docker       the container engine answers (py-doc setup installs it when it does not)
+      7. Docker       the container engine answers (techwright setup installs it when it does not)
       8. Tool image   built when its definition changed (every layer again with -Rebuild),
                       and the images of earlier versions removed unless -KeepOldImages
-      9. Doctor       py-doc doctor: the container runs the tools
+      9. Doctor       techwright doctor: the container runs the tools
      10. Tests        with -Test: the test suite and the documentation lint
 
 .PARAMETER NoPull
@@ -43,34 +43,34 @@
     Also run the test suite and lint the documentation.
 
 .PARAMETER Python
-    Install into this Python instead of .venv, such as C:\venvs\py-doc\Scripts\python.exe.
+    Install into this Python instead of .venv, such as C:\venvs\techwright\Scripts\python.exe.
 
 .PARAMETER System
     Install into the Python on the PATH (python, else py -3) instead of .venv. Its other packages can then
-    conflict with py-doc's, which pip check reports.
+    conflict with techwright's, which pip check reports.
 
 .PARAMETER RecreateVenv
     Delete .venv and make it again, such as after a Python upgrade.
 
 .PARAMETER NoPath
-    Leave your user PATH alone. By default the folder of this py-doc is put first on it, when it is not
-    already, so py-doc in a new terminal is this one.
+    Leave your user PATH alone. By default the folder of this techwright is put first on it, when it is not
+    already, so techwright in a new terminal is this one.
 
 .PARAMETER AddToPath
     No longer needed: the PATH is updated by default. Kept so older instructions still work.
 
 .PARAMETER NoVSCode
-    Do not install or update py-doc's VS Code extension.
+    Do not install or update techwright's VS Code extension.
 
 .PARAMETER Code
     VS Code's command line, when it is not on the PATH or in its usual place, such as
     "C:\Program Files\Microsoft VS Code\bin\code.cmd".
 
 .PARAMETER NoWave
-    Do not add or update py-doc's preview widget in Wave Terminal.
+    Do not add or update techwright's preview widget in Wave Terminal.
 
 .PARAMETER CaFile
-    An extra certificate for image builds behind a TLS-inspecting proxy (passed to py-doc tools build).
+    An extra certificate for image builds behind a TLS-inspecting proxy (passed to techwright tools build).
 
 .EXAMPLE
     .\scripts\update.ps1
@@ -130,14 +130,14 @@ function Invoke-Checked([string]$What, [string]$Advice, [string]$Exe, [string[]]
     if ($LASTEXITCODE -ne 0) { Stop-Update "$What failed (exit status $LASTEXITCODE)" $Advice }
 }
 
-# Runs py-doc through the chosen Python, so it is always this install that runs.
-function Invoke-PyDoc([string[]]$Arguments) {
-    & $script:PythonExe @script:PythonArgs -m py_doc @Arguments
+# Runs techwright through the chosen Python, so it is always this install that runs.
+function Invoke-Techwright([string[]]$Arguments) {
+    & $script:PythonExe @script:PythonArgs -m techwright @Arguments
 }
 
 Push-Location $Root
 try {
-    Write-Host "py-doc update in $Root"
+    Write-Host "techwright update in $Root"
 
     # 1. Code ------------------------------------------------------------------------------------
     Write-Step "Code"
@@ -206,13 +206,13 @@ try {
             if (-not (Test-Path $venvPython)) { $venvPython = Join-Path $venv 'bin/python' }
         }
         $script:PythonExe = $venvPython
-        $where = "py-doc's own virtual environment, .venv"
+        $where = "techwright's own virtual environment, .venv"
     }
     $version = & $script:PythonExe @script:PythonArgs -c "import sys; print('%d.%d.%d' % sys.version_info[:3]); print(sys.executable)"
     if ($LASTEXITCODE -ne 0 -or -not $version) { Stop-Update "$script:PythonExe does not run" "Run again with -RecreateVenv, or name a working Python with -Python" }
     $parts = $version[0].Split('.')
     if ([int]$parts[0] -lt 3 -or ([int]$parts[0] -eq 3 -and [int]$parts[1] -lt 10)) {
-        Stop-Update "Python $($version[0]) is too old" "py-doc needs Python 3.10 or later"
+        Stop-Update "Python $($version[0]) is too old" "techwright needs Python 3.10 or later"
     }
     Write-Ok "Python $($version[0]) in $where"
 
@@ -220,18 +220,21 @@ try {
     Write-Step "Packages"
     $target = if ($Dev -or $Test) { '.[dev]' } else { '.' }
     Invoke-Checked "pip install" "Read pip's message above; a proxy may need PIP_INDEX_URL or a certificate" $script:PythonExe ($script:PythonArgs + @('-m', 'pip', 'install', '--disable-pip-version-check', '--quiet', '--upgrade', 'pip'))
+    # techwright's package was called py-doc: removed, so the two do not both own the commands
+    $uninstall = $script:PythonArgs + @('-m', 'pip', 'uninstall', '--disable-pip-version-check', '--quiet', '--yes', 'py-doc')
+    & $script:PythonExe @uninstall 2>$null | Out-Null
     Invoke-Checked "pip install" "Read pip's message above; a proxy may need PIP_INDEX_URL or a certificate" $script:PythonExe ($script:PythonArgs + @('-m', 'pip', 'install', '--disable-pip-version-check', '--quiet', '--editable', $target))
-    $shared = if ($Python -or $System) { " This Python is shared with other programs: the default, .venv, keeps py-doc's packages apart." } else { "" }
+    $shared = if ($Python -or $System) { " This Python is shared with other programs: the default, .venv, keeps techwright's packages apart." } else { "" }
     Invoke-Checked "pip check" "A package above conflicts with another.$shared Run again with -RecreateVenv to start clean" $script:PythonExe ($script:PythonArgs + @('-m', 'pip', 'check', '--disable-pip-version-check'))
-    Write-Ok "py-doc and its dependencies installed ($target)"
+    Write-Ok "techwright and its dependencies installed ($target)"
 
     # 4. Command ---------------------------------------------------------------------------------
     Write-Step "Command"
-    $pyDocVersion = Invoke-PyDoc @('--version')
-    if ($LASTEXITCODE -ne 0) { Stop-Update "py-doc does not start" "Its error is above. Run again with -RecreateVenv" }
-    Write-Ok "$pyDocVersion"
+    $techwrightVersion = Invoke-Techwright @('--version')
+    if ($LASTEXITCODE -ne 0) { Stop-Update "techwright does not start" "Its error is above. Run again with -RecreateVenv" }
+    Write-Ok "$techwrightVersion"
     $find = "import os, sysconfig; dirs = [sysconfig.get_path('scripts'), sysconfig.get_path('scripts', os.name + '_user')]; " +
-            "print(next((d for d in dirs if os.path.isfile(os.path.join(d, 'py-doc.exe')) or os.path.isfile(os.path.join(d, 'py-doc'))), dirs[0]))"
+            "print(next((d for d in dirs if os.path.isfile(os.path.join(d, 'techwright.exe')) or os.path.isfile(os.path.join(d, 'techwright'))), dirs[0]))"
     $scripts = (& $script:PythonExe @script:PythonArgs -c $find | Select-Object -First 1).Trim()
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     $userEntries = @("$userPath" -split ';' | Where-Object { $_ })
@@ -244,20 +247,20 @@ try {
         $env:Path = "$scripts;$env:Path"
         Write-Ok "$scripts is now first on your user PATH. Open a new terminal to use it there"
     }
-    $command = Get-Command py-doc -ErrorAction SilentlyContinue
+    $command = Get-Command techwright -ErrorAction SilentlyContinue
     $mine = $command -and ((Split-Path -Parent $command.Source).TrimEnd('\') -eq $scripts.TrimEnd('\'))
     if ($mine) {
-        Write-Ok "py-doc on the PATH is this install ($($command.Source))"
+        Write-Ok "techwright on the PATH is this install ($($command.Source))"
     } else {
         if ($command) {
-            Write-Note "the py-doc on the PATH is another install: $($command.Source)"
+            Write-Note "the techwright on the PATH is another install: $($command.Source)"
             if ($command.Source -match 'WindowsApps|Python3\d+\\Scripts|LocalCache') {
-                Write-Note "remove it with: python -m pip uninstall py-doc   (in the Python it came from)"
+                Write-Note "remove it with: python -m pip uninstall techwright   (in the Python it came from)"
             }
         } else {
-            Write-Note "py-doc is not on the PATH"
+            Write-Note "techwright is not on the PATH"
         }
-        Write-Note "run without -NoPath to put $scripts first, or use $scripts\py-doc.exe"
+        Write-Note "run without -NoPath to put $scripts first, or use $scripts\techwright.exe"
     }
 
     # 5. VS Code ---------------------------------------------------------------------------------
@@ -286,12 +289,12 @@ try {
 
     # 7. Docker ----------------------------------------------------------------------------------
     Write-Step "Docker"
-    $status = Invoke-PyDoc @('tools', 'status') 2>&1 | ForEach-Object { "$_" }
+    $status = Invoke-Techwright @('tools', 'status') 2>&1 | ForEach-Object { "$_" }
     $exit = $LASTEXITCODE
     $imageLine = $status | Where-Object { $_ -match '^image\s' } | Select-Object -First 1
     if ($exit -ne 0 -or -not $imageLine) {
         $status | ForEach-Object { Write-Host "    $_" }
-        Stop-Update "the container engine does not answer" "Start Docker, or run py-doc setup to install Docker Engine (in WSL 2 on Windows)"
+        Stop-Update "the container engine does not answer" "Start Docker, or run techwright setup to install Docker Engine (in WSL 2 on Windows)"
     }
     Write-Ok "the container engine answers"
 
@@ -307,33 +310,33 @@ try {
         $buildArgs = @('tools', 'build')
         if ($Rebuild) { $buildArgs += '--no-cache' }
         if ($CaFile) { $buildArgs += @('--ca-file', $CaFile) }
-        Invoke-PyDoc $buildArgs
+        Invoke-Techwright $buildArgs
         if ($LASTEXITCODE -ne 0) { Stop-Update "the image build failed" "The build log is above. Behind a TLS-inspecting proxy, pass the proxy's certificate with -CaFile" }
         Write-Ok "$tag built"
     }
     if ($KeepOldImages) {
         Write-Note "images of earlier versions kept (-KeepOldImages)"
     } else {
-        $removed = Invoke-PyDoc @('tools', 'prune', '-q')
+        $removed = Invoke-Techwright @('tools', 'prune', '-q')
         if ($LASTEXITCODE -ne 0) { Write-Note "could not remove older images: $removed" } else { Write-Ok "$removed" }
     }
 
     # 9. Doctor ----------------------------------------------------------------------------------
     Write-Step "Doctor"
-    Invoke-Checked "py-doc doctor" "Each failing check above says what to do" $script:PythonExe ($script:PythonArgs + @('-m', 'py_doc', 'doctor'))
+    Invoke-Checked "techwright doctor" "Each failing check above says what to do" $script:PythonExe ($script:PythonArgs + @('-m', 'techwright', 'doctor'))
     Write-Ok "the tools run in the container"
 
     # 10. Tests ----------------------------------------------------------------------------------
     if ($Test) {
         Write-Step "Tests"
         Invoke-Checked "the test suite" "A failing test above names what broke" $script:PythonExe ($script:PythonArgs + @('-m', 'pytest', '-q', '-p', 'no:cacheprovider'))
-        Invoke-Checked "the documentation lint" "The issues are listed above" $script:PythonExe ($script:PythonArgs + @('-m', 'py_doc', 'lint', 'docs', '--strict', '-q'))
+        Invoke-Checked "the documentation lint" "The issues are listed above" $script:PythonExe ($script:PythonArgs + @('-m', 'techwright', 'lint', 'docs', '--strict', '-q'))
         Write-Ok "tests and documentation lint pass"
     }
 
     $minutes = [math]::Round(((Get-Date) - $script:Started).TotalMinutes, 1)
     Write-Host ""
-    Write-Host "py-doc is up to date and working ($minutes min)." -ForegroundColor Green
+    Write-Host "techwright is up to date and working ($minutes min)." -ForegroundColor Green
     exit 0
 } finally {
     Pop-Location

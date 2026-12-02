@@ -20,7 +20,7 @@ Pandoc writes the document with the template as its reference document, so the t
 
 - **Merging**: when a template is set, the result is merged into it. The body goes where `[[INSERTCONTENT]]` stands, or at the end if there is no marker. `[[LANDSCAPE]]`, `[[PORTRAIT]]`, `[[STYLE:Name]]` and `[[CAPTION:Figure]]` lines are applied afterwards.
 - **Placeholders**: `Replace-with-Title`, `-Author`, `-Version`, `-Document-Number`, `-Date`, `-Description` and `-Classification` are filled in the template body, tables, headers and footers. `placeholder_prefix` (default `Replace-with-`) and `marker` (default `[[INSERTCONTENT]]`) can be changed. A placeholder the document has no value for is emptied with a warning, and one that no property can fill (`Replace-with-Mystery`) is left and named in a warning.
-- **Heading numbers**: a template can number its heading styles (a `Heading 1` with list numbering). The numbers written in the headings would then show twice, so py-doc leaves them out: `## 2.1 Design` becomes `## Design`, numbered by Word. `heading_numbers: strip` or `keep` decides it for any template. See [Heading numbers](#heading-numbers).
+- **Heading numbers**: a template can number its heading styles (a `Heading 1` with list numbering). The numbers written in the headings would then show twice, so techwright leaves them out: `## 2.1 Design` becomes `## Design`, numbered by Word. `heading_numbers: strip` or `keep` decides it for any template. See [Heading numbers](#heading-numbers).
 - **Tables** from the Markdown get the template's `Table Grid` style, centred at full width. The header row is bold white on the colour the style gives a header row, or navy, set on the cells themselves so that every program shows it. It repeats on each page. A picture in a cell is made no wider than its column, and a table in a cell is formatted the same way. The template's own tables, such as a title page table of document facts, keep the look the template gives them.
 - **Contents list**: `docx: {toc: true}` adds a table of contents to the depth of `toc_depth` (front matter). Word fills in the page numbers when the file is opened and asks to update fields.
 - **Document properties** (title, author, subject, keywords, category, comments) are capped at Word's 255 characters, with a warning when a value is cut.
@@ -41,11 +41,11 @@ Slides start at headings up to `split_level` (`--split-level`, default 2) and at
 ## PDF and HTML
 
 - **PDF** is written by XeLaTeX with a built-in template that has a title page, or the `.tex` file named by `template`. `toc` is on by default. Callouts are coloured boxes, maths is typeset, and task lists keep their boxes.
-- **HTML** is one self-contained file with pictures embedded. `template` is the stylesheet (py-doc's own by default), `toc: true` adds a contents list, and maths is MathML.
+- **HTML** is one self-contained file with pictures embedded. `template` is the stylesheet (techwright's own by default), `toc: true` adds a contents list, and maths is MathML.
 
 ## HTML deck
 
-An HTML deck is the same slides as one self-contained web page, for a screen, the web or a PDF handout. It needs no PowerPoint. Build it with `py-doc slides talk.md -f html`, or with an `html` output that has `deck: true`:
+An HTML deck is the same slides as one self-contained web page, for a screen, the web or a PDF handout. It needs no PowerPoint. Build it with `techwright slides talk.md -f html`, or with an `html` output that has `deck: true`:
 
 ```yaml
 documents:
@@ -73,7 +73,7 @@ A slide of more than 16 lines gets a warning, as in PowerPoint. The page also ma
 
 ## Heading numbers
 
-Write headings with or without their section numbers. Where the output numbers its headings itself, py-doc takes the written numbers off, so a section is never numbered twice.
+Write headings with or without their section numbers. Where the output numbers its headings itself, techwright takes the written numbers off, so a section is never numbered twice.
 
 ```yaml
 outputs:
@@ -92,14 +92,14 @@ These are taken off: `2.1`, `2.1.3`, `3.` and `A.1`, with or without a final ful
 
 ## Templates
 
-`py-doc template check Template.docx` reports what the template lacks for the pandoc pipeline. `.docx`, `.dotx`, `.pptx` and `.potx` are accepted.
+`techwright template check Template.docx` reports what the template lacks for the pandoc pipeline. `.docx`, `.dotx`, `.pptx` and `.potx` are accepted.
 
 ```bash
-py-doc template check templates/sensor.docx --strict
-py-doc template check templates/datasheet.docx --strict --prefix "@@" --marker "<<BODY>>"
-py-doc template show templates/sensor.docx         # the styles, or the layouts of a deck
-py-doc template diff A.docx B.docx                 # styles or layouts missing from one, or defined differently
-py-doc template usage File.docx                    # how often a Word file uses each style
+techwright template check templates/sensor.docx --strict
+techwright template check templates/datasheet.docx --strict --prefix "@@" --marker "<<BODY>>"
+techwright template show templates/sensor.docx         # the styles, or the layouts of a deck
+techwright template diff A.docx B.docx                 # styles or layouts missing from one, or defined differently
+techwright template usage File.docx                    # how often a Word file uses each style
 ```
 
-A FAIL exits with status 1: a style of the wrong type, bold body text, or a deck without the `Title Slide` or `Title and Content` layout. A WARN, such as a style pandoc will take from its own defaults, exits with 1 only with `--strict`. `-v` adds INFO. `diff` exits with 1 when the templates differ. A build runs the check, logs the failures and carries on. `py-doc init --templates` writes pandoc's own reference documents to start from.
+A FAIL exits with status 1: a style of the wrong type, bold body text, or a deck without the `Title Slide` or `Title and Content` layout. A WARN, such as a style pandoc will take from its own defaults, exits with 1 only with `--strict`. `-v` adds INFO. `diff` exits with 1 when the templates differ. A build runs the check, logs the failures and carries on. `techwright init --templates` writes pandoc's own reference documents to start from.

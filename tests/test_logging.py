@@ -8,7 +8,7 @@ import sys
 import pytest
 
 
-@pytest.mark.parametrize("module", ["py_doc", "py_doc.lint", "pydoc2docx"])
+@pytest.mark.parametrize("module", ["techwright", "techwright.lint", "pydoc2docx"])
 def test_importing_the_library_does_not_configure_logging(module):
     code = (
         "import logging\n"
@@ -24,7 +24,7 @@ def test_importing_the_library_does_not_configure_logging(module):
 
 def test_cli_writes_messages_to_stderr_without_colour_codes_when_piped(tmp_path):
     result = subprocess.run(
-        [sys.executable, "-m", "py_doc.cli", str(tmp_path)], capture_output=True, text=True, check=False
+        [sys.executable, "-m", "techwright.cli", str(tmp_path)], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0
     assert "[WARNING] No Markdown files found" in result.stderr
@@ -35,9 +35,9 @@ def test_cli_writes_messages_to_stderr_without_colour_codes_when_piped(tmp_path)
 def _log_once(env_extra: dict[str, str], verbose: bool = False) -> str:
     code = (
         "import logging\n"
-        "from py_doc._logging import configure_logging\n"
+        "from techwright._logging import configure_logging\n"
         f"configure_logging(verbose={verbose})\n"
-        "logging.getLogger('py_doc.t').warning('careful')\n"
+        "logging.getLogger('techwright.t').warning('careful')\n"
     )
     import os
 
@@ -62,5 +62,5 @@ def test_verbose_adds_the_time_and_the_logger_name_in_colour():
     import re
 
     plain = _log_once({"NO_COLOR": "1"}, verbose=True)
-    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \[WARNING\] careful \(py_doc\.t\)\n", plain), plain
+    assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d \[WARNING\] careful \(techwright\.t\)\n", plain), plain
     assert "\x1b[" in _log_once({"FORCE_COLOR": "1"}, verbose=True)

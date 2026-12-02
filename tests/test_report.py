@@ -10,9 +10,9 @@ import pytest
 from fake_engine import install
 from jsonschema import Draft202012Validator
 
-from py_doc.app import main
-from py_doc.report import SCHEMA, counts
-from py_doc.runtime import Runtime
+from techwright.app import main
+from techwright.report import SCHEMA, counts
+from techwright.runtime import Runtime
 
 needs_pandoc = pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc is not installed")
 needs_dot = pytest.mark.skipif(shutil.which("dot") is None, reason="graphviz is not installed")
@@ -23,21 +23,21 @@ GOOD = "digraph { a -> b }"
 
 @pytest.fixture(autouse=True)
 def isolated_cache(tmp_path, monkeypatch):
-    monkeypatch.setenv("PY_DOC_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("TECHWRIGHT_CACHE", str(tmp_path / "cache"))
 
 
 @pytest.fixture
 def run(tmp_path, monkeypatch):
     engine = install(tmp_path, monkeypatch, mode="host")
     runtime = Runtime("tools:test", docker=engine.docker, platform_name="linux")
-    from py_doc import app
+    from techwright import app
 
     monkeypatch.setattr(app, "connect", lambda settings: runtime)
     monkeypatch.chdir(tmp_path)
 
     def build(markdown: str, *args: str, config_extra: str = ""):
         (tmp_path / "a.md").write_text(markdown, encoding="utf-8")
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             f"documents:\n  a:\n    sources: [a.md]\n    outputs: {{docx: {{}}}}\n{config_extra}", encoding="utf-8"
         )
         status = main(["build", *args])
@@ -147,7 +147,7 @@ def test_template_problems_are_in_the_report(tmp_path, run):
 
 
 def test_a_missing_source_still_writes_a_report(tmp_path, run):
-    (tmp_path / "py-doc.yml").write_text("documents:\n  a:\n    sources: [gone.md]\n", encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text("documents:\n  a:\n    sources: [gone.md]\n", encoding="utf-8")
     assert main(["build", "--report", "r.json"]) == 1
     data = load(tmp_path / "r.json")
     assert data["status"] == "failed" and "gone.md" in data["error"]

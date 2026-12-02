@@ -4,7 +4,7 @@ title: Diagram types
 
 # Diagram types
 
-Every fenced diagram type that `py-doc` draws is shown once in this chapter. The block stays in the Markdown and is
+Every fenced diagram type that `techwright` draws is shown once in this chapter. The block stays in the Markdown and is
 drawn when the document is built. The datasheet includes this chapter, so both documents show the same set. Graphviz, Mermaid and PlantUML are in the design chapter.
 
 ## Block diagram

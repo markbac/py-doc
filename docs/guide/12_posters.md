@@ -4,32 +4,32 @@ title: Posters
 
 # Posters
 
-`py-doc poster` turns a Markdown file into one self-contained HTML poster: a header, a strip of figures, an introduction, columns of sections, a summary and a footer. Pictures, diagrams, charts, QR codes, logos and styles are all inside the page, so it can be sent or printed on its own.
+`techwright poster` turns a Markdown file into one self-contained HTML poster: a header, a strip of figures, an introduction, columns of sections, a summary and a footer. Pictures, diagrams, charts, QR codes, logos and styles are all inside the page, so it can be sent or printed on its own.
 
 ```bash
-py-doc poster                             # every poster under posters: in py-doc.yml
-py-doc poster commissioning               # one of them, by name
-py-doc poster g460.md                     # a Markdown file: writes g460.html
-py-doc poster g460.md -o out.html --theme dark
-py-doc poster g460.md --var version=2.1 --condition internal=true
-py-doc poster --pdf                       # every poster, and a one-page PDF of each
-py-doc poster commissioning --watch       # build again on every save, and reload it in the browser
+techwright poster                             # every poster under posters: in techwright.yml
+techwright poster commissioning               # one of them, by name
+techwright poster g460.md                     # a Markdown file: writes g460.html
+techwright poster g460.md -o out.html --theme dark
+techwright poster g460.md --var version=2.1 --condition internal=true
+techwright poster --pdf                       # every poster, and a one-page PDF of each
+techwright poster commissioning --watch       # build again on every save, and reload it in the browser
 ```
 
-`--watch` builds the posters, serves them on this computer only and opens the first in the browser. It builds them again whenever a source file below a poster's folder changes, or a file its settings name, such as the theme, a logo or `py-doc.yml`. Each open page then reloads itself. A source file is Markdown, YAML, JSON, CSV, text, a picture, a diagram source or a font. A build that fails keeps the last good page, with the error shown across its top. `--port` chooses the port (default: a free one), and `--no-open` leaves the browser closed. It builds the pages only, so it does not take `--pdf`.
+`--watch` builds the posters, serves them on this computer only and opens the first in the browser. It builds them again whenever a source file below a poster's folder changes, or a file its settings name, such as the theme, a logo or `techwright.yml`. Each open page then reloads itself. A source file is Markdown, YAML, JSON, CSV, text, a picture, a diagram source or a font. A build that fails keeps the last good page, with the error shown across its top. `--port` chooses the port (default: a free one), and `--no-open` leaves the browser closed. It builds the pages only, so it does not take `--pdf`.
 
-`py-doc build` builds the posters of `py-doc.yml` too, after the documents, with their PDFs when they have `pdf: true`. `py-doc build NAME` builds one poster or document, and `py-doc build -f poster` builds only the posters. `--var` and `--condition` reach the posters as they reach the documents.
+`techwright build` builds the posters of `techwright.yml` too, after the documents, with their PDFs when they have `pdf: true`. `techwright build NAME` builds one poster or document, and `techwright build -f poster` builds only the posters. `--var` and `--condition` reach the posters as they reach the documents.
 
 `site.posters` puts posters on the web site. The [web sites chapter](08_sites.md#posters) has the details.
 
 For a step-by-step introduction, read [Writing a poster](13_writing_posters.md) first. This chapter is the reference.
 
-The examples in `examples/poster/` are listed under `posters:` in `examples/py-doc.yml`. Between them they use every setting and block in this chapter:
+The examples in `examples/poster/` are listed under `posters:` in `examples/techwright.yml`. Between them they use every setting and block in this chapter:
 
 | Example | What it shows |
 |---|---|
 | `poster.md` | Portrait A1 in the default theme: a picture, a Mermaid diagram, bar and line charts, segments, flow, lanes and `lcd` screens. Also a timeline, a JSON code block, a full-width section, and a band of three columns (`{cols=3}`) under a band of two. A QR code is in the footer. Every setting is in its front matter |
-| `landscape.md` | Landscape A1 in three columns, in the theme of a made-up company, with its web fonts inside the page (`embed_fonts: [latin]`) and a partner logo in the footer. A numbered Mermaid sequence from `diagrams.mermaid`, a gallery of mounting drawings, an acceptance checklist, handover steps, a QR block and an included table. The words and the layout (orientation, paper) are in the front matter, and the company's look (theme, header, footer) is in `py-doc.yml` |
+| `landscape.md` | Landscape A1 in three columns, in the theme of a made-up company, with its web fonts inside the page (`embed_fonts: [latin]`) and a partner logo in the footer. A numbered Mermaid sequence from `diagrams.mermaid`, a gallery of mounting drawings, an acceptance checklist, handover steps, a QR block and an included table. The words and the layout (orientation, paper) are in the front matter, and the company's look (theme, header, footer) is in `techwright.yml` |
 | `release.md` | Portrait A3 in the dark theme, with its figures as tiles: a column chart with two series, a before and after `compare` and a Mermaid sequence with notes. Also title cards, a vertical timeline, callouts, `people`, references and a `{{version}}` variable |
 | `shapes.md` | Landscape A1 in four columns: every shape block, from a test pyramid to an iceberg |
 | `space.md` | Landscape A1: orbits with a Hohmann transfer, two telescopes, an interferometer, spacetime three ways, the energy levels of hydrogen, two Feynman diagrams, the standard model, element tiles and light nuclides |
@@ -39,23 +39,23 @@ The examples in `examples/poster/` are listed under `posters:` in `examples/py-d
 | `engineering.md` | Landscape A1 in three columns: every engineering block. A bow-tie, a fault tree, a GSN safety case, a Karnaugh map, a ladder, a structogram, an N² chart, IDEF0 boxes and a value stream map |
 | `specialist.md` | Landscape A1: a circuit, a chess game and music from the tool image, and every fence of the science image, from a molecule to a steam cycle |
 | `diagrams.md` | Landscape A1: one small example of every diagram the tool container draws, in the poster's theme |
-| `reliability.md` | Portrait A0 in the print theme, with a quoted abstract and an underlined summary, in three columns set by `columns` and `split`, with the logo on the right and `version: git`. PlantUML, Graphviz, Vega-Lite and ditaa (PNG) diagrams, a `figure` block, a line chart with `max`, `height` and `colours`, `highlight` figures, `progress` bars, `[[INCLUDE:]]`, `[[INCLUDE-CODE:]]`, `[[IF:]]` and `[[NOT:]]` with `conditions` from `py-doc.yml`, and table and figure captions |
+| `reliability.md` | Portrait A0 in the print theme, with a quoted abstract and an underlined summary, in three columns set by `columns` and `split`, with the logo on the right and `version: git`. PlantUML, Graphviz, Vega-Lite and ditaa (PNG) diagrams, a `figure` block, a line chart with `max`, `height` and `colours`, `highlight` figures, `progress` bars, `[[INCLUDE:]]`, `[[INCLUDE-CODE:]]`, `[[IF:]]` and `[[NOT:]]` with `conditions` from `techwright.yml`, and table and figure captions |
 
 ## Settings and where they go
 
 Every setting can be written in four places. Each one wins over the ones before it:
 
-1. `poster:` in `py-doc.yml`: settings for every poster of the project, such as the company colours and logo.
+1. `poster:` in `techwright.yml`: settings for every poster of the project, such as the company colours and logo.
 1. The front matter of the Markdown file.
-1. The poster's entry under `posters:` in `py-doc.yml`.
+1. The poster's entry under `posters:` in `techwright.yml`.
 1. The command line: `--theme`, `--var` and `--condition`.
 
-Put a setting with what it belongs to. The layout goes with the words, so `orientation`, `columns`, `split`, `paper` and `width` belong in the front matter: the file then builds the same poster on its own, with `py-doc poster file.md`. The company's look is shared, so its `theme`, `colours`, `logo`, `header` and `footer` belong under `poster:` in `py-doc.yml`. The poster's entry is for what one poster does differently, and the command line is for one build.
+Put a setting with what it belongs to. The layout goes with the words, so `orientation`, `columns`, `split`, `paper` and `width` belong in the front matter: the file then builds the same poster on its own, with `techwright poster file.md`. The company's look is shared, so its `theme`, `colours`, `logo`, `header` and `footer` belong under `poster:` in `techwright.yml`. The poster's entry is for what one poster does differently, and the command line is for one build.
 
-Mappings such as `colours` and `footer` are merged key by key, so a poster can change one colour and keep the rest. A path is relative to the file that names it. That is `py-doc.yml` for the first and third places, the Markdown file for the front matter, and the working folder for the command line.
+Mappings such as `colours` and `footer` are merged key by key, so a poster can change one colour and keep the rest. A path is relative to the file that names it. That is `techwright.yml` for the first and third places, the Markdown file for the front matter, and the working folder for the command line.
 
 ```yaml
-# py-doc.yml
+# techwright.yml
 poster:                                   # every poster
   theme: brand/poster-theme.yml
   logo: brand/logo.svg
@@ -78,7 +78,7 @@ posters:
     conditions: {internal: false}
 ```
 
-A mistake in `py-doc.yml`, such as an unknown key or a mapping where a value should be, is an error that names its place, such as `posters.commissioning.orientaton`. A key in the front matter that is not a setting is ignored with a warning, because front matter is shared with other tools.
+A mistake in `techwright.yml`, such as an unknown key or a mapping where a value should be, is an error that names its place, such as `posters.commissioning.orientaton`. A key in the front matter that is not a setting is ignored with a warning, because front matter is shared with other tools.
 
 | Setting | Default | What it sets |
 |---|---|---|
@@ -174,7 +174,7 @@ A third column in a `{.stats}` table is a change, shown under the label with an 
 
 ## Writing
 
-Section bodies are ordinary Markdown, with py-doc's own additions as in the [Writing chapter](03_writing.md):
+Section bodies are ordinary Markdown, with techwright's own additions as in the [Writing chapter](03_writing.md):
 
 | Markdown | On a poster |
 |---|---|
@@ -191,19 +191,19 @@ Section bodies are ordinary Markdown, with py-doc's own additions as in the [Wri
 
 ### Maths
 
-Maths is written in LaTeX between dollar signs, as in a document: `$E = mc^2$` in a sentence, and `$$...$$` on lines of its own for a displayed formula. It works in paragraphs, tables, callouts, captions and the text of blocks such as `cards` and `steps`. py-doc turns it into MathML when it builds the page, so the poster needs no script and no maths font, and a PDF keeps the formulas sharp.
+Maths is written in LaTeX between dollar signs, as in a document: `$E = mc^2$` in a sentence, and `$$...$$` on lines of its own for a displayed formula. It works in paragraphs, tables, callouts, captions and the text of blocks such as `cards` and `steps`. techwright turns it into MathML when it builds the page, so the poster needs no script and no maths font, and a PDF keeps the formulas sharp.
 
-A dollar sign followed by a space or a digit is not maths, so prices such as $5 stay as they are. A formula py-doc cannot read is shown as its LaTeX, in the `bad` colour, with a warning, and the poster is still written. For a formula that is the point of a section, use an [`equation`](#poster-blocks) card.
+A dollar sign followed by a space or a digit is not maths, so prices such as $5 stay as they are. A formula techwright cannot read is shown as its LaTeX, in the `bad` colour, with a warning, and the poster is still written. For a formula that is the point of a section, use an [`equation`](#poster-blocks) card.
 
 ## Diagrams and charts
 
-Every diagram fence of a document works on a poster: Mermaid, PlantUML, Graphviz, Vega-Lite and the rest. It is drawn by the tool container and embedded as an SVG picture, so it stays sharp when printed. Ditaa and the blockdiag family can only draw PNG, so theirs are PNG. Mermaid gets the colours and body font of the theme, as front matter added to the diagram, unless the diagram has its own front matter or `%%{init`. The `diagrams.mermaid` settings of py-doc.yml apply too, under the theme's colours. A diagram that cannot be drawn is shown as code with a warning, and the poster is still written.
+Every diagram fence of a document works on a poster: Mermaid, PlantUML, Graphviz, Vega-Lite and the rest. It is drawn by the tool container and embedded as an SVG picture, so it stays sharp when printed. Ditaa and the blockdiag family can only draw PNG, so theirs are PNG. Mermaid gets the colours and body font of the theme, as front matter added to the diagram, unless the diagram has its own front matter or `%%{init`. The `diagrams.mermaid` settings of techwright.yml apply too, under the theme's colours. A diagram that cannot be drawn is shown as code with a warning, and the poster is still written.
 
 Vega and Vega-Lite diagrams get the theme's colours and font as a `config`, under the spec's own `config`, so a value the spec sets wins. PlantUML diagrams get `skinparam` lines in the theme's colours after `@startuml`, unless they set a `!theme`. A diagram is shown at the size it is drawn, or at `width=` on its fence, such as ` ```vega-lite width=60% ` or `width=900px`, so a diagram in a `{.wide}` section can span more of the page. A picture whose tool gives it no size, as some newer Mermaid types do, takes the size of its `viewBox`, not the width of its column.
 
 > **Note:** A diagram wider than its column is scaled down and its text shrinks, so prefer compact layouts, such as Graphviz `dpi=80` or PlantUML `skinparam dpi 80`, or put it in a `{.wide}` section.
 
-A `chart` block is drawn by py-doc itself, as SVG in the theme's colours, so it needs no container and prints sharp:
+A `chart` block is drawn by techwright itself, as SVG in the theme's colours, so it needs no container and prints sharp:
 
 ````markdown
 ```chart type=column title="Messages a day" unit=" msg"
@@ -235,7 +235,7 @@ A `waterfall` chart shows an amount and what is added to it and taken from it, s
 
 ### Plots
 
-A `plot` is a short chart that py-doc writes as Vega-Lite (or Vega, for the hierarchies) and the tool container draws, in the theme's colours and font. It is one line of options and a few rows:
+A `plot` is a short chart that techwright writes as Vega-Lite (or Vega, for the hierarchies) and the tool container draws, in the theme's colours and font. It is one line of options and a few rows:
 
 ````markdown
 ```plot type=pareto title="Why nodes came back"
@@ -435,7 +435,7 @@ A mistake in a block, such as a chart value that is not a number, stops the buil
 
 ### QR codes
 
-A `qr` block encodes its text as written: an address, or any text. With `type=`, its lines are the parts of something a phone knows how to use, written as `key: value`. py-doc writes the standard form that phones read, with its escaping, so a poster never needs the vCard or iCalendar syntax.
+A `qr` block encodes its text as written: an address, or any text. With `type=`, its lines are the parts of something a phone knows how to use, written as `key: value`. techwright writes the standard form that phones read, with its escaping, so a poster never needs the vCard or iCalendar syntax.
 
 | `type=` | A phone offers to | Lines (repeat `tel`, `mobile`, `email` and `url` for more than one) |
 |---|---|---|
@@ -538,7 +538,7 @@ goal G1: The node is safe to install
 ```
 ````
 
-A **Karnaugh map** takes 2 to 4 `vars:`, the minterms that are 1 (`ones:`), and those that do not matter (`dont:`). py-doc finds a minimal cover and loops it on the map, round its edges where a loop wraps. The simplified sum of products goes under it, such as `F = B′D′ + BD`. A prime marks a variable that is 0. `name=Alarm` names the function, and `loops=no` leaves the map for the reader to solve.
+A **Karnaugh map** takes 2 to 4 `vars:`, the minterms that are 1 (`ones:`), and those that do not matter (`dont:`). techwright finds a minimal cover and loops it on the map, round its edges where a loop wraps. The simplified sum of products goes under it, such as `F = B′D′ + BD`. A prime marks a variable that is 0. `name=Alarm` names the function, and `loops=no` leaves the map for the reader to solve.
 
 ````markdown
 ```kmap
@@ -612,9 +612,9 @@ In a stats table, the cell goes in the row, such as `| 3 | Gateways | icon=mdi:r
 | `logos` | [logos](https://icon-sets.iconify.design/logos/) | Brands and products, in their own colours | CC0 |
 | `wi` | [Weather Icons](https://erikflowers.github.io/weather-icons/) | Weather | SIL Open Font License 1.1 |
 
-A name without a prefix, such as `icon=server`, is looked up in the project's own icons first, then in Tabler, then in Material Design Icons. `py-doc icons search router` lists the names that have a word in them. Mermaid's `architecture-beta` diagrams draw the same packs, so an icon looks the same in a block and in a diagram.
+A name without a prefix, such as `icon=server`, is looked up in the project's own icons first, then in Tabler, then in Material Design Icons. `techwright icons search router` lists the names that have a word in them. Mermaid's `architecture-beta` diagrams draw the same packs, so an icon looks the same in a block and in a diagram.
 
-The packs are not part of py-doc. The first poster that uses an icon downloads its pack once from the npm registry. py-doc checks it against the checksum it has for it, and keeps it in the user cache folder. A poster without icons downloads nothing. For a machine without network, run `py-doc icons fetch` on one that has it, and copy the cache folder (`py-doc icons list` shows it) across.
+The packs are not part of techwright. The first poster that uses an icon downloads its pack once from the npm registry. techwright checks it against the checksum it has for it, and keeps it in the user cache folder. A poster without icons downloads nothing. For a machine without network, run `techwright icons fetch` on one that has it, and copy the cache folder (`techwright icons list` shows it) across.
 
 ### The project's own icons
 
@@ -635,7 +635,7 @@ footer:
     - "Cell drawing: Servier Medical Art, CC BY 4.0"
 ```
 
-`py-doc build` lists every icon a poster uses, with its pack and licence, under `icons` in the [build report](02_projects.md#build-report). Material Design Icons are Apache 2.0, so the list is the record of the ones used. The licence of each pack is kept with it in the cache, in `info.json`.
+`techwright build` lists every icon a poster uses, with its pack and licence, under `icons` in the [build report](02_projects.md#build-report). Material Design Icons are Apache 2.0, so the list is the record of the ones used. The licence of each pack is kept with it in the cache, in `info.json`.
 
 ## Proportions and printing
 
@@ -645,7 +645,7 @@ To print from a browser, use the print dialogue of Chrome with no margins and ba
 
 ## PDF
 
-`py-doc poster --pdf`, or `pdf: true` in any of the four places, also prints each poster to a PDF with the Chromium of the tool container. It is one page of the poster's `paper`, in its `orientation`, the same as printing from Chrome. Text, charts, QR codes, shapes and diagrams stay vector, apart from PNG diagrams and pictures.
+`techwright poster --pdf`, or `pdf: true` in any of the four places, also prints each poster to a PDF with the Chromium of the tool container. It is one page of the poster's `paper`, in its `orientation`, the same as printing from Chrome. Text, charts, QR codes, shapes and diagrams stay vector, apart from PNG diagrams and pictures.
 
 ```yaml
 posters:
@@ -657,7 +657,7 @@ posters:
     pdf: build/print/release-a3.pdf    # or a path of its own
 ```
 
-The tool container has no network. So py-doc downloads a theme's web fonts (`fonts.stylesheet`) on this computer, and prints the PDF from a copy of the page with them inside. The page itself still links them, unless `embed_fonts` is set. The fonts are kept in the cache folder, so later builds need no network. Offline with an empty cache, py-doc warns and the PDF has the fallback fonts.
+The tool container has no network. So techwright downloads a theme's web fonts (`fonts.stylesheet`) on this computer, and prints the PDF from a copy of the page with them inside. The page itself still links them, unless `embed_fonts` is set. The fonts are kept in the cache folder, so later builds need no network. Offline with an empty cache, techwright warns and the PDF has the fallback fonts.
 
 The PDF needs the tool container, like diagrams. The page alone does not.
 
@@ -703,7 +703,7 @@ A mistake in a theme, such as an unknown colour name or a value that is not a co
 
 ### Fonts inside the page
 
-A poster can carry its fonts, so it looks the same on a computer without internet. There are two ways. A PDF that py-doc prints gets the web fonts inside whether or not the page has them: see [PDF](#pdf).
+A poster can carry its fonts, so it looks the same on a computer without internet. There are two ways. A PDF that techwright prints gets the web fonts inside whether or not the page has them: see [PDF](#pdf).
 
 **The theme's own font files**, under `fonts.files`, are always put inside the page. Use them for a brand font that has no web version, or one you may not load from the web:
 
@@ -718,7 +718,7 @@ fonts:
 
 `family` is the name the font lists use. `file` is a `.woff2`, `.woff`, `.ttf` or `.otf` file, relative to the file that names it. `weight` is 100 to 900, or a range such as `100 900` for a variable font, and `style` is `normal` or `italic`.
 
-**The web fonts of `fonts.stylesheet`** go inside the page with `embed_fonts: true`, or `--embed-fonts` on the command line. py-doc downloads the stylesheet and each font file it names once, on your computer, and keeps them in a `fonts` folder in the cache, beside the diagrams. A later build uses that copy and needs no network. When the download fails, the page links the stylesheet as before, with a warning, and the poster is still written.
+**The web fonts of `fonts.stylesheet`** go inside the page with `embed_fonts: true`, or `--embed-fonts` on the command line. techwright downloads the stylesheet and each font file it names once, on your computer, and keeps them in a `fonts` folder in the cache, beside the diagrams. A later build uses that copy and needs no network. When the download fails, the page links the stylesheet as before, with a warning, and the poster is still written.
 
 ```yaml
 poster:

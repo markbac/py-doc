@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from py_doc import icons
-from py_doc.icons import PACKS, IconError, Icons, Pack
-from py_doc.icons_cli import run_icons
-from py_doc.poster import PosterError, build
+from techwright import icons
+from techwright.icons import PACKS, IconError, Icons, Pack
+from techwright.icons_cli import run_icons
+from techwright.poster import PosterError, build
 
 REAL = Path(icons.__file__).parent / "runtime" / "definition"
 
@@ -51,7 +51,7 @@ def tarball(data: dict) -> bytes:
 @pytest.fixture
 def packs(tmp_path, monkeypatch):
     """Small packs served by a fake npm registry, into a cache of the test's own. Returns the addresses asked."""
-    monkeypatch.setenv("PY_DOC_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("TECHWRIGHT_CACHE", str(tmp_path / "cache"))
     monkeypatch.setattr(icons, "_loaded", {})
     served, asked = {}, []
     fakes = {}
@@ -89,7 +89,7 @@ def test_the_packs_are_the_versions_of_the_tool_image():
     for pack in PACKS.values():
         assert package[f"@iconify-json/{pack.prefix}"] == pack.version, pack.prefix
         assert re.fullmatch(r"[0-9a-f]{64}", pack.sha256)
-    from py_doc.diagrams.registry import ICON_PACKS
+    from techwright.diagrams.registry import ICON_PACKS
 
     assert set(ICON_PACKS) == set(PACKS)
 
@@ -112,7 +112,7 @@ def test_a_pack_with_another_checksum_is_refused(packs, monkeypatch):
 
 def test_no_network_says_how_to_bring_the_packs_in(packs, monkeypatch):
     monkeypatch.setattr(icons.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(OSError("offline")))
-    with pytest.raises(IconError, match="py-doc icons fetch"):
+    with pytest.raises(IconError, match="techwright icons fetch"):
         icons.fetch("tabler")
 
 
@@ -280,9 +280,9 @@ def test_a_poster_without_icons_downloads_nothing(packs, tmp_path):
 def test_the_build_report_lists_a_posters_icons(packs, tmp_path, monkeypatch):
     import jsonschema
 
-    from py_doc.app import main
+    from techwright.app import main
 
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "posters:\n  p:\n    source: poster.md\nreports:\n  path: report.json\n", encoding="utf-8"
     )
     (tmp_path / "poster.md").write_text(POSTER, encoding="utf-8")
@@ -296,7 +296,7 @@ def test_the_build_report_lists_a_posters_icons(packs, tmp_path, monkeypatch):
     assert {"name": "mdi:chip", "source": "Material Design Icons", "licence": "Apache-2.0"} in listed
 
 
-# --- py-doc icons ----------------------------------------------------------------------------------
+# --- techwright icons ----------------------------------------------------------------------------------
 
 
 def test_icons_fetch_list_and_search(packs, capsys):

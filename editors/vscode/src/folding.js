@@ -1,6 +1,6 @@
 'use strict';
 
-// Folding for py-doc's blocks in Markdown, beside VS Code's own folding of headings and lists:
+// Folding for techwright's blocks in Markdown, beside VS Code's own folding of headings and lists:
 // [[IF:]] or [[NOT:]] to [[ENDIF]], [[BLOCK: name]] to [[ENDBLOCK]], [[LANDSCAPE]] to [[PORTRAIT]], a
 // [[LISTTABLE]] with its rows, and ::: fenced divs. Nothing inside a code fence counts.
 

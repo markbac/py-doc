@@ -1,4 +1,4 @@
-"""py-doc new: a legacy build file and its Markdown, numbered from the register at the repository root."""
+"""techwright new: a legacy build file and its Markdown, numbered from the register at the repository root."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ import re
 
 import pytest
 import yaml
-from py_doc import new
-from py_doc.app import main
-from py_doc.config import parse_config
-from py_doc.migrate import migrate
+from techwright import new
+from techwright.app import main
+from techwright.config import parse_config
+from techwright.migrate import migrate
 
 TODAY = datetime.date(2026, 10, 14)
 
@@ -132,7 +132,7 @@ def test_the_command_reports_what_it_did(repo, capsys):
     assert (
         "with 2 existing number(s)" in out
         and "number    G460-TN-013" in out
-        and "py-doc build --legacy G460-TN-013-Cmd.yaml" in out
+        and "techwright build --legacy G460-TN-013-Cmd.yaml" in out
     )
     assert main(["new", "-y"]) == 1
     assert "A title is needed" in capsys.readouterr().err
@@ -301,4 +301,4 @@ def test_the_paths_shown_work_from_where_the_command_was_run(repo, capsys, monke
     assert main(["new", "-y", "docs/notes/d.md", "--type", "TN", "--prefix", "G460"]) == 0
     shown = str(Path("docs/notes/G460-TN-013-From-Root.yaml"))
     out = capsys.readouterr().out
-    assert f"written   {shown}" in out and f"py-doc build --legacy {shown}" in out
+    assert f"written   {shown}" in out and f"techwright build --legacy {shown}" in out

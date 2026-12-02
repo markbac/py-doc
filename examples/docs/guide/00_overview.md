@@ -19,8 +19,8 @@ toc_depth: 2
 [[STYLE:Lead Paragraph]] The SN-100 is a battery powered sensor node. It measures temperature and
 humidity and publishes the readings to a cloud platform.
 
-This guide describes version {{version}}. It is an example for trying out `py-doc`: build it with
-`py-doc build guide` from this folder.
+This guide describes version {{version}}. It is an example for trying out `techwright`: build it with
+`techwright build guide` from this folder.
 
 [[INCLUDE: ../includes/audience.md]]
 
@@ -84,7 +84,7 @@ An ordinary quotation is not a callout:
 
 Text can be **bold**, *italic*, ***both***, ~~struck out~~ or `code`. Chemical and unit text uses
 subscripts and superscripts, as in H~2~O and m^2^. A line can end with a backslash\
-to break it. Links can point outside, such as the [py-doc repository](https://github.com/markbac/py-doc), or inside.
+to break it. Links can point outside, such as the [techwright repository](https://github.com/markbac/techwright), or inside.
 
 [[STYLE:Block Text]] This paragraph uses a Word style named in the Markdown. Other formats show the text as it is.
 

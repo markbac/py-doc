@@ -1,21 +1,32 @@
+"""The old import name of ``techwright``. Use ``techwright`` in new code.
+
+``import py_doc`` and ``import py_doc.<module>`` give the ``techwright`` modules themselves.
 """
-py-doc: Markdown technical documentation tools.
 
-Provides Markdown to Word (.docx) and PowerPoint (.pptx) conversion and Markdown style linting.
-"""
+import importlib
+import importlib.abc
+import importlib.util
+import sys
 
-__version__ = "0.1.0"
-
-from .errors import ConversionError
-from .convert import DocxConverter, SlidesConverter
-
-__all__ = ["ConversionError", "DocxConverter", "Picture", "SlidesConverter", "render_diagram"]
+import techwright
 
 
-def __getattr__(name):
-    """``render_diagram`` and ``Picture`` (py_doc.diagram_api), imported when first asked for."""
-    if name in ("render_diagram", "Picture"):
-        from . import diagram_api
+class _Alias(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """Finds ``py_doc.<module>`` as the module ``techwright.<module>``."""
 
-        return getattr(diagram_api, name)
-    raise AttributeError(f"module 'py_doc' has no attribute {name!r}")
+    def find_spec(self, name, path=None, target=None):
+        if name.startswith("py_doc."):
+            return importlib.util.spec_from_loader(name, self)
+        return None
+
+    def create_module(self, spec):
+        module = importlib.import_module("techwright" + spec.name[len("py_doc") :])
+        spec.loader_state = module.__spec__
+        return module
+
+    def exec_module(self, module):
+        module.__spec__ = module.__spec__.loader_state  # the import system set the alias's spec: put back its own
+
+
+sys.meta_path.insert(0, _Alias())
+sys.modules[__name__] = techwright

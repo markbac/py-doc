@@ -1,0 +1,121 @@
+# techwright's own documentation, built with techwright.
+#   techwright lint docs --strict     check the writing
+#   techwright build                  Word, HTML and PDF of each document in build/docs
+#   techwright site build             the web site, in site/build
+#   techwright c4 up docs/architecture/workspace.dsl    arrange the C4 views
+
+project:
+  name: techwright
+
+outputs:
+  docx:
+    dir: build/docs
+  html:
+    dir: build/docs
+  pdf:
+    dir: build/docs
+
+documents:
+  user-guide:
+    # Title, version and status come from the front matter of the first file.
+    sources:
+      - docs/guide/00_introduction.md
+      - docs/guide/01_install.md
+      - docs/guide/02_projects.md
+      - docs/guide/03_writing.md
+      - docs/guide/04_outputs.md
+      - docs/guide/05_import.md
+      - docs/guide/06_c4.md
+      - docs/guide/07_lint.md
+      - docs/guide/08_sites.md
+      - docs/guide/09_reference.md
+      - docs/guide/10_legacy.md
+      - docs/guide/11_pipeline.md
+      - docs/guide/12_posters.md
+      - docs/guide/13_writing_posters.md
+      - docs/guide/14_writing_documents.md
+      - docs/guide/15_writing_slides.md
+    outputs:
+      docx: {toc: true}
+      html: {toc: true}
+      pdf: {toc: true}
+
+  requirements:
+    sources:
+      - docs/requirements/00_introduction.md
+      - docs/requirements/01_functional.md
+      - docs/requirements/02_quality.md
+      - docs/requirements/03_constraints.md
+      - docs/requirements/04_traceability.md
+    outputs:
+      docx: {toc: true}
+      html: {toc: true}
+
+  architecture:
+    sources:
+      - docs/architecture/00_introduction.md
+      - structurizr: docs/architecture/workspace.dsl   # context, containers, components, build, deployment, catalogue
+        heading_offset: 1
+        diagrams: {engine: browser, format: png}
+      - docs/architecture/02_pipeline.md
+      - docs/architecture/03_runtime.md
+      - docs/architecture/04_sites_and_imports.md
+      - docs/architecture/05_decisions.md
+    outputs:
+      docx: {toc: true}
+      html: {toc: true}
+
+  gallery:
+    # One example of every diagram type and poster block: its Markdown, then the picture it draws
+    sources:
+      - docs/gallery/00_introduction.md
+      - docs/gallery/01_general.md
+      - docs/gallery/02_mermaid.md
+      - docs/gallery/03_plantuml.md
+      - docs/gallery/04_charts.md
+      - docs/gallery/05_scales.md
+      - docs/gallery/06_process.md
+      - docs/gallery/07_systems.md
+      - docs/gallery/08_shapes.md
+      - docs/gallery/09_engineering.md
+      - docs/gallery/10_science.md
+      - docs/gallery/11_media.md
+    outputs:
+      docx: {toc: true}
+      html: {toc: true}
+      pdf: {toc: true}
+
+  bundle-audit:
+    sources: [docs/bundle-audit.md]
+    outputs:
+      html: {}
+
+reports:
+  path: build/docs/report.json
+
+# The web site of the main documents: techwright site build, then open site/build/index.html.
+site:
+  engine: mkdocs
+  dir: site
+  documents: [user-guide, gallery, requirements, architecture]
+
+lint:
+  exclude: [build, site]
+  glossary:
+    techwright: [TechWright, Techwright, Tech-wright, tech-wright]
+    PowerPoint: [Powerpoint, powerpoint]
+    MkDocs: [Mkdocs, mkdocs]
+    Starlight: [starlight]
+  acronyms:
+    min_length: 3
+    # Formats and tools, the status words of `template check`, the CON- identifiers of the constraints,
+    # and the marker names, which are not acronyms to spell out
+    allowed: [CLI, WSL, DSL, SVG, PNG, PDF, EMF, WMF, CSV, SARIF, ADR, TLS, SHA, NPM, LTS, TOC, YAML, JSON, HTML, CSS, URL, API, UTF, GIF, JPEG, SEQ,
+              JAR, MIT, CON, FAIL, WARN, INFO, NOTE, TIP, IMPORTANT, WARNING, CAUTION, CAPTION, STYLE, LANDSCAPE, PORTRAIT,
+              EAN, UPC, ITF, GTIN, ASCII, UTC]
+  vale:
+    enabled: auto
+    spelling: off            # product and tool names would swamp it
+    rules:
+      Techwright.PassiveVoice: off   # requirements are written as "shall be ...", which is the convention
+      Techwright.HeadingCase: off    # headings name products, files and decision numbers (Structurizr Local, AD-01)

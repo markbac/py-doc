@@ -9,7 +9,7 @@ import pytest
 from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx_helpers import texts
-from py_doc.cli import main
+from techwright.cli import main
 
 
 pytestmark = pytest.mark.usefixtures("pandoc_runtime")
@@ -114,7 +114,7 @@ class TestFileMode:
 
     def test_module_entry_point_prints_help(self):
         result = subprocess.run(
-            [sys.executable, "-m", "py_doc.cli", "--help"],
+            [sys.executable, "-m", "techwright.cli", "--help"],
             capture_output=True,
             text=True,
             check=False,
@@ -226,7 +226,7 @@ class TestFailures:
     def test_unexpected_error_in_one_file_is_reported_and_the_batch_goes_on(
         self, md_tree, tmp_path, monkeypatch, capsys
     ):
-        from py_doc.convert import DocxConverter
+        from techwright.convert import DocxConverter
 
         real = DocxConverter.convert_file
 
@@ -265,12 +265,12 @@ class TestFailures:
 
 class TestOptions:
     def test_version_comes_from_the_package(self, monkeypatch, capsys):
-        import py_doc
+        import techwright
 
         with pytest.raises(SystemExit) as exc:
             run_cli(monkeypatch, "--version")
         assert exc.value.code == 0
-        assert capsys.readouterr().out.strip() == f"py-doc2docx {py_doc.__version__}"
+        assert capsys.readouterr().out.strip() == f"py-doc2docx {techwright.__version__}"
 
     def test_quiet_hides_progress_but_keeps_warnings(self, tmp_path, monkeypatch, capsys):
         src = tmp_path / "spec.md"
@@ -299,8 +299,8 @@ class TestOptions:
         assert "py-doc2docx" in result.stdout
 
     def test_docx_watch_mode(self, tmp_path, monkeypatch):
-        from py_doc.cli import run_docx
-        from py_doc import watch as watcher
+        from techwright.cli import run_docx
+        from techwright import watch as watcher
 
         src = tmp_path / "spec.md"
         src.write_text("# Spec\n\nText\n\n::: {.pagebreak}\n:::\n\nMore\n", encoding="utf-8")
@@ -318,7 +318,7 @@ class TestOptions:
         assert code == 0
         assert len(called) == 1
         pages, sources, port, open_browser, title = called[0]
-        assert pages == {"spec": (tmp_path / ".py-doc" / "preview" / "spec.html").resolve()}
+        assert pages == {"spec": (tmp_path / ".techwright" / "preview" / "spec.html").resolve()}
         assert (tmp_path / "spec.docx").is_file()
         assert (tmp_path / "spec.html").read_text(encoding="utf-8") == "mine"  # a file of the user's is left alone
         assert port == 9876
@@ -328,8 +328,8 @@ class TestOptions:
         assert 'class="pagebreak"' in twin and "Page break" in twin  # preview.css is in the twin
 
     def test_docx_watch_keeps_files_of_the_same_name_apart(self, tmp_path, monkeypatch):
-        from py_doc import watch as watcher
-        from py_doc.cli import run_docx
+        from techwright import watch as watcher
+        from techwright.cli import run_docx
 
         for folder in ("a", "b"):
             (tmp_path / folder).mkdir()
@@ -340,10 +340,10 @@ class TestOptions:
         assert sorted(called[0]) == ["a/readme", "b/readme"]
 
     def test_docx_watch_builds_the_twin_of_a_document_open_in_word(self, tmp_path, monkeypatch, capsys):
-        from py_doc import convert
-        from py_doc import watch as watcher
-        from py_doc.cli import run_docx
-        from py_doc.errors import OutputLocked
+        from techwright import convert
+        from techwright import watch as watcher
+        from techwright.cli import run_docx
+        from techwright.errors import OutputLocked
 
         src = tmp_path / "spec.md"
         src.write_text("# Spec\n", encoding="utf-8")
@@ -359,7 +359,7 @@ class TestOptions:
         assert "is open in Word" in capsys.readouterr().err
 
     def test_port_without_watch_is_reported(self, tmp_path, capsys):
-        from py_doc.cli import run_docx
+        from techwright.cli import run_docx
 
         src = tmp_path / "spec.md"
         src.write_text("# Spec\n", encoding="utf-8")

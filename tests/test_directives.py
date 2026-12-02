@@ -5,12 +5,12 @@ from __future__ import annotations
 import logging
 
 import pytest
-from py_doc import directives
-from py_doc.pandoc.source import join_sources
-from py_doc.config import load_config
-from py_doc.directives import DirectiveError, expand
-from py_doc.errors import ConversionError
-from py_doc.lint.linter import DocLinter
+from techwright import directives
+from techwright.pandoc.source import join_sources
+from techwright.config import load_config
+from techwright.directives import DirectiveError, expand
+from techwright.errors import ConversionError
+from techwright.lint.linter import DocLinter
 
 
 def doc(tmp_path, text, files=None):
@@ -152,12 +152,12 @@ def test_errors_are_conversion_errors():
 
 class TestBuild:
     def config(self, tmp_path, extra=""):
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             "documents:\n  g:\n    sources: [main.md]\n    variables: {v: from-file}\n    conditions: {a: true}\n"
             + extra,
             encoding="utf-8",
         )
-        return load_config(tmp_path / "py-doc.yml").documents["g"]
+        return load_config(tmp_path / "techwright.yml").documents["g"]
 
     def merge_document(self, doc, variables=None, conditions=None):
         return join_sources(

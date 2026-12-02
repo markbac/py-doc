@@ -1,3 +1,3 @@
-from py_doc.cli import main
+from techwright.cli import main
 
 main()

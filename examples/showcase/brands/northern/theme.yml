@@ -1,5 +1,5 @@
 # Northern Observatory: public astronomy. Starlight gold on the night sky.
-# A made-up brand, for py-doc's showcase posters. Copy it as a start for your own.
+# A made-up brand, for techwright's showcase posters. Copy it as a start for your own.
 extends: dark
 
 colours:

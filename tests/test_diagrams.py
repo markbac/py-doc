@@ -16,14 +16,14 @@ import pytest
 from fake_engine import install
 from test_pandoc import png
 
-from py_doc import diagrams
-from py_doc.build import build_document
-from py_doc.config import load_config
-from py_doc.diagrams import DiagramError, render_parts
-from py_doc.diagrams.registry import BY_FENCE, RENDERERS, TOOLS, Job
-from py_doc.diagrams.render import _finish_png
-from py_doc.diagrams.scan import find_blocks
-from py_doc.runtime import Runtime
+from techwright import diagrams
+from techwright.build import build_document
+from techwright.config import load_config
+from techwright.diagrams import DiagramError, render_parts
+from techwright.diagrams.registry import BY_FENCE, RENDERERS, TOOLS, Job
+from techwright.diagrams.render import _finish_png
+from techwright.diagrams.scan import find_blocks
+from techwright.runtime import Runtime
 
 needs_dot = pytest.mark.skipif(shutil.which("dot") is None, reason="graphviz is not installed")
 needs_bpmn_text = pytest.mark.skipif(shutil.which("bpmn-text") is None, reason="bpmn-text is not installed")
@@ -38,7 +38,7 @@ CREATEDOCS_FENCES = {
 
 @pytest.fixture(autouse=True)
 def cache(tmp_path, monkeypatch):
-    monkeypatch.setenv("PY_DOC_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("TECHWRIGHT_CACHE", str(tmp_path / "cache"))
     return tmp_path / "cache" / "diagrams"
 
 
@@ -143,7 +143,7 @@ class TestRegistry:
         portrait = BY_FENCE["mermaid"].commands(self.job())[0]
         landscape = BY_FENCE["mermaid"].commands(self.job(landscape=True))[0]
         assert portrait[portrait.index("--size") + 1] == "1200" and landscape[landscape.index("--size") + 1] == "1800"
-        assert "/etc/py-doc/puppeteer.json" in portrait
+        assert "/etc/techwright/puppeteer.json" in portrait
 
     def test_mermaid_uses_the_mermaid_cli_12_options(self):
         """mermaid-cli 12 has no --width or --height: --size caps the longer side, --scale sets the density."""
@@ -283,10 +283,10 @@ class TestDot:
         (tmp_path / "g.md").write_text(
             "# G\n\n```dot\ndigraph { a -> b }\n```\n\n```dot\ndigraph { a -> \n```\n", encoding="utf-8"
         )
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             "documents:\n  g:\n    sources: [g.md]\n    outputs:\n      docx: {}\n", encoding="utf-8"
         )
-        config = load_config(tmp_path / "py-doc.yml")
+        config = load_config(tmp_path / "techwright.yml")
         with pytest.raises(DiagramError, match=r"g\.md:7"):
             build_document(config, config.documents["g"], runtime=runtime)
         assert not (tmp_path / "build").exists()
@@ -297,10 +297,10 @@ class TestDot:
 
         _, runtime = host
         (tmp_path / "g.md").write_text(f'# G\n\n```dot title="Flow"\n{self.DOT}\n```\n', encoding="utf-8")
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             "documents:\n  g:\n    sources: [g.md]\n    outputs:\n      docx: {}\n      html: {}\n", encoding="utf-8"
         )
-        config = load_config(tmp_path / "py-doc.yml")
+        config = load_config(tmp_path / "techwright.yml")
         docx, html = build_document(config, config.documents["g"], runtime=runtime)
         assert len(Document(str(docx)).inline_shapes) == 1
         assert "data:image/svg+xml" in html.read_text(encoding="utf-8")
@@ -326,10 +326,10 @@ def test_a_diagram_has_one_caption_its_own_or_else_the_tools(tmp_path, pandoc_ru
     picture = png(tmp_path / "pic.png")
     monkeypatch.setattr(diagrams.render, "draw_cached", lambda *args, **kwargs: picture)
     (tmp_path / "g.md").write_text(text, encoding="utf-8")
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "documents:\n  g:\n    sources: [g.md]\n    outputs: {docx: {}, html: {}, pptx: {}}\n", encoding="utf-8"
     )
-    config = load_config(tmp_path / "py-doc.yml")
+    config = load_config(tmp_path / "techwright.yml")
     docx, html, pptx = sorted(
         build_document(config, config.documents["g"], runtime=lambda: pandoc_runtime), key=lambda p: p.suffix
     )
@@ -363,11 +363,11 @@ def test_a_width_on_a_diagram_or_picture_is_a_share_of_the_text_width(tmp_path, 
         '# G\n\n```dot width="100%"\ndigraph { a -> b }\n```\n\n![half](pic.png){width=50%}\n\n![natural](pic.png)\n',
         encoding="utf-8",
     )
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "documents:\n  g:\n    sources: [g.md]\n    outputs: {docx: {template: T.docx, allow_missing_template: true}, html: {}}\n",
         encoding="utf-8",
     )
-    config = load_config(tmp_path / "py-doc.yml")
+    config = load_config(tmp_path / "techwright.yml")
     docx, html = build_document(config, config.documents["g"], runtime=lambda: pandoc_runtime)
     widths = [round(shape.width.cm, 1) for shape in Document(str(docx)).inline_shapes]
     assert widths[:2] == [17.0, 8.5] and widths[2] < 1
@@ -437,7 +437,7 @@ class TestOtherTools:
 
     def test_the_orientation_marker_chooses_the_mermaid_width(self, tmp_path, host, monkeypatch):
         _, runtime = host
-        monkeypatch.setenv("PY_DOC_DIAGRAM_WORKERS", "1")  # the log is read in the order the diagrams were drawn
+        monkeypatch.setenv("TECHWRIGHT_DIAGRAM_WORKERS", "1")  # the log is read in the order the diagrams were drawn
         monkeypatch.setenv("STUB_LOG", str(tmp_path / "stub.log"))
         png_bytes = png(tmp_path / "x.png").read_bytes()
         stub(
@@ -465,11 +465,11 @@ class TestOtherTools:
             PNG_STUB + f"open(sys.argv[sys.argv.index('-o') + 1], 'wb').write({png_bytes!r})",
         )
         text = "".join(f"```mermaid\ngraph TD;A-->N{n}\n```\n\npara {n}\n\n" for n in range(6))
-        monkeypatch.setenv("PY_DOC_DIAGRAM_WORKERS", "1")
-        monkeypatch.setenv("PY_DOC_CACHE", str(tmp_path / "cache-one"))
+        monkeypatch.setenv("TECHWRIGHT_DIAGRAM_WORKERS", "1")
+        monkeypatch.setenv("TECHWRIGHT_CACHE", str(tmp_path / "cache-one"))
         one = render_parts(part(tmp_path, text), "docx", runtime)
-        monkeypatch.setenv("PY_DOC_DIAGRAM_WORKERS", "4")
-        monkeypatch.setenv("PY_DOC_CACHE", str(tmp_path / "cache-four"))
+        monkeypatch.setenv("TECHWRIGHT_DIAGRAM_WORKERS", "4")
+        monkeypatch.setenv("TECHWRIGHT_CACHE", str(tmp_path / "cache-four"))
         events: list[dict] = []
         four = render_parts(part(tmp_path, text), "docx", runtime, events=events)
         assert four.markdown == one.markdown  # the same pictures in the same places
@@ -543,7 +543,7 @@ def test_the_svg_to_png_step_falls_back_to_librsvg_when_inkscape_writes_nothing(
     import os
     import subprocess
 
-    from py_doc.diagrams.registry import _SVG_TO_PNG
+    from techwright.diagrams.registry import _SVG_TO_PNG
 
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -564,32 +564,32 @@ def test_the_svg_to_png_step_falls_back_to_librsvg_when_inkscape_writes_nothing(
 
 
 def test_the_tools_revision_ignores_folders_beside_the_scripts(tmp_path, monkeypatch):
-    from py_doc.diagrams import render
+    from techwright.diagrams import render
 
     (tmp_path / "draw.py").write_text("print(1)\n", encoding="utf-8")
     monkeypatch.setattr(render, "TOOLS", tmp_path)
     before = render._tools_revision()
-    (tmp_path / "__pycache__").mkdir()  # pip compiles the scripts when py-doc is installed
+    (tmp_path / "__pycache__").mkdir()  # pip compiles the scripts when techwright is installed
     assert render._tools_revision() == before
 
 
 class TestMermaidConfig:
-    """``diagrams.mermaid`` of py-doc.yml: front matter for every Mermaid diagram, under the diagram's own."""
+    """``diagrams.mermaid`` of techwright.yml: front matter for every Mermaid diagram, under the diagram's own."""
 
     def front(self, text):
-        from py_doc.diagrams.render import _FRONT
+        from techwright.diagrams.render import _FRONT
 
         return json.loads(_FRONT.match(text).group(1))
 
     def test_a_diagram_without_front_matter_gets_it(self):
-        from py_doc.diagrams.render import with_mermaid_config
+        from techwright.diagrams.render import with_mermaid_config
 
         text = with_mermaid_config("flowchart LR\n  A --> B\n", {"look": "classic"})
         assert self.front(text) == {"config": {"look": "classic"}}
         assert text.endswith("---\nflowchart LR\n  A --> B\n")
 
     def test_the_diagrams_own_front_matter_wins_key_by_key(self):
-        from py_doc.diagrams.render import with_mermaid_config
+        from techwright.diagrams.render import with_mermaid_config
 
         own = "---\ntitle: Flow\nconfig:\n  theme: forest\n  flowchart: {curve: basis}\n---\nflowchart LR\n  A --> B\n"
         text = with_mermaid_config(
@@ -602,7 +602,7 @@ class TestMermaidConfig:
         assert text.endswith("---\nflowchart LR\n  A --> B\n")
 
     def test_nothing_set_or_front_matter_mermaid_rejects_is_left_alone(self):
-        from py_doc.diagrams.render import with_mermaid_config
+        from techwright.diagrams.render import with_mermaid_config
 
         assert with_mermaid_config("graph LR\n", {}) == "graph LR\n"
         bad = "---\nconfig: [1, 2\n---\ngraph LR\n"
@@ -615,7 +615,7 @@ class TestMermaidConfig:
             texts.append((renderer.name, text))
             return png(tmp_path / f"{len(texts)}.png")
 
-        monkeypatch.setattr("py_doc.diagrams.render.draw_cached", draw)
+        monkeypatch.setattr("techwright.diagrams.render.draw_cached", draw)
         render_parts(
             part(tmp_path, "```mermaid\ngraph LR\n```\n\n```dot\ndigraph {}\n```\n"),
             "docx",
@@ -626,7 +626,7 @@ class TestMermaidConfig:
         assert texts[1] == ("dot", "digraph {}")
 
     def test_the_setting_is_read_and_checked(self, tmp_path):
-        from py_doc.config import ConfigError, parse_config
+        from techwright.config import ConfigError, parse_config
 
         assert parse_config({"diagrams": {"mermaid": {"look": "classic"}}}, tmp_path).mermaid == {"look": "classic"}
         assert parse_config({}, tmp_path).mermaid == {}

@@ -1,6 +1,6 @@
-"""Compatibility alias for `py_doc.lint.cli`."""
+"""Compatibility alias for `techwright.lint.cli`."""
 
-from py_doc.lint.cli import main
+from techwright.lint.cli import main
 
 __all__ = ["main"]
 

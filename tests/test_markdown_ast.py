@@ -6,8 +6,8 @@ import re
 from pathlib import Path
 
 import pytest
-from py_doc.markdown import ParseError, dump, parse, plain_text, walk
-from py_doc.markdown import nodes as n
+from techwright.markdown import ParseError, dump, parse, plain_text, walk
+from techwright.markdown import nodes as n
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures"
 FIXTURE_NAMES = sorted(p.stem for p in FIXTURE_DIR.glob("*.md"))
@@ -282,7 +282,7 @@ def test_odd_input_never_raises_and_has_sane_positions(markdown):
 
 
 def test_unknown_tokens_raise_instead_of_being_skipped(monkeypatch):
-    from py_doc.markdown import parser
+    from techwright.markdown import parser
 
     monkeypatch.setattr(parser, "_MARKDOWN", parser.MarkdownIt("commonmark").enable("table").enable("strikethrough"))
     with pytest.raises(ParseError, match="Unsupported inline Markdown 's_open' at line 1"):

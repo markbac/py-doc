@@ -7,22 +7,22 @@ import pytest
 import subprocess
 import sys
 
-import py_doc
+import techwright
 import pydoc2docx
 from pydoc2docx.cli import main as old_main
 from pydoc2docx.converter import DocxConverter as OldConverter
-from py_doc.cli import main
+from techwright.cli import main
 
 
 pytestmark = pytest.mark.usefixtures("pandoc_runtime")
 
 
 def test_old_import_names_are_the_same_objects():
-    assert pydoc2docx.DocxConverter is py_doc.DocxConverter
-    assert pydoc2docx.ConversionError is py_doc.ConversionError
-    assert OldConverter is py_doc.DocxConverter
+    assert pydoc2docx.DocxConverter is techwright.DocxConverter
+    assert pydoc2docx.ConversionError is techwright.ConversionError
+    assert OldConverter is techwright.DocxConverter
     assert old_main is main
-    assert pydoc2docx.__version__ == py_doc.__version__
+    assert pydoc2docx.__version__ == techwright.__version__
 
 
 def test_old_module_entry_point_still_runs():
@@ -65,14 +65,14 @@ def test_old_import_names_for_slides_and_lint_are_the_new_objects():
     import pydoclint
     import pydoclint.cli
     import pydoclint.linter
-    from py_doc.lint.cli import main as lint_main
-    from py_doc.slides_cli import main as slides_main
+    from techwright.lint.cli import main as lint_main
+    from techwright.slides_cli import main as slides_main
 
-    assert pydoc2slides.SlidesConverter is py_doc.SlidesConverter is pydoc2slides.converter.SlidesConverter
+    assert pydoc2slides.SlidesConverter is techwright.SlidesConverter is pydoc2slides.converter.SlidesConverter
     assert pydoc2slides.cli.main is slides_main
     assert pydoclint.cli.main is lint_main
     assert pydoclint.linter.DocLinter is pydoclint.DocLinter
-    assert pydoclint.__version__ == pydoc2slides.__version__ == py_doc.__version__
+    assert pydoclint.__version__ == pydoc2slides.__version__ == techwright.__version__
 
 
 class TestLegacyLinterInterface:
@@ -119,30 +119,30 @@ class TestLegacyLinterInterface:
 
 class TestRenameNotice:
     def test_legacy_commands_say_where_they_went(self, tmp_path, capsys):
-        from py_doc.cli import run_docx
-        from py_doc.lint.cli import run
-        from py_doc.slides_cli import run_slides
+        from techwright.cli import run_docx
+        from techwright.lint.cli import run
+        from techwright.slides_cli import run_slides
 
         md = tmp_path / "a.md"
         md.write_text("# A\n", encoding="utf-8")
         assert run_docx([str(md)], legacy=True) == 0
-        assert "py-doc2docx is now part of py-doc. `py-doc docx` does the same" in capsys.readouterr().err
+        assert "py-doc2docx is now part of techwright. `techwright docx` does the same" in capsys.readouterr().err
         assert run_slides([str(md)], legacy=True) == 0
-        assert "`py-doc slides` does the same" in capsys.readouterr().err
+        assert "`techwright slides` does the same" in capsys.readouterr().err
         run([str(md)], legacy=True)
-        assert "`py-doc lint` does the same" in capsys.readouterr().err
+        assert "`techwright lint` does the same" in capsys.readouterr().err
 
     def test_new_commands_stay_quiet_about_it(self, tmp_path, capsys):
-        from py_doc.app import main
+        from techwright.app import main
 
         md = tmp_path / "a.md"
         md.write_text("# A\n", encoding="utf-8")
         for command in ("docx", "slides", "lint"):
             main([command, str(md)])
-        assert "is now part of py-doc" not in capsys.readouterr().err
+        assert "is now part of techwright" not in capsys.readouterr().err
 
     def test_quiet_hides_the_notice(self, tmp_path, capsys):
-        from py_doc.cli import run_docx
+        from techwright.cli import run_docx
 
         md = tmp_path / "a.md"
         md.write_text("# A\n", encoding="utf-8")
@@ -156,4 +156,4 @@ class TestRenameNotice:
             result = subprocess.run(
                 [sys.executable, "-m", module, str(empty)], capture_output=True, text=True, check=False
             )
-            assert result.returncode == 0 and "is now part of py-doc" in result.stderr, module
+            assert result.returncode == 0 and "is now part of techwright" in result.stderr, module

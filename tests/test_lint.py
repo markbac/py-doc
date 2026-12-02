@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from py_doc.lint import DocLinter, LintConfig
-from py_doc.lint.rules import _definitions
+from techwright.lint import DocLinter, LintConfig
+from techwright.lint.rules import _definitions
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

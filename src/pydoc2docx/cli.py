@@ -1,6 +1,6 @@
-"""Compatibility alias for `py_doc.cli`."""
+"""Compatibility alias for `techwright.cli`."""
 
-from py_doc.cli import main
+from techwright.cli import main
 
 __all__ = ["main"]
 

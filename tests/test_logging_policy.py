@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from fake_engine import install
 
-from py_doc.app import main
-from py_doc.runtime import Runtime
+from techwright.app import main
+from techwright.runtime import Runtime
 
 SRC = Path(__file__).parent.parent / "src"
 
@@ -38,7 +38,7 @@ def test_nothing_imports_colorama_or_configures_logging_itself():
         if re.search(r"^\s*(import|from)\s+colorama", text, re.M):
             offenders.append(f"{path.name}: colorama")
         # report.py and the preview worker capture log lines for a report, rather than set up the logging
-        captures = path.name in ("_logging.py", "report.py") or path.as_posix().endswith("py_doc/web/render.py")
+        captures = path.name in ("_logging.py", "report.py") or path.as_posix().endswith("techwright/web/render.py")
         if not captures and re.search(r"logging\.basicConfig|setup_logging\(|addHandler\(", text):
             offenders.append(f"{path.name}: configures logging")
     assert offenders == []
@@ -47,7 +47,7 @@ def test_nothing_imports_colorama_or_configures_logging_itself():
 def test_library_modules_do_not_print():
     offenders = []
     for path in sources():
-        relative = path.relative_to(SRC / "py_doc").as_posix() if "py_doc" in path.parts else path.name
+        relative = path.relative_to(SRC / "techwright").as_posix() if "techwright" in path.parts else path.name
         if relative in FRONT_ENDS or path.parts[-2] in ("pydoc2docx", "pydoc2slides", "pydoclint", "pyc4exporter"):
             continue
         if re.search(r"^\s*print\(", path.read_text(encoding="utf-8"), re.M):
@@ -93,7 +93,7 @@ def test_every_command_takes_quiet_and_verbose(command, capsys):
 def test_tool_output_is_logged_at_debug_and_kept_for_errors(tmp_path, monkeypatch, caplog):
     engine = install(tmp_path, monkeypatch, stdout="first line\nsecond line\n")
     runtime = Runtime("tools:test", docker=engine.docker, platform_name="linux")
-    with caplog.at_level(logging.DEBUG, logger="py_doc"):
+    with caplog.at_level(logging.DEBUG, logger="techwright"):
         runtime.run(["tool"])
     debug = [r.getMessage() for r in caplog.records if r.levelno == logging.DEBUG]
     assert "first line" in debug and "second line" in debug

@@ -1,5 +1,10 @@
 # Changes
 
+## 3.0.0
+
+- py-doc is now called techwright, and so is this extension: techwright Live Preview, `techwright.vscode-techwright-preview`. `scripts\update.ps1` removes the old py-doc Live Preview when it installs this one.
+- Settings are `techwright.*`. A setting still set under its old name, `pydoc.*`, is read until the new one is set.
+
 ## 2.4.0
 
 - Highlighting of the [arch-text](https://github.com/markbac/arch-text) notation, in `.archt` files and in ```` ```archt ```` and `:::archt` fences of Markdown files, with `#` comments toggled by `Ctrl+/`.

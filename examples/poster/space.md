@@ -1,7 +1,7 @@
 ---
 title: From orbits to quarks
 subtitle: Space, light, atoms and particles, each in its own diagram
-byline: py-doc example poster for the space and particle blocks
+byline: techwright example poster for the space and particle blocks
 orientation: landscape
 paper: a1
 width: 1800

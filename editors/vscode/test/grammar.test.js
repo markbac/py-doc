@@ -1,6 +1,6 @@
 'use strict';
 
-// Highlighting: .bpmnt files, ```bpmnt fences in Markdown, and py-doc's directives and variables in Markdown.
+// Highlighting: .bpmnt files, ```bpmnt fences in Markdown, and techwright's directives and variables in Markdown.
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -66,8 +66,8 @@ test('the arch-text edge operators are all highlighted', () => {
   assert.deepStrictEqual('A -> B <-> C -- D ..> E'.match(flow), ['->', '<->', '--', '..>']);
 });
 
-test('py-doc directives and variables are highlighted in Markdown', () => {
-  const grammar = read('syntaxes/pydoc.markdown.tmLanguage.json');
+test('techwright directives and variables are highlighted in Markdown', () => {
+  const grammar = read('syntaxes/techwright.markdown.tmLanguage.json');
   const directive = new RegExp(grammar.repository.directive.match);
   for (const line of ['[[LISTTABLE: header, widths=5,95]]', '[[BLOCK: wiring]]', '[[ENDBLOCK]]', '[[INCLUDE: a.md]]', '[[CAPTION:Table]] Sizes']) {
     assert.match(line, directive, line);

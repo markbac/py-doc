@@ -15,8 +15,8 @@ from docx import Document
 from docx.oxml.ns import qn
 from pptx import Presentation
 
-from py_doc.app import main
-from py_doc.config import load_config
+from techwright.app import main
+from techwright.config import load_config
 
 from conftest import tex_packages_found
 
@@ -40,7 +40,7 @@ def examples(tmp_path, monkeypatch):
     """A copy of the examples without the diagrams that need tools the host does not have."""
     target = tmp_path / "examples"
     shutil.copytree(
-        EXAMPLES, target, ignore=shutil.ignore_patterns("build", ".py-doc", ".structurizr")
+        EXAMPLES, target, ignore=shutil.ignore_patterns("build", ".techwright", ".structurizr")
     )  # not what a local build left
     for path in (target / "docs").rglob("*.md"):
         path.write_text(NO_TOOLS.sub("", path.read_text(encoding="utf-8")), encoding="utf-8")
@@ -49,7 +49,7 @@ def examples(tmp_path, monkeypatch):
 
 
 def test_the_config_loads_and_names_every_part():
-    config = load_config(EXAMPLES / "py-doc.yml")
+    config = load_config(EXAMPLES / "techwright.yml")
     assert sorted(config.documents) == [
         "api-reference",
         "architecture",
@@ -60,7 +60,7 @@ def test_the_config_loads_and_names_every_part():
         "release-notes",
     ]
     assert config.documents["architecture"].sources[1].structurizr is not None
-    assert config.lint.vale.rules["PyDoc.SentenceLength"].options == {"max": 35}
+    assert config.lint.vale.rules["Techwright.SentenceLength"].options == {"max": 35}
     assert config.lint.structure
     assert config.report is not None
 
@@ -296,16 +296,17 @@ def test_the_word_sample_imports_and_builds_again(examples, pandoc_runtime, tmp_
 
 
 @pytest.mark.skipif(
-    not os.environ.get("PY_DOC_STRUCTURIZR_CLI"), reason="set PY_DOC_STRUCTURIZR_CLI to a structurizr-cli to run it"
+    not os.environ.get("TECHWRIGHT_STRUCTURIZR_CLI"),
+    reason="set TECHWRIGHT_STRUCTURIZR_CLI to a structurizr-cli to run it",
 )
 def test_the_real_structurizr_cli_reads_the_dsl_into_the_same_model(tmp_path):
     """#96: the DSL through the real structurizr-cli gives the model the hand-made JSON describes."""
-    from py_doc.c4.model import load_workspace
-    from py_doc.c4.structurizr import workspace_json
+    from techwright.c4.model import load_workspace
+    from techwright.c4.structurizr import workspace_json
 
     shutil.copytree(EXAMPLES / "architecture", tmp_path / "architecture", ignore=shutil.ignore_patterns(".structurizr"))
     exported = workspace_json(
-        tmp_path / "architecture" / "workspace.dsl", tmp_path / "cache", cli=os.environ["PY_DOC_STRUCTURIZR_CLI"]
+        tmp_path / "architecture" / "workspace.dsl", tmp_path / "cache", cli=os.environ["TECHWRIGHT_STRUCTURIZR_CLI"]
     )
     from_cli = load_workspace(exported)
     by_hand = load_workspace(EXAMPLES / "architecture" / "workspace.json")

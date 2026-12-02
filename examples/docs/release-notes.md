@@ -6,7 +6,7 @@ status: Released
 
 # Release notes
 
-This document takes its version from `git describe --tags --always` (`version: git` in `py-doc.yml`).
+This document takes its version from `git describe --tags --always` (`version: git` in `techwright.yml`).
 
 ## Changes
 

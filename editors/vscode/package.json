@@ -1,20 +1,20 @@
 {
-  "name": "vscode-py-doc-preview",
-  "displayName": "py-doc Live Preview",
-  "description": "Live preview of py-doc documents, slide decks and posters in VS Code, and highlighting of py-doc Markdown: directives, rich tables, callouts, every diagram fence and poster block, and bpmn-text (.bpmnt) and arch-text (.archt) files. Folding for py-doc's blocks, and snippets.",
-  "version": "2.4.0",
-  "publisher": "py-doc",
+  "name": "vscode-techwright-preview",
+  "displayName": "techwright Live Preview",
+  "description": "Live preview of techwright documents, slide decks and posters in VS Code, and highlighting of techwright Markdown: directives, rich tables, callouts, every diagram fence and poster block, and bpmn-text (.bpmnt) and arch-text (.archt) files. Folding for techwright's blocks, and snippets.",
+  "version": "3.0.0",
+  "publisher": "techwright",
   "license": "MIT",
   "icon": "images/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/markbac/py-doc.git",
+    "url": "https://github.com/markbac/techwright.git",
     "directory": "editors/vscode"
   },
   "bugs": {
-    "url": "https://github.com/markbac/py-doc/issues"
+    "url": "https://github.com/markbac/techwright/issues"
   },
-  "homepage": "https://github.com/markbac/py-doc/tree/main/editors/vscode#readme",
+  "homepage": "https://github.com/markbac/techwright/tree/main/editors/vscode#readme",
   "engines": {
     "vscode": "^1.75.0"
   },
@@ -24,7 +24,7 @@
     "Visualization"
   ],
   "keywords": [
-    "py-doc",
+    "techwright",
     "markdown",
     "preview",
     "docx",
@@ -99,96 +99,96 @@
         }
       },
       {
-        "scopeName": "markdown.pydoc.directives",
-        "path": "./syntaxes/pydoc.markdown.tmLanguage.json",
+        "scopeName": "markdown.techwright.directives",
+        "path": "./syntaxes/techwright.markdown.tmLanguage.json",
         "injectTo": [
           "text.html.markdown"
         ]
       },
       {
-        "scopeName": "source.pydoc.dot",
+        "scopeName": "source.techwright.dot",
         "path": "./syntaxes/dot.tmLanguage.json"
       },
       {
-        "scopeName": "source.pydoc.mermaid",
+        "scopeName": "source.techwright.mermaid",
         "path": "./syntaxes/mermaid.tmLanguage.json"
       },
       {
-        "scopeName": "source.pydoc.plantuml",
+        "scopeName": "source.techwright.plantuml",
         "path": "./syntaxes/plantuml.tmLanguage.json"
       },
       {
-        "scopeName": "source.pydoc.block",
+        "scopeName": "source.techwright.block",
         "path": "./syntaxes/block.tmLanguage.json"
       },
       {
-        "scopeName": "markdown.pydoc.fences",
-        "path": "./syntaxes/pydoc-fences.markdown.tmLanguage.json",
+        "scopeName": "markdown.techwright.fences",
+        "path": "./syntaxes/techwright-fences.markdown.tmLanguage.json",
         "injectTo": [
           "text.html.markdown"
         ],
         "embeddedLanguages": {
-          "meta.embedded.block.pydoc-json": "json",
-          "meta.embedded.block.pydoc-javascript": "javascript",
-          "meta.embedded.block.pydoc-yaml": "yaml",
-          "meta.embedded.block.pydoc-clojure": "clojure"
+          "meta.embedded.block.techwright-json": "json",
+          "meta.embedded.block.techwright-javascript": "javascript",
+          "meta.embedded.block.techwright-yaml": "yaml",
+          "meta.embedded.block.techwright-clojure": "clojure"
         }
       }
     ],
     "commands": [
       {
-        "command": "pydoc.openLiveWatch",
+        "command": "techwright.openLiveWatch",
         "title": "Open Live Preview",
-        "category": "py-doc",
+        "category": "techwright",
         "icon": "$(eye)"
       },
       {
-        "command": "pydoc.openDocxWatch",
+        "command": "techwright.openDocxWatch",
         "title": "Open Live Word Document Preview (docx --watch)",
-        "category": "py-doc"
+        "category": "techwright"
       },
       {
-        "command": "pydoc.openSlidesWatch",
+        "command": "techwright.openSlidesWatch",
         "title": "Open Live Presentation Preview (slides --watch)",
-        "category": "py-doc"
+        "category": "techwright"
       },
       {
-        "command": "pydoc.openPosterWatch",
+        "command": "techwright.openPosterWatch",
         "title": "Open Live Poster Preview (poster --watch)",
-        "category": "py-doc"
+        "category": "techwright"
       },
       {
-        "command": "pydoc.stopLiveWatch",
+        "command": "techwright.stopLiveWatch",
         "title": "Stop Live Preview Server",
-        "category": "py-doc"
+        "category": "techwright"
       }
     ],
     "menus": {
       "editor/title": [
         {
-          "command": "pydoc.openLiveWatch",
+          "command": "techwright.openLiveWatch",
           "when": "resourceExtname == .md",
           "group": "navigation"
         }
       ]
     },
     "configuration": {
-      "title": "py-doc",
+      "title": "techwright",
       "properties": {
-        "pydoc.watch.port": {
+        "techwright.watch.port": {
           "type": "number",
           "default": 0,
           "minimum": 0,
           "maximum": 65535,
-          "description": "The local port the live preview serves on. 0 lets py-doc pick a free one, so several windows can each have a preview."
+          "description": "The local port the live preview serves on. 0 lets techwright pick a free one, so several windows can each have a preview."
         },
-        "pydoc.executable": {
+        "techwright.executable": {
           "type": "string",
-          "default": "py-doc",
+          "default": "techwright",
           "scope": "machine-overridable",
-          "description": "The py-doc program the live preview runs, such as the py-doc of a virtual environment (.venv/Scripts/py-doc.exe or .venv/bin/py-doc)."
+          "description": "The techwright program the live preview runs, such as the techwright of a virtual environment (.venv/Scripts/techwright.exe or .venv/bin/techwright)."
         },
-        "pydoc.watch.followActiveEditor": {
+        "techwright.watch.followActiveEditor": {
           "type": "boolean",
           "default": true,
           "description": "While the live preview is open, move it to another Markdown file when that becomes the active editor. Closing the preview stops it."
@@ -198,12 +198,12 @@
     "snippets": [
       {
         "language": "markdown",
-        "path": "./snippets/pydoc.code-snippets"
+        "path": "./snippets/techwright.code-snippets"
       }
     ]
   },
   "scripts": {
-    "test": "node --test test/detect.test.js test/cases.test.js test/watch.test.js test/grammar.test.js test/highlight.test.js test/folding.test.js test/snippets.test.js",
+    "test": "node --test test/detect.test.js test/cases.test.js test/watch.test.js test/grammar.test.js test/highlight.test.js test/folding.test.js test/snippets.test.js test/settings.test.js",
     "lint": "eslint ."
   },
   "devDependencies": {

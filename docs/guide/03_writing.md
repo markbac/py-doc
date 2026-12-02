@@ -4,9 +4,9 @@ title: Writing
 
 # Writing
 
-This chapter is the reference for the Markdown py-doc reads. For a walk through writing one from a blank file, read [Writing a document](14_writing_documents.md), [Writing a slide deck](15_writing_slides.md) or [Writing a poster](13_writing_posters.md).
+This chapter is the reference for the Markdown techwright reads. For a walk through writing one from a blank file, read [Writing a document](14_writing_documents.md), [Writing a slide deck](15_writing_slides.md) or [Writing a poster](13_writing_posters.md).
 
-Pandoc reads the Markdown: its own flavour, with fenced divs, raw HTML, table captions, strikethrough and task lists. Footnotes, definition lists, maths and the rest of pandoc Markdown work too. py-doc adds front matter, callouts, markers, includes, conditions, variables and diagrams.
+Pandoc reads the Markdown: its own flavour, with fenced divs, raw HTML, table captions, strikethrough and task lists. Footnotes, definition lists, maths and the rest of pandoc Markdown work too. techwright adds front matter, callouts, markers, includes, conditions, variables and diagrams.
 
 ## Supported Markdown
 
@@ -22,17 +22,17 @@ Pandoc reads the Markdown: its own flavour, with fenced divs, raw HTML, table ca
 | Fenced diagram blocks | A picture: see [Diagrams](#diagrams) |
 | Raw HTML | Kept in HTML and sites, dropped elsewhere by pandoc |
 
-py-doc itself never drops a word or a sentence. Anything pandoc cannot represent in a format (raw HTML in Word, for example) is dropped by pandoc, which says so in a warning.
+techwright itself never drops a word or a sentence. Anything pandoc cannot represent in a format (raw HTML in Word, for example) is dropped by pandoc, which says so in a warning.
 
 ## VS Code preview
 
-A companion VS Code extension in [`editors/vscode/`](../../editors/vscode) previews py-doc Markdown as you write. Click the eye button in the editor title bar. It runs `py-doc preview` on the open file, and shows the page it serves beside the editor. It writes nothing beside the Markdown. It rebuilds on every save, with every diagram drawn, so the preview is py-doc's own output. A save that does not build shows the error as a warning. The preview moves to another Markdown file when you switch to it, in the same tab, and closing its tab stops it. VS Code's built-in Markdown preview shows plain Markdown only. The extension chooses the command from the file. A poster setting such as `paper` or `byline` in the front matter means a poster. `split_level` or speaker notes mean a deck, and anything else is a Word document. See [live preview](02_projects.md#live-preview) and the extension's [README](../../editors/vscode/README.md).
+A companion VS Code extension in [`editors/vscode/`](../../editors/vscode) previews techwright Markdown as you write. Click the eye button in the editor title bar. It runs `techwright preview` on the open file, and shows the page it serves beside the editor. It writes nothing beside the Markdown. It rebuilds on every save, with every diagram drawn, so the preview is techwright's own output. A save that does not build shows the error as a warning. The preview moves to another Markdown file when you switch to it, in the same tab, and closing its tab stops it. VS Code's built-in Markdown preview shows plain Markdown only. The extension chooses the command from the file. A poster setting such as `paper` or `byline` in the front matter means a poster. `split_level` or speaker notes mean a deck, and anything else is a Word document. See [live preview](02_projects.md#live-preview) and the extension's [README](../../editors/vscode/README.md).
 
-The extension also helps while you type. It highlights py-doc's directives, `{{variables}}`, callouts, fenced divs and attributes, and every cell of a rich table. Inside each diagram fence and poster block, it highlights the language of the fence: Mermaid, Graphviz, PlantUML, JSON, YAML or py-doc's own written forms. Conditions, blocks, landscape sections, rich tables and fenced divs fold like headings. Snippets insert a rich table, a callout, a condition or a diagram: type `listtable` and press `Ctrl+Space`. The README says how to install the extension and lists every snippet.
+The extension also helps while you type. It highlights techwright's directives, `{{variables}}`, callouts, fenced divs and attributes, and every cell of a rich table. Inside each diagram fence and poster block, it highlights the language of the fence: Mermaid, Graphviz, PlantUML, JSON, YAML or techwright's own written forms. Conditions, blocks, landscape sections, rich tables and fenced divs fold like headings. Snippets insert a rich table, a callout, a condition or a diagram: type `listtable` and press `Ctrl+Space`. The README says how to install the extension and lists every snippet.
 
 ## Circuits, chess and science
 
-These fences are drawn by open-source libraries in the tool image. Each is written in a short form of its own, which py-doc reads and passes to the library, so no code in a fence runs.
+These fences are drawn by open-source libraries in the tool image. Each is written in a short form of its own, which techwright reads and passes to the library, so no code in a fence runs.
 
 ````markdown
 ```circuit
@@ -68,7 +68,7 @@ Every element has the anchors `start`, `end` and `center`. Those with more legs 
 | Integrated circuits | `opamp` | `in1` (inverting), `in2`, `out`, `vd`, `vs` |
 | Logic gates | `and`, `or`, `not`, `nand`, `nor`, `xor`, `xnor`, `buffer`, `schmitt` | `in1`, `in2` (not on the one-input gates), `out` |
 
-The scientific fences are drawn in the **science image**, a second, optional image with the scientific Python libraries. It is built the first time a document or poster uses one of these fences, which takes a few minutes, or ahead of time with `py-doc tools build --science`. A project that uses none of them never downloads them.
+The scientific fences are drawn in the **science image**, a second, optional image with the scientific Python libraries. It is built the first time a document or poster uses one of these fences, which takes a few minutes, or ahead of time with `techwright tools build --science`. A project that uses none of them never downloads them.
 
 | Fence | Written as | Drawn by |
 |---|---|---|
@@ -106,7 +106,7 @@ Radio | Sends one message, then sleeps | green
 
 A [`plot`](12_posters.md#plots) works the same way. Each block becomes a picture, as a diagram does, with its caption, `width=` and alt text. A block that is all SVG, such as a `chart`, a `qr` or a `barcode`, stays SVG in HTML and a site, and is PNG in Word, PowerPoint and PDF. A block made of boxes and text, such as `cards`, `steps` or `equation`, is laid out at the width of the page's text and becomes a PNG. Pictures are cached as diagrams are, and drawing them needs the tool container.
 
-The blocks are drawn in the `print` theme, so they suit a white page. `diagrams.theme` in `py-doc.yml` chooses another, a built-in name or a theme file:
+The blocks are drawn in the `print` theme, so they suit a white page. `diagrams.theme` in `techwright.yml` chooses another, a built-in name or a theme file:
 
 ```yaml
 diagrams:
@@ -115,18 +115,18 @@ diagrams:
 
 ## Diagrams and blocks as image files
 
-`py-doc diagram` (or `py-doc image`) draws one diagram or poster block as a file of its own, for an e-mail, a slide made elsewhere, a README or a wiki:
+`techwright diagram` (or `techwright image`) draws one diagram or poster block as a file of its own, for an e-mail, a slide made elsewhere, a README or a wiki:
 
 ```bash
-py-doc diagram flow.mmd -o flow.svg                 # a diagram source: the type from its extension
-py-doc diagram flow.puml -o flow.png --dpi 300      # PNG at 300 dpi, for print
-py-doc diagram credit.txt --type threshold -o credit.pdf --theme dark
-py-doc diagram returns.txt --type plot --options "type=pareto" -o returns.webp
-py-doc diagram flow.mmd -o flow.png --chrome card --title "Joining" --caption "From power on to joined"
-py-doc diagram poster.md -o images/                 # every diagram and block of a Markdown file
-py-doc diagram flow.mmd -o flow.svg --watch         # draw again on every save, and show it in the browser
-py-doc diagram --list                               # every type it draws
-py-doc diagram --help-type gauge                    # the syntax of one, with an example
+techwright diagram flow.mmd -o flow.svg                 # a diagram source: the type from its extension
+techwright diagram flow.puml -o flow.png --dpi 300      # PNG at 300 dpi, for print
+techwright diagram credit.txt --type threshold -o credit.pdf --theme dark
+techwright diagram returns.txt --type plot --options "type=pareto" -o returns.webp
+techwright diagram flow.mmd -o flow.png --chrome card --title "Joining" --caption "From power on to joined"
+techwright diagram poster.md -o images/                 # every diagram and block of a Markdown file
+techwright diagram flow.mmd -o flow.svg --watch         # draw again on every save, and show it in the browser
+techwright diagram --list                               # every type it draws
+techwright diagram --help-type gauge                    # the syntax of one, with an example
 ```
 
 The type comes from `--type`, or from the extension: `.mmd`, `.puml`, `.dot`, `.ditaa`, `.edn`, `.pikchr`, `.railroad`, `.vl.json`, `.vg.json`, `.wavedrom.json`, `.bpmnt` and `.archt`. `--options` holds a block's options, as they would follow its fence name. From a Markdown file, each picture is named after the file, its place and its caption or title, such as `poster-01-messages-a-day.svg`. `--format` chooses the format of all of them.
@@ -142,16 +142,16 @@ The output's extension chooses the format:
 
 `--chrome card` puts the picture in a box of the theme, with `--title` above it and `--caption` under it, as a figure is on a poster. From a Markdown file, a block's `caption=` or `title=` is its card's title.
 
-Poster blocks and plots are drawn as in a document: in the `print` theme, or the one `--theme` names. `--background` is what goes behind an SVG block (default white, or `transparent`), and `--padding` adds space round the picture. A block that is all SVG, such as a chart or a gauge, is drawn by py-doc alone as SVG, with no Docker. Everything else needs the tool container, and is cached as the diagrams of documents are.
+Poster blocks and plots are drawn as in a document: in the `print` theme, or the one `--theme` names. `--background` is what goes behind an SVG block (default white, or `transparent`), and `--padding` adds space round the picture. A block that is all SVG, such as a chart or a gauge, is drawn by techwright alone as SVG, with no Docker. Everything else needs the tool container, and is cached as the diagrams of documents are.
 
-`--watch` draws the file again on every save, and shows the pictures on a local page that reloads itself, as `py-doc poster --watch` does.
+`--watch` draws the file again on every save, and shows the pictures on a local page that reloads itself, as `techwright poster --watch` does.
 
 ### From Python
 
 The same drawing is a Python function, for a script or a notebook:
 
 ```python
-from py_doc import render_diagram
+from techwright import render_diagram
 
 picture = render_diagram("flowchart LR
   A --> B", kind="mermaid")
@@ -165,11 +165,11 @@ gauge = render_diagram("0 | 50 | green
 gauge.card(title="Grid load", caption="At noon").save("load.pdf")
 ```
 
-`kind` is any type of `py-doc diagram --list`. `theme`, `options`, `background` and `padding` are the options of the command. In Jupyter, a picture shows itself: as SVG when it has one, else as PNG. A picture is drawn only when a format is asked for, so `to_svg()` of a chart needs no Docker.
+`kind` is any type of `techwright diagram --list`. `theme`, `options`, `background` and `padding` are the options of the command. In Jupyter, a picture shows itself: as SVG when it has one, else as PNG. A picture is drawn only when a format is asked for, so `to_svg()` of a chart needs no Docker.
 
 ## Front matter
 
-The YAML between `---` lines at the top of the first source of a document gives its properties: `title`, `subtitle`, `author`, `date`, `version`, `status`, `document_number`, `description`, `classification`, `subject`, `keywords`, `category`, `company` and `toc_depth`. A value in `py-doc.yml` wins over the front matter. Every document of py-doc's own repository has front matter, so its properties travel with the file.
+The YAML between `---` lines at the top of the first source of a document gives its properties: `title`, `subtitle`, `author`, `date`, `version`, `status`, `document_number`, `description`, `classification`, `subject`, `keywords`, `category`, `company` and `toc_depth`. A value in `techwright.yml` wins over the front matter. Every document of techwright's own repository has front matter, so its properties travel with the file.
 
 ## Callouts
 
@@ -226,9 +226,9 @@ digraph reading { rankdir=LR; Sensor -> Gateway -> Broker; }
 - **Long links**: a link or picture too long for its column is written as a reference after the table, so it keeps the table readable. It is still the same link.
 - **Formatting**: bold, italic, links, `[text]{.underline}` and `[text]{custom-style="Name"}` work as anywhere else. A `custom-style` is a character style of the Word template. Pandoc makes one with no formatting if the template has none of that name, so add the styles you use to the template.
 
-py-doc turns the table into a pandoc grid table after includes, conditions and variables, so rich tables work in included files and take `{{variables}}`. A marker in a code block is left alone. In Word the columns keep the widths given, the rows may break across pages, and a picture is made no wider than its cell. Only a header row is repeated on each page and printed as a header. A table in a cell is formatted like any other. HTML, PDF and sites show the same table. On a slide pandoc shows merged cells as separate cells, bullets as plain lines and no pictures, colours or tables in cells.
+techwright turns the table into a pandoc grid table after includes, conditions and variables, so rich tables work in included files and take `{{variables}}`. A marker in a code block is left alone. In Word the columns keep the widths given, the rows may break across pages, and a picture is made no wider than its cell. Only a header row is repeated on each page and printed as a header. A table in a cell is formatted like any other. HTML, PDF and sites show the same table. On a slide pandoc shows merged cells as separate cells, bullets as plain lines and no pictures, colours or tables in cells.
 
-The build warns about a row with too many or too few cells, which is padded or cut. It warns about a merge that cannot be made, which is left empty, and a marker with no rows, which is left as written. It also warns about a block that is used but not defined, or defined but not used. A `[[BLOCK:]]` that is never closed with `[[ENDBLOCK]]` stops the build. `py-doc lint` and `py-doc check` report all of these with their line.
+The build warns about a row with too many or too few cells, which is padded or cut. It warns about a merge that cannot be made, which is left empty, and a marker with no rows, which is left as written. It also warns about a block that is used but not defined, or defined but not used. A `[[BLOCK:]]` that is never closed with `[[ENDBLOCK]]` stops the build. `techwright lint` and `techwright check` report all of these with their line.
 
 Known limits:
 
@@ -251,7 +251,7 @@ Internal notes.
 This is version {{version}}.
 ```
 
-Set values under a document in `py-doc.yml`, or for one build with `--var` and `--condition`, which win over the file:
+Set values under a document in `techwright.yml`, or for one build with `--var` and `--condition`, which win over the file:
 
 ```yaml
 documents:
@@ -283,8 +283,8 @@ Alice -> Bob : hello
 | `blockdiag`, `seqdiag`, `actdiag`, `nwdiag`, `packetdiag`, `rackdiag` | The blockdiag family |
 | `wavedrom`, `bytefield-svg`, `pikchr`, `railroad`, `wireviz` | Drawn as SVG |
 | `vega`, `vega-lite` | Vega, drawn as SVG |
-| `bpmnt` | Business Process Model and Notation (BPMN) 2.0 process diagrams in the [bpmn-text](https://github.com/markbac/bpmn-text) notation, laid out and drawn by bpmn-text. `py-doc lint` reports its mistakes |
-| `archt` | Architecture diagrams (systems, components, actors, data stores, boundaries and the edges between them) in the [arch-text](https://github.com/markbac/arch-text) notation, laid out by arch-text and drawn in Excalidraw's style. `py-doc lint` reports its mistakes |
+| `bpmnt` | Business Process Model and Notation (BPMN) 2.0 process diagrams in the [bpmn-text](https://github.com/markbac/bpmn-text) notation, laid out and drawn by bpmn-text. `techwright lint` reports its mistakes |
+| `archt` | Architecture diagrams (systems, components, actors, data stores, boundaries and the edges between them) in the [arch-text](https://github.com/markbac/arch-text) notation, laid out by arch-text and drawn in Excalidraw's style. `techwright lint` reports its mistakes |
 | `circuit`, `chess`, `music` (or `abc`) | Specialist libraries in the tool image, from a written form. See [Circuits, chess and science](#circuits-chess-and-science) |
 | `molecule`, `phylogeny`, `ternary`, `seq-logo`, `upset`, `smith`, `plasmid`, `gene-locus`, `cie`, `sun-path`, `thermo-cycle` | Scientific libraries in the optional science image |
 
@@ -292,8 +292,8 @@ Alice -> Bob : hello
 - **Alt text** comes from `caption="..."` or `title="..."` after the language, else from a `title` line in the diagram, else the diagram type.
 - **Captions**: a `[[CAPTION:Figure]] text` line directly above or below the diagram is its caption. Without one, the alt text is the caption.
 - **Size**: `width="100%"` after the language makes the diagram that share of the text width (the page less its margins). A length such as `12cm`, `30mm`, `4in` or `600px` is also allowed. Without it, a diagram keeps its drawn size, shrunk to fit the page.
-- **A broken diagram stops the build** with the file, the line and the tool's own message, and no output file is written. `py-doc build --keep-going` draws every diagram first and lists all the failures together.
-- **Pictures are cached** in your user cache folder (`PY_DOC_CACHE` overrides it), keyed by the diagram text, the format and the tool image, so an unchanged diagram is not drawn again. A PlantUML diagram with `!include` is always drawn, because the included file can change on its own.
+- **A broken diagram stops the build** with the file, the line and the tool's own message, and no output file is written. `techwright build --keep-going` draws every diagram first and lists all the failures together.
+- **Pictures are cached** in your user cache folder (`TECHWRIGHT_CACHE` overrides it), keyed by the diagram text, the format and the tool image, so an unchanged diagram is not drawn again. A PlantUML diagram with `!include` is always drawn, because the included file can change on its own.
 - **PlantUML includes** are looked up in the folder of the Markdown file, which is the only source folder the tool can read.
 - **Mermaid** is version 12, drawn by mermaid-cli 12. A diagram is drawn at its natural size, and only one wider or taller than the page (1200 pixels, or 1800 after `[[LANDSCAPE]]`) is shrunk to fit.
 - **Mermaid 12 looks different** from Mermaid 11: flowcharts, class, state and ER diagrams are laid out with ELK and drawn in the `neo` look. To keep the Mermaid 11 layout and look for one diagram, start it with front matter:
@@ -308,7 +308,7 @@ Alice -> Bob : hello
       A --> B
     ```
 
-    To give every Mermaid diagram of a project the same settings, put them under `diagrams.mermaid` in `py-doc.yml`. A diagram's own front matter wins, key by key:
+    To give every Mermaid diagram of a project the same settings, put them under `diagrams.mermaid` in `techwright.yml`. A diagram's own front matter wins, key by key:
 
     ```yaml
     diagrams:
@@ -330,4 +330,4 @@ Alice -> Bob : hello
 
     Search a pack on its page for the names. Poster blocks use the same four packs, so an icon looks the same in a diagram and in a block. See [Icons](12_posters.md#icons).
 - **Poster blocks** (`cards`, `chart`, `steps`, `equation`, `terminal` and the rest of [the posters chapter](12_posters.md#poster-blocks)) work in documents, decks and sites too. See [Poster blocks in documents](#poster-blocks-in-documents).
-- **Pictures** in Markdown are looked up in the folders of the source files, so `![](images/a.png)` works as it does next to the Markdown. `![](images/a.png){width=50%}` makes a picture that share of the text width, in Word too, where py-doc works it out from the template's page and margins.
+- **Pictures** in Markdown are looked up in the folders of the source files, so `![](images/a.png)` works as it does next to the Markdown. `![](images/a.png){width=50%}` makes a picture that share of the text width, in Word too, where techwright works it out from the template's page and margins.

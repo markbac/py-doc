@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from py_doc.poster_blocks import BLOCKS, Ctx, PosterError, block_fragment, parse_opts
-from py_doc.poster_elements import BY_NUMBER, CATEGORIES, ELEMENTS
-from py_doc.poster_space import TOPOLOGIES
-from py_doc.poster_themes import Theme
+from techwright.poster_blocks import BLOCKS, Ctx, PosterError, block_fragment, parse_opts
+from techwright.poster_elements import BY_NUMBER, CATEGORIES, ELEMENTS
+from techwright.poster_space import TOPOLOGIES
+from techwright.poster_themes import Theme
 
 SPACE = (
     "orbits", "optics", "interferometer", "spacetime", "energy-levels", "feynman", "standard-model", "elements",
@@ -191,13 +191,13 @@ def test_a_nuclide_path_is_arrows_named_in_the_key():
     ],
 )
 def test_electron_configurations_follow_madelung_with_the_measured_exceptions(z, shells_, text):
-    from py_doc.poster_elements import configuration_text, shells
+    from techwright.poster_elements import configuration_text, shells
 
     assert shells(z) == shells_ and configuration_text(z) == text
 
 
 def test_every_element_has_its_electrons():
-    from py_doc.poster_elements import shells
+    from techwright.poster_elements import shells
 
     assert all(sum(shells(z)) == z for z in BY_NUMBER)
 
