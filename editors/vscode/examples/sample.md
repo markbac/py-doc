@@ -10,7 +10,7 @@ document_number: PC-IG-001
 
 # 1. Introduction
 
-This document demonstrates the Markdown features used in **py-doc** for generating Word documents (`.docx`), slides, and HTML.
+This document demonstrates the Markdown features used in **techwright** for generating Word documents (`.docx`), slides, and HTML.
 
 [[PAGEBREAK]]
 
@@ -24,7 +24,7 @@ Both GitHub-style alerts and Word-style bold labels are formatted into color-cod
 > [!TIP]
 > This is a **Tip** callout. Use it to share best practices or shortcuts.
 
-> **Important:** This callout uses the bold label syntax (`> **Important:**`). py-doc accepts both formats.
+> **Important:** This callout uses the bold label syntax (`> **Important:**`). techwright accepts both formats.
 
 > **Warning:** Disconnect the power supply at the isolator before removing the protective enclosure.
 
@@ -83,7 +83,7 @@ And this returns the page orientation to portrait.
 [[STYLE:Lead Paragraph]] This paragraph has the Word style **Lead Paragraph** applied via `[[STYLE:Lead Paragraph]]`.
 
 ### Directives
-Directives used by py-doc for includes and conditionals are displayed as visual badges:
+Directives used by techwright for includes and conditionals are displayed as visual badges:
 
 [[INCLUDE: shared/safety_precautions.md]]
 

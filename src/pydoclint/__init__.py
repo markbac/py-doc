@@ -1,6 +1,6 @@
-"""Compatibility alias for the old import name. Use `py_doc.lint` in new code."""
+"""Compatibility alias for the old import name. Use `techwright.lint` in new code."""
 
-from py_doc import __version__
+from techwright import __version__
 
 from .linter import DocLinter, LintIssue
 

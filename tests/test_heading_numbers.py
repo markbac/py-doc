@@ -11,13 +11,13 @@ from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 from fake_engine import install
 
-from py_doc.build import _numbers_headings_itself, build_document
-from py_doc.config import ConfigError, load_config
-from py_doc.pandoc.engine import PandocJob, _command
-from py_doc.pandoc.reference import numbers_headings
-from py_doc.pandoc.source import strip_heading_numbers
-from py_doc.markdown import Metadata
-from py_doc.runtime import Runtime
+from techwright.build import _numbers_headings_itself, build_document
+from techwright.config import ConfigError, load_config
+from techwright.pandoc.engine import PandocJob, _command
+from techwright.pandoc.reference import numbers_headings
+from techwright.pandoc.source import strip_heading_numbers
+from techwright.markdown import Metadata
+from techwright.runtime import Runtime
 
 
 @pytest.mark.parametrize(
@@ -85,17 +85,17 @@ def test_number_sections_asks_pandoc_to_number(tmp_path):
 
 
 def test_the_options_are_checked(tmp_path):
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "documents:\n  d:\n    sources: [a.md]\n    outputs:\n      docx: {heading_numbers: strip}\n      pdf: {number_sections: true}\n",
         encoding="utf-8",
     )
-    config = load_config(tmp_path / "py-doc.yml")
+    config = load_config(tmp_path / "techwright.yml")
     assert config.documents["d"].outputs["docx"].options["heading_numbers"] == "strip"
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "documents:\n  d:\n    sources: [a.md]\n    outputs:\n      docx: {heading_numbers: maybe}\n", encoding="utf-8"
     )
     with pytest.raises(ConfigError, match="heading_numbers must be one of auto, strip, keep"):
-        load_config(tmp_path / "py-doc.yml")
+        load_config(tmp_path / "techwright.yml")
 
 
 @pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc is not installed")
@@ -104,10 +104,10 @@ def test_a_numbered_word_template_gets_headings_without_their_numbers(tmp_path, 
     runtime = lambda: Runtime("tools:test", docker=engine.docker, platform_name="linux")  # noqa: E731
     _template(tmp_path / "numbered.docx", True)
     (tmp_path / "a.md").write_text("# 1. Introduction\n\nText.\n\n## 1.1 Scope\n\nMore.\n", encoding="utf-8")
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "documents:\n  a:\n    sources: [a.md]\n    outputs:\n      docx: {template: numbered.docx}\n", encoding="utf-8"
     )
-    config = load_config(tmp_path / "py-doc.yml")
+    config = load_config(tmp_path / "techwright.yml")
     (out,) = build_document(config, config.documents["a"], ["docx"], runtime=runtime)
     headings = [p.text for p in Document(str(out)).paragraphs if p.style.name.startswith("Heading")]
     assert headings == ["Introduction", "Scope"]

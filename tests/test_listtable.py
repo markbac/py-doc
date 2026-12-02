@@ -16,14 +16,14 @@ from docx.oxml.ns import nsdecls, qn
 from docx.shared import Cm
 from PIL import Image
 
-from py_doc.config import Source
-from py_doc.directives import DirectiveError, check, expand
-from py_doc.listtable import _wrap
-from py_doc.pandoc.reference import DEFAULT_TEXT_WIDTH_CM
-from py_doc.pandoc.source import join_sources
-from py_doc.report import BuildReport
+from techwright.config import Source
+from techwright.directives import DirectiveError, check, expand
+from techwright.listtable import _wrap
+from techwright.pandoc.reference import DEFAULT_TEXT_WIDTH_CM
+from techwright.pandoc.source import join_sources
+from techwright.report import BuildReport
 
-LUA = Path(__file__).parent.parent / "src" / "py_doc" / "pandoc" / "resources" / "listtable.lua"
+LUA = Path(__file__).parent.parent / "src" / "techwright" / "pandoc" / "resources" / "listtable.lua"
 
 SAMPLE = """Before.
 
@@ -280,8 +280,8 @@ def test_a_narrow_first_column_is_about_five_percent(docx):
 
 
 def test_lint_reads_each_cell_paragraph_as_prose_of_its_own():
-    from py_doc.lint.text import segments
-    from py_doc.markdown import parse
+    from techwright.lint.text import segments
+    from techwright.markdown import parse
 
     found = [
         s.text.strip() for s in segments(parse("[[LISTTABLE]]\n| 1 | One.<br>- Two |\n| 2 | {bg=E8F5E9} Three |\n"))
@@ -317,7 +317,7 @@ def test_a_rich_header_row_is_a_header_and_the_other_rows_may_split(rich_docx):
     assert rows[0].find(f"{qn('w:trPr')}/{qn('w:cantSplit')}") is not None
     assert rows[0].xpath(".//w:r/w:rPr/w:color[@w:val='FFFFFF']")
     assert all(row.find(f"{qn('w:trPr')}/{qn('w:cantSplit')}") is None for row in rows[1:])
-    assert not rich_docx.element.body.xpath('.//w:bookmarkStart[@w:name="_PyDocRichTable"]')
+    assert not rich_docx.element.body.xpath('.//w:bookmarkStart[@w:name="_TechwrightRichTable"]')
 
 
 def test_merged_cells_reach_word(rich_docx):
@@ -492,7 +492,7 @@ def test_a_cell_style_gives_word_shading_and_alignment(nested_docx):
     outer = next(t for t in nested_docx.tables if t.cell(0, 0).text == "Part")._tbl
     board = _cells(outer)[2]
     assert board.xpath("w:tcPr/w:shd/@w:fill") == ["FFF2CC"] and board.xpath("w:tcPr/w:vAlign/@w:val") == ["center"]
-    assert not nested_docx.element.body.xpath('.//w:bookmarkStart[starts-with(@w:name, "_PyDoc")]')
+    assert not nested_docx.element.body.xpath('.//w:bookmarkStart[starts-with(@w:name, "_Techwright")]')
 
 
 def test_header_cells_are_shaded_so_their_white_text_shows(nested_docx):
@@ -514,10 +514,10 @@ def test_a_picture_in_an_ordinary_table_fits_its_column(nested_docx):
 
 
 def test_a_header_takes_the_colour_of_its_table_style():
-    from py_doc.pandoc.docx_post import HEADER_FILL, _header_fill
+    from techwright.pandoc.docx_post import HEADER_FILL, _header_fill
 
     style = Document().styles["Table Grid"]
-    assert _header_fill(style) == HEADER_FILL, "py-doc's own Table Grid has no header colour"
+    assert _header_fill(style) == HEADER_FILL, "techwright's own Table Grid has no header colour"
     style.element.append(
         parse_xml(
             f'<w:tblStylePr {nsdecls("w")} w:type="firstRow"><w:tcPr>'

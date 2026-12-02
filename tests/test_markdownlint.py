@@ -8,12 +8,12 @@ from pathlib import Path
 import pytest
 from fake_engine import install
 
-from py_doc.app import main
-from py_doc.errors import ConversionError
-from py_doc.lint import DocLinter
-from py_doc.lint.config import LintConfig, MarkdownlintSettings
-from py_doc.lint.mdlint import parse_findings, run_markdownlint
-from py_doc.runtime import Runtime
+from techwright.app import main
+from techwright.errors import ConversionError
+from techwright.lint import DocLinter
+from techwright.lint.config import LintConfig, MarkdownlintSettings
+from techwright.lint.mdlint import parse_findings, run_markdownlint
+from techwright.runtime import Runtime
 
 needs_tool = pytest.mark.skipif(shutil.which("markdownlint-cli2") is None, reason="markdownlint-cli2 is not installed")
 
@@ -41,7 +41,7 @@ def test_findings_are_parsed_from_the_tool_output():
 def runtime(tmp_path, monkeypatch):
     engine = install(tmp_path, monkeypatch, mode="host")
     box = Runtime("tools:test", docker=engine.docker, platform_name="linux")
-    monkeypatch.setattr("py_doc.lint.cli.connect", lambda settings: box)
+    monkeypatch.setattr("techwright.lint.cli.connect", lambda settings: box)
     return lambda: box
 
 
@@ -105,7 +105,7 @@ def test_configured_without_a_runtime_is_an_error(docs):
 @needs_tool
 class TestCommand:
     def setup(self, docs, tmp_path, extra):
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             "lint:\n  rules: {DOC001: off, DOC002: off, DOC003: off}\n  markdownlint:\n    config: {default: false, MD004: {style: dash}}\n"
             + extra
             + "documents:\n  d: {sources: [docs/a.md]}\n",
@@ -125,11 +125,11 @@ class TestCommand:
         assert main(["lint", "docs", "--strict"]) == 1
         self.setup(docs, tmp_path, "")
         text = (
-            (tmp_path / "py-doc.yml")
+            (tmp_path / "techwright.yml")
             .read_text()
             .replace("MD004: {style: dash}}", "MD004: {style: dash}}\n    severity: error")
         )
-        (tmp_path / "py-doc.yml").write_text(text, encoding="utf-8")
+        (tmp_path / "techwright.yml").write_text(text, encoding="utf-8")
         assert main(["lint", "docs"]) == 1
 
     def test_structure_and_markdownlint_findings_share_the_exit_status(
@@ -146,12 +146,12 @@ class TestCommand:
         assert "s/star" in out and "MD004" in out and out.count("[SUMMARY]") == 1
 
     def test_the_container_being_unavailable_is_status_2(self, docs, tmp_path, monkeypatch, capsys):
-        from py_doc.errors import EnvironmentProblem
+        from techwright.errors import EnvironmentProblem
 
         def down(settings):
             raise EnvironmentProblem("Docker is not running")
 
-        monkeypatch.setattr("py_doc.lint.cli.connect", down)
+        monkeypatch.setattr("techwright.lint.cli.connect", down)
         self.setup(docs, tmp_path, "")
         monkeypatch.chdir(tmp_path)
         assert main(["lint", "docs"]) == 2

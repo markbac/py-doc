@@ -1,9 +1,9 @@
-# Made by `py-doc site init`. Change anything here: py-doc writes only the pages (a folder per document
-# under docs/) and the navigation (py-doc-nav.yml, taken in by INHERIT). A nav: here replaces that one.
-INHERIT: py-doc-nav.yml
-site_name: "py-doc"
-site_url: https://markbac.github.io/py-doc/
-repo_url: https://github.com/markbac/py-doc
+# Made by `techwright site init`. Change anything here: techwright writes only the pages (a folder per document
+# under docs/) and the navigation (techwright-nav.yml, taken in by INHERIT). A nav: here replaces that one.
+INHERIT: techwright-nav.yml
+site_name: "techwright"
+site_url: https://markbac.github.io/techwright/
+repo_url: https://github.com/markbac/techwright
 docs_dir: docs
 site_dir: build
 theme:

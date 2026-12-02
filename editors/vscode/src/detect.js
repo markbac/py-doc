@@ -3,12 +3,12 @@
 const { asText } = require('./text');
 const { splitFrontMatter } = require('./frontmatter');
 
-// Front matter keys only a poster has (see py_doc/poster_settings.py)
+// Front matter keys only a poster has (see techwright/poster_settings.py)
 const POSTER_KEYS = ['paper', 'byline', 'orientation', 'theme', 'columns', 'width', 'colours', 'palette', 'embed_fonts', 'logo'];
 const SLIDE_DIVS = /^:{3,4}\s*\{?\.?(columns|column|notes|incremental)\}?\s*$/;
 
 /**
- * Which py-doc command a Markdown file is for: 'poster', 'slides' or 'docx'.
+ * Which techwright command a Markdown file is for: 'poster', 'slides' or 'docx'.
  * Decided from the front matter, then from blocks only a deck has (columns, speaker notes, incremental lists).
  * The live preview runs this command when the file does not name one.
  */

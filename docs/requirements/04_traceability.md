@@ -35,7 +35,7 @@ title: Traceability
 | FR-140 to FR-143, QR-040 to QR-043 | `runtime/`, `tools_cli.py` | `test_runtime.py`, `test_image.py`, `test_setup.py`, `test_doctor.py`, `test_platform.py` |
 | QR-102 | `cli.py`, `slides_cli.py`, `pydoc2docx`, `pydoc2slides`, `pydoclint` | `test_compat.py` |
 | QR-123 | `_logging.py` | `test_logging.py`, `test_logging_policy.py` |
-| QR-103 | `py-doc.yml`, `docs/` | `py-doc lint docs --strict` and `py-doc build` in CI |
+| QR-103 | `techwright.yml`, `docs/` | `techwright lint docs --strict` and `techwright build` in CI |
 
 ## Open issues
 
@@ -43,23 +43,23 @@ The issues of the repository, as reviewed on 18 October 2026, and the requiremen
 
 | Issue | Title | Requirements | State |
 |---|---|---|---|
-| #3 | Merge py-doc2docx, py-doc2slides and py-doclint into a py-doc toolset | FR-001, FR-048, FR-100, QR-102 | Done and closed: one `py-doc` command and package, old names kept. `render docx` became `docx`, and `init` now exists |
-| #4 | Canonical py-doc.yml configuration model | FR-001 to FR-005, FR-009, FR-010, FR-120 | Done: documents, collections, bundles, outputs, lint and site. Only `content` is reserved, for the generators (#18) |
-| #11 | Configurable lint rules in py-doc.yml | FR-101, FR-102, FR-106 | Done: rules, severities, glossary, phrases, acronyms, structure rules, heading, link and alt-text rules, and `lint.limits` |
+| #3 | Merge py-doc2docx, py-doc2slides and py-doclint into a techwright toolset | FR-001, FR-048, FR-100, QR-102 | Done and closed: one `techwright` command and package, old names kept. `render docx` became `docx`, and `init` now exists |
+| #4 | Canonical techwright.yml configuration model | FR-001 to FR-005, FR-009, FR-010, FR-120 | Done: documents, collections, bundles, outputs, lint and site. Only `content` is reserved, for the generators (#18) |
+| #11 | Configurable lint rules in techwright.yml | FR-101, FR-102, FR-106 | Done: rules, severities, glossary, phrases, acronyms, structure rules, heading, link and alt-text rules, and `lint.limits` |
 | #12 | Complete acronym linting | FR-105 | Done: length, allow-list, `require_definition`, `scope` (file or document), `suggestion` and severity |
 | #14 | HTML renderer and PDF output pipeline | FR-042, FR-043 | Done and closed: pandoc HTML and XeLaTeX PDF, with templates and per-document settings |
 | #15 | Multiple documents, collections and combined bundles | FR-004, FR-009 | Done: many documents, shared sources, `collections` and `bundles`, built side by side |
-| #16 | MkDocs project integration and scaffolding | FR-120 to FR-124 | Done and closed: `py-doc site` with `engine: mkdocs` |
-| #17 | Astro + Starlight project integration and scaffolding | FR-120 to FR-124 | Done and closed: `py-doc site` with `engine: starlight` |
-| #18 | Configurable content generators | FR-010 | Done: `content.generators` with glossary, documents, toc, `adr-index`, requirements, `openapi`, `asyncapi`, `python-api`, diagram, command and python types, entry points for other packages, and `py-doc generate` |
-| #19 | Unified build pipeline and CI integration | FR-011, FR-046, FR-104 | Done: `py-doc build` runs generators, lint, documents and bundles, the site and an output check, with steps in the JSON report and SARIF lint output |
+| #16 | MkDocs project integration and scaffolding | FR-120 to FR-124 | Done and closed: `techwright site` with `engine: mkdocs` |
+| #17 | Astro + Starlight project integration and scaffolding | FR-120 to FR-124 | Done and closed: `techwright site` with `engine: starlight` |
+| #18 | Configurable content generators | FR-010 | Done: `content.generators` with glossary, documents, toc, `adr-index`, requirements, `openapi`, `asyncapi`, `python-api`, diagram, command and python types, entry points for other packages, and `techwright generate` |
+| #19 | Unified build pipeline and CI integration | FR-011, FR-046, FR-104 | Done: `techwright build` runs generators, lint, documents and bundles, the site and an output check, with steps in the JSON report and SARIF lint output |
 | #41 | Documentation quality checks beyond current lint rules | FR-106 | Done: DOC005 to DOC013 (heading jumps, broken links, alt text, long sentences and headings, repeated headings, unclosed fences, required sections, terminology) and glossary checks |
-| #42 | py-doc init and project scaffolding | FR-006, FR-007 | Done. Can be closed |
-| #43 | Documentation analysis and semantic diff tools | FR-012, FR-107, FR-108 | Done: `py-doc stats`, `py-doc check` and `py-doc diff` (by section, with Git revisions), beside `doctor` |
+| #42 | techwright init and project scaffolding | FR-006, FR-007 | Done. Can be closed |
+| #43 | Documentation analysis and semantic diff tools | FR-012, FR-107, FR-108 | Done: `techwright stats`, `techwright check` and `techwright diff` (by section, with Git revisions), beside `doctor` |
 | #44 | Front matter and document metadata | FR-005 | Done: front matter reaches every format, and the site pages carry the description, number, version and status |
 | #47 | Machine-readable lint and build output | FR-046, FR-104 | Done: lint output as text, CSV, GitHub annotations, JSON and SARIF, and the JSON build report |
 | #48 | Site navigation from document metadata | FR-122 | Done: navigation from the documents, their titles and order, `site.groups`, and a hand-made navigation kept |
-| #149 | HTML posters from Markdown: py-doc poster, themes and orientation | FR-130 to FR-135 | Done: `py-doc poster`, portrait and landscape, columns, built-in and file themes, examples |
+| #149 | HTML posters from Markdown: techwright poster, themes and orientation | FR-130 to FR-135 | Done: `techwright poster`, portrait and landscape, columns, built-in and file themes, examples |
 | #150 | Poster: full-width sections | FR-137 | Done: `{.wide}` on a section heading, and `{colour=}` for its heading bar |
 | #151 | Poster: callout types, timeline, trend stats and references | FR-136, FR-137 | Done: callouts in both spellings, `timeline`, trends in the `{.stats}` strip, a `{.references}` list, and `chart` |
 | #152 | Poster: QR code and partner logos in the footer | FR-137 | Done: `footer.qr`, `footer.logos`, and a `qr` block |
@@ -68,10 +68,10 @@ The issues of the repository, as reviewed on 18 October 2026, and the requiremen
 | #192 | Roadmap: poster visualisation plan | FR-163 to FR-173, FR-144 | Open: the plan. Phases 0 and 1 are done in #208, and every P0, P1 and P2 issue after it |
 | #178, #193, #194, #196 to #199, #202, #205, #206 | The phase 0 and phase 1 issues of the plan | FR-162 to FR-170, FR-144 | Done in #208 (the stretch items of #206, and sky maps of #202, are left) |
 | #195 | Theme and document the container's diagrams | FR-168 | Done: the themes in #208, then the icon packs logos, tabler, mdi and wi, offline |
-| #190 | `py-doc diagram`, standalone images | FR-169 | Done: phase 1 in #208, then PDF, WebP, `--dpi`, cards, `render_diagram()` and `--watch` |
+| #190 | `techwright diagram`, standalone images | FR-169 | Done: phase 1 in #208, then PDF, WebP, `--dpi`, cards, `render_diagram()` and `--watch` |
 | #200 | Engineering structure diagrams | FR-172 | Done: `bowtie`, `fault-tree`, `gsn`, `kmap`, `plc-ladder`, `structogram`, `n2`, `idef0` and `vsm` |
 | #201 | Icons and illustrations from open-licensed sets | FR-171 | Done: `icon=` from four packs and a project folder, credits, the licence list, and a guide to finding pictures |
-| #207 | An HTML deck output from the same Markdown | FR-173 | Done: `py-doc slides -f html` and `deck: true`, with a presenter view, PDF and sites |
+| #207 | An HTML deck output from the same Markdown | FR-173 | Done: `techwright slides -f html` and `deck: true`, with a presenter view, PDF and sites |
 | #203, #204 | Phase 3 of the plan (P3): reference data and the science backlog | None yet | Open |
 | #224 to #229 | Live preview in Wave Terminal: the pane, the widget, doctor, `update.ps1` and the guide | FR-174 to FR-176 | Done |
 
@@ -87,7 +87,7 @@ The 91 closed issues, checked on 13 October 2026 against the code, the tests and
 | #49, #72 | The code of an unclosed fence was kept, but as text and without the warning the issues asked for. A warning that names the file and line is added |
 | #53 | Seven or more `#` became a level 7 heading under pandoc. Such a line is now text, as in CommonMark |
 | #60 | A template's body text is kept before the document when the template has no `[[INSERTCONTENT]]` line, as #117 decided. That was silent. A warning now names the text and says how to place the document |
-| #93 | Each rule of the `PyDoc` style now has a test that it flags a bad line and leaves a good one, which found the passive-voice rule missing irregular verbs. The repository's documentation lints with no findings |
+| #93 | Each rule of the `Techwright` style now has a test that it flags a bad line and leaves a good one, which found the passive-voice rule missing irregular verbs. The repository's documentation lints with no findings |
 | #96 | The end-to-end test with the real `structurizr-cli` was missing. It is added, and CI installs the pinned CLI to run it |
 | #104 | The note that `Setup-DocTools.ps1` is no longer needed is added to the reference chapter |
 | #117 | Done. The template-body choice it made is recorded under #60 |

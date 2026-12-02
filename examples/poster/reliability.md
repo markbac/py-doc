@@ -8,7 +8,7 @@ theme: print
 paper: a0
 columns: 3
 split: 3, 3
-conditions: {internal: false}  # the public version; py-doc.yml builds the internal one
+conditions: {internal: false}  # the public version; techwright.yml builds the internal one
 header: {align: left, logo: right}
 logo: brand/logo.svg
 footer:

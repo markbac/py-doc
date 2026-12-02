@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from py_doc import poster_math
-from py_doc.lint.text import _mask
-from py_doc.poster_blocks import MD, Ctx, PosterError, block_html, inline, parse_opts
-from py_doc.poster_themes import Theme, load_theme
+from techwright import poster_math
+from techwright.lint.text import _mask
+from techwright.poster_blocks import MD, Ctx, PosterError, block_html, inline, parse_opts
+from techwright.poster_themes import Theme, load_theme
 
 
 def ctx():

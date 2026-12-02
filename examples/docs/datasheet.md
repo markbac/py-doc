@@ -7,13 +7,13 @@ version: "{{version}}"
 status: Draft
 classification: Public
 document_number: SN-DS-001
-description: Electrical and protocol data for the SN-100, drawn with every diagram type py-doc supports.
+description: Electrical and protocol data for the SN-100, drawn with every diagram type techwright supports.
 ---
 
 # Datasheet overview
 
 The SN-100 measures temperature and humidity. This datasheet shows the diagram types that
-`py-doc` draws. Each one is a fenced block, so the diagram stays in the Markdown and is drawn at
+`techwright` draws. Each one is a fenced block, so the diagram stays in the Markdown and is drawn at
 build time.
 
 ## Specification

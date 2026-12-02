@@ -1,7 +1,7 @@
 """The page script of a poster, run in Chromium: column balancing, sections that flow, and the fit to the paper.
 
-A browser is found in this order: ``PY_DOC_CHROMIUM`` (a path), Playwright's own Chromium, then an installed
-Chrome. Without one the tests are skipped, unless ``PY_DOC_BROWSER_TESTS=1`` (as in CI) makes that a failure.
+A browser is found in this order: ``TECHWRIGHT_CHROMIUM`` (a path), Playwright's own Chromium, then an installed
+Chrome. Without one the tests are skipped, unless ``TECHWRIGHT_BROWSER_TESTS=1`` (as in CI) makes that a failure.
 """
 
 from __future__ import annotations
@@ -11,9 +11,9 @@ import textwrap
 
 import pytest
 
-from py_doc.poster import build
+from techwright.poster import build
 
-if os.environ.get("PY_DOC_BROWSER_TESTS") == "1":
+if os.environ.get("TECHWRIGHT_BROWSER_TESTS") == "1":
     import playwright.sync_api as playwright  # in CI a missing Playwright is a failure, not a skip
 else:
     playwright = pytest.importorskip("playwright.sync_api", reason="playwright is not installed")
@@ -24,8 +24,8 @@ WORDS = "The node wakes, measures, sends and goes back to sleep. "
 @pytest.fixture(scope="module")
 def browser():
     attempts = []
-    if os.environ.get("PY_DOC_CHROMIUM"):
-        attempts.append({"executable_path": os.environ["PY_DOC_CHROMIUM"]})
+    if os.environ.get("TECHWRIGHT_CHROMIUM"):
+        attempts.append({"executable_path": os.environ["TECHWRIGHT_CHROMIUM"]})
     attempts += [{}, {"channel": "chrome"}]
     with playwright.sync_playwright() as pw:
         errors = []
@@ -36,7 +36,7 @@ def browser():
             except playwright.Error as exc:
                 errors.append(str(exc).splitlines()[0])
         else:
-            if os.environ.get("PY_DOC_BROWSER_TESTS") == "1":
+            if os.environ.get("TECHWRIGHT_BROWSER_TESTS") == "1":
                 pytest.fail(f"no browser for the poster tests: {'; '.join(errors)}")
             pytest.skip("no Chromium or Chrome for the poster tests")
         yield found

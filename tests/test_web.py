@@ -1,4 +1,4 @@
-"""py-doc web: the workspace's file operations, uploads, jobs, lint and previews, without a container."""
+"""techwright web: the workspace's file operations, uploads, jobs, lint and previews, without a container."""
 
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ pytest.importorskip("multipart")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from py_doc.web.app import Settings, create_app  # noqa: E402
-from py_doc.web.jobs import JobManager  # noqa: E402
-from py_doc.web.preview import PreviewManager  # noqa: E402
-from py_doc.web.workspace import Workspace, WorkspaceError  # noqa: E402
+from techwright.web.app import Settings, create_app  # noqa: E402
+from techwright.web.jobs import JobManager  # noqa: E402
+from techwright.web.preview import PreviewManager  # noqa: E402
+from techwright.web.workspace import Workspace, WorkspaceError  # noqa: E402
 
 # A renderer for previews: copies the Markdown into a page, or fails when it says FAIL
 FAKE_RENDER = """
@@ -101,10 +101,10 @@ def test_projects_and_tree(client):
 
 
 def test_the_servers_own_files_are_not_listed(client, root):
-    (root / "demo" / ".py-doc" / "web").mkdir(parents=True)
+    (root / "demo" / ".techwright" / "web").mkdir(parents=True)
     (root / "demo" / ".git").mkdir()
     names = [c["name"] for c in client.get("/api/tree", params={"path": "demo"}).json()["children"]]
-    assert ".py-doc" not in names and ".git" not in names
+    assert ".techwright" not in names and ".git" not in names
 
 
 def test_read_save_and_refuse_outside(client, root):
@@ -163,11 +163,11 @@ def make_zip(entries: dict[str, bytes]) -> bytes:
 
 
 def test_zip_is_unpacked_without_its_one_top_folder(client, root):
-    data = make_zip({"my-docs/py-doc.yml": b"documents: {}\n", "my-docs/docs/a.md": b"# A\n", "__MACOSX/x": b""})
+    data = make_zip({"my-docs/techwright.yml": b"documents: {}\n", "my-docs/docs/a.md": b"# A\n", "__MACOSX/x": b""})
     response = client.post("/api/upload", data={"folder": "demo", "unzip": "true"},
                            files=[("files", ("my-docs.zip", data))])  # fmt: skip
     assert response.is_success, response.text
-    assert (root / "demo" / "py-doc.yml").is_file() and (root / "demo" / "docs" / "a.md").is_file()
+    assert (root / "demo" / "techwright.yml").is_file() and (root / "demo" / "docs" / "a.md").is_file()
     assert not (root / "demo" / "__MACOSX").exists()
 
 
@@ -195,7 +195,7 @@ def test_raw_files_are_sandboxed(client):
 
 
 def test_the_page_and_its_assets(client):
-    assert "py-doc" in client.get("/").text
+    assert "techwright" in client.get("/").text
     assert (
         client.get("/static/app.js").headers["content-type"].startswith(("application/javascript", "text/javascript"))
     )
@@ -250,7 +250,7 @@ def test_lint_reports_issues_by_workspace_path(client, root):
 
 def test_build_needs_a_config(client):
     response = client.post("/api/build", json={"project": "demo"})
-    assert response.status_code == 400 and "py-doc.yml" in response.json()["error"]
+    assert response.status_code == 400 and "techwright.yml" in response.json()["error"]
 
 
 def test_convert_only_markdown(client):
@@ -263,7 +263,7 @@ def test_preview_builds_again_on_save_and_keeps_the_last_good_page(client):
     first = wait_preview(client, status["id"], 1)
     assert first["version"] == 1 and first["error"] is None
     page = client.get(f"/preview/{status['id']}")
-    assert "<p>preview-deck</p>" in page.text and "pydocScroll" in page.text
+    assert "<p>preview-deck</p>" in page.text and "techwrightScroll" in page.text
     assert "sandbox" in page.headers["content-security-policy"]
 
     client.put("/api/file", json={"path": "demo/guide.md", "text": "# Guide\n\nChanged.\n"})
@@ -287,35 +287,37 @@ def test_preview_of_a_file_in_another_project_is_not_rebuilt(client, root, previ
 
 
 def test_web_command_is_listed():
-    from py_doc.app import _DELEGATES
+    from techwright.app import _DELEGATES
 
     assert "web" in _DELEGATES
 
 
 def test_render_rejects_unknown_kinds(capsys):
-    from py_doc.web.render import main
+    from techwright.web.render import main
 
     assert main(["exe", "a.md", "b"]) == 2
     assert "usage" in capsys.readouterr().err
 
 
 def test_static_files_are_packaged():
-    folder = Path(__file__).resolve().parents[1] / "src" / "py_doc" / "web" / "static"
+    folder = Path(__file__).resolve().parents[1] / "src" / "techwright" / "web" / "static"
     assert {p.name for p in folder.iterdir()} >= {"index.html", "app.js", "app.css"}
 
 
-# --- the editor's py-doc highlighting -----------------------------------------------------------------
+# --- the editor's techwright highlighting -----------------------------------------------------------------
 
 ROOT = Path(__file__).resolve().parents[1]
-MODE = (ROOT / "src" / "py_doc" / "web" / "static" / "pydoc-mode.js").read_text(encoding="utf-8")
-GRAMMAR = json.loads((ROOT / "editors" / "vscode" / "syntaxes" / "pydoc.markdown.tmLanguage.json").read_text("utf-8"))
+MODE = (ROOT / "src" / "techwright" / "web" / "static" / "techwright-mode.js").read_text(encoding="utf-8")
+GRAMMAR = json.loads(
+    (ROOT / "editors" / "vscode" / "syntaxes" / "techwright.markdown.tmLanguage.json").read_text("utf-8")
+)
 
 
 def js_pattern(name: str) -> str:
     import re
 
     found = re.search(rf"const {name} = /(.+)/i?;", MODE)
-    assert found, f"{name} is not in pydoc-mode.js"
+    assert found, f"{name} is not in techwright-mode.js"
     return found.group(1)
 
 
@@ -344,19 +346,19 @@ def test_the_diagram_modes_are_up_to_date_with_the_vscode_grammars():
     spec = importlib.util.spec_from_file_location("web_editor_modes", ROOT / "scripts" / "web_editor_modes.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    written = (ROOT / "src" / "py_doc" / "web" / "static" / "diagram-modes.js").read_text(encoding="utf-8")
+    written = (ROOT / "src" / "techwright" / "web" / "static" / "diagram-modes.js").read_text(encoding="utf-8")
     assert written == module.render(), "run: python scripts/web_editor_modes.py"
     fences = module.fence_names()
-    assert fences["mermaid"] == "pydoc-mermaid" and fences["puml"] == "pydoc-plantuml"
-    assert fences["vega-lite"] == "application/json" and fences["chart"] == "pydoc-block"
-    assert fences["bpmnt"] == "pydoc-bpmnt" and fences["archt"] == "pydoc-archt"
+    assert fences["mermaid"] == "techwright-mermaid" and fences["puml"] == "techwright-plantuml"
+    assert fences["vega-lite"] == "application/json" and fences["chart"] == "techwright-block"
+    assert fences["bpmnt"] == "techwright-bpmnt" and fences["archt"] == "techwright-archt"
 
 
 def test_the_default_port_is_8888(monkeypatch, tmp_path):
-    import py_doc.web.cli as web_cli
+    import techwright.web.cli as web_cli
 
     seen = {}
-    monkeypatch.delenv("PYDOC_WEB_PORT", raising=False)
+    monkeypatch.delenv("TECHWRIGHT_WEB_PORT", raising=False)
     monkeypatch.setattr("uvicorn.run", lambda app, host, port, log_level: seen.update(host=host, port=port))
     assert web_cli.run_web(["--root", str(tmp_path / "ws"), "-q"]) == 0
     assert seen == {"host": "127.0.0.1", "port": 8888}
@@ -367,7 +369,7 @@ def test_the_default_port_is_8888(monkeypatch, tmp_path):
 
 def test_example_projects_are_offered_and_copied(client, root):
     offered = {s["name"]: s for s in client.get("/api/samples").json()}
-    assert set(offered) == {"py-doc-docs", "sensor-node-examples", "poster-showcase", "poster-examples"}
+    assert set(offered) == {"techwright-docs", "sensor-node-examples", "poster-showcase", "poster-examples"}
     assert not offered["poster-examples"]["installed"]
 
     first = client.post("/api/samples", json={"name": "poster-examples"}).json()
@@ -382,12 +384,12 @@ def test_example_projects_are_offered_and_copied(client, root):
 
 
 def test_the_documentation_sample_builds_from_its_own_config(client, root):
-    client.post("/api/samples", json={"name": "py-doc-docs"})
-    project = root / "py-doc-docs"
-    assert (project / "py-doc.yml").is_file() and (project / "docs" / "guide" / "00_introduction.md").is_file()
-    from py_doc.config import load_config
+    client.post("/api/samples", json={"name": "techwright-docs"})
+    project = root / "techwright-docs"
+    assert (project / "techwright.yml").is_file() and (project / "docs" / "guide" / "00_introduction.md").is_file()
+    from techwright.config import load_config
 
-    config = load_config(project / "py-doc.yml")
+    config = load_config(project / "techwright.yml")
     files = [project / s.file for d in config.documents.values() for s in d.sources if s.file]
     assert len(files) > 20 and all(path.is_file() for path in files)
 
@@ -396,7 +398,7 @@ def test_the_showcase_is_its_own_project_not_part_of_the_examples(client, root):
     client.post("/api/samples", json={"name": "sensor-node-examples"})
     client.post("/api/samples", json={"name": "poster-showcase"})
     assert not (root / "sensor-node-examples" / "showcase").exists()
-    assert (root / "poster-showcase" / "py-doc.yml").is_file()
+    assert (root / "poster-showcase" / "techwright.yml").is_file()
     assert (root / "poster-showcase" / "brands" / "nimbus" / "logo.svg").is_file()
     assert not (root / "poster-showcase" / "build").exists()
 
@@ -418,23 +420,23 @@ def test_previews_can_be_shown_dark(client):
     assert "Building the preview" in waiting.text and "t=dark" in waiting.text
     wait_preview(client, status["id"], 1)
     page = client.get(f"/preview/{status['id']}").text
-    assert "pydoc-dark" in page and "pydocDark" in page and "invert(1)" in page
+    assert "techwright-dark" in page and "techwrightDark" in page and "invert(1)" in page
 
 
 # --- previews in their project, and the preview worker ---------------------------------------------------
 
 
 def test_a_file_is_previewed_with_its_documents_settings(tmp_path):
-    """slides.md has [[IF: internal]]: the condition is set by the deck document in py-doc.yml, not the file."""
+    """slides.md has [[IF: internal]]: the condition is set by the deck document in techwright.yml, not the file."""
     import shutil
 
-    from py_doc.web.render import context
+    from techwright.web.render import context
 
     project = tmp_path / "examples"
-    shutil.copytree(ROOT / "examples", project, ignore=shutil.ignore_patterns("build", ".py-doc"))
+    shutil.copytree(ROOT / "examples", project, ignore=shutil.ignore_patterns("build", ".techwright"))
     found = context(project / "docs" / "deck" / "slides.md")
     assert found.conditions == {"internal": False} and found.variables == {"version": "1.0"}
-    poster = context(project / "poster" / "landscape.md")  # commissioning: branded in py-doc.yml
+    poster = context(project / "poster" / "landscape.md")  # commissioning: branded in techwright.yml
     assert poster.poster and "theme" in poster.poster
     (project / "docs" / "notes.md").write_text("# Notes\n", encoding="utf-8")
     loose = context(project / "docs" / "notes.md")  # in no document: the settings of every document
@@ -442,7 +444,7 @@ def test_a_file_is_previewed_with_its_documents_settings(tmp_path):
 
 
 def test_a_file_outside_any_project_has_no_settings(tmp_path):
-    from py_doc.web.render import context
+    from techwright.web.render import context
 
     (tmp_path / "a.md").write_text("# A\n", encoding="utf-8")
     found = context(tmp_path / "a.md")
@@ -450,13 +452,13 @@ def test_a_file_outside_any_project_has_no_settings(tmp_path):
 
 
 def test_the_worker_answers_each_request_and_keeps_going():
-    from py_doc.web.render import REPLY, serve
+    from techwright.web.render import REPLY, serve
 
     def build(kind, source, output):
         if "bad" in str(source):
             raise ValueError("the diagram on line 3 did not draw")
         print("drawing", kind)
-        logging.getLogger("py_doc.test").info("Running pandoc")
+        logging.getLogger("techwright.test").info("Running pandoc")
         return output
 
     import io
@@ -478,7 +480,7 @@ def test_the_worker_answers_each_request_and_keeps_going():
 
 
 def test_a_project_is_exported_as_one_pdf(client, root):
-    (root / "demo" / "py-doc.yml").write_text("documents:\n  guide:\n    sources: [guide.md]\n", encoding="utf-8")
+    (root / "demo" / "techwright.yml").write_text("documents:\n  guide:\n    sources: [guide.md]\n", encoding="utf-8")
     job = client.post("/api/build", json={"project": "demo", "combine": True}).json()
     command = client.app.state.jobs.get(job["id"]).command
     assert job["title"] == "demo as one PDF"

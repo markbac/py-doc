@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from py_doc.diagrams import BY_FENCE
-from py_doc.poster_blocks import (
+from techwright.diagrams import BY_FENCE
+from techwright.poster_blocks import (
     mermaid_init,
     series_colours,
     sized_svg,
@@ -13,7 +13,7 @@ from py_doc.poster_blocks import (
     with_plantuml_skin,
     with_vega_config,
 )
-from py_doc.poster_themes import Theme
+from techwright.poster_themes import Theme
 
 
 def config(theme=None):
@@ -60,7 +60,7 @@ def test_vega_config_uses_the_theme_font():
 def test_a_single_mark_is_never_the_print_theme_s_light_box_colour():
     from pathlib import Path
 
-    from py_doc.diagrams.blocks import theme_for
+    from techwright.diagrams.blocks import theme_for
 
     print_theme = theme_for("print", Path("."))
     config = vega_config(print_theme)

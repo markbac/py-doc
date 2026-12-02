@@ -9,11 +9,11 @@ import pytest
 from fake_engine import install
 from test_diagrams import stub
 
-from py_doc.errors import EnvironmentProblem, ToolFailed
-from py_doc.lint import DocLinter
-from py_doc.lint.archt import parse
-from py_doc.lint.config import LintConfig
-from py_doc.runtime import Runtime
+from techwright.errors import EnvironmentProblem, ToolFailed
+from techwright.lint import DocLinter
+from techwright.lint.archt import parse
+from techwright.lint.config import LintConfig
+from techwright.runtime import Runtime
 
 needs_arch_text = pytest.mark.skipif(shutil.which("arch-text") is None, reason="arch-text is not installed")
 
@@ -106,8 +106,8 @@ def test_bpmnt_and_archt_fences_share_one_container(tmp_path, monkeypatch, doc):
 
 def test_the_fences_folder_is_writable_for_the_scenes_arch_text_writes(doc):
     """arch-text build writes each .excalidraw beside its fence: a read-only mount fails every valid fence."""
-    from py_doc.lint import archt
-    from py_doc.runtime import ToolResult
+    from techwright.lint import archt
+    from techwright.runtime import ToolResult
 
     seen = {}
 
@@ -131,7 +131,7 @@ def test_a_file_without_fences_does_not_start_the_container(doc):
 
 def test_without_the_tool_image_the_fences_are_skipped_with_a_warning(doc, caplog):
     def runtime():
-        raise EnvironmentProblem("The tool image 'py-doc-tools:x' is not built here. Run `py-doc tools build`")
+        raise EnvironmentProblem("The tool image 'techwright-tools:x' is not built here. Run `techwright tools build`")
 
     with caplog.at_level(logging.WARNING):
         report = DocLinter(diagram_runtime=runtime).lint_paths([doc])

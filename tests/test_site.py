@@ -1,4 +1,4 @@
-"""py-doc site: pages, navigation and scaffolds for MkDocs and Astro + Starlight."""
+"""techwright site: pages, navigation and scaffolds for MkDocs and Astro + Starlight."""
 
 from __future__ import annotations
 
@@ -10,12 +10,12 @@ import pytest
 import yaml
 from PIL import Image
 
-from py_doc.app import main
-from py_doc.config import ConfigError, load_config
-from py_doc.errors import ConversionError
-from py_doc.site import engine_for, generate_site
-from py_doc.site.engines import MKDOCS_NAV, STARLIGHT_SIDEBAR, NavPage, NavSection
-from py_doc.site.pages import MANIFEST, Page, nav_items, slug
+from techwright.app import main
+from techwright.config import ConfigError, load_config
+from techwright.errors import ConversionError
+from techwright.site import engine_for, generate_site
+from techwright.site.engines import MKDOCS_NAV, STARLIGHT_SIDEBAR, NavPage, NavSection
+from techwright.site.pages import MANIFEST, Page, nav_items, slug
 
 needs_sh = pytest.mark.skipif(shutil.which("sh") is None, reason="the pages are converted by a shell script")
 
@@ -101,7 +101,7 @@ def test_a_target_config_inherits_the_navigation_through_mkdocs_yml(tmp_path):
     assert engine.check("mkdocs.tarf.yml") == []
     assert engine.site_dir("mkdocs.tarf.yml") == tmp_path / "build-tarf" and engine.site_dir() == tmp_path / "build"
     (tmp_path / "mkdocs.alone.yml").write_text("site_name: alone\n", encoding="utf-8")
-    assert "INHERIT: py-doc-nav.yml" in engine.check("mkdocs.alone.yml")[0]
+    assert "INHERIT: techwright-nav.yml" in engine.check("mkdocs.alone.yml")[0]
     (tmp_path / "mkdocs.moved.yml").write_text("INHERIT: mkdocs.yml\ndocs_dir: pages\n", encoding="utf-8")
     assert "reads its pages from pages" in engine.check("mkdocs.moved.yml")[0]
     assert "is not there" in engine.check("mkdocs.missing.yml")[0]
@@ -114,7 +114,7 @@ def test_a_new_starlight_site_passes_the_sidebar_to_starlight(tmp_path):
     assert engine.exists() and engine.check() == []
     package = json.loads((tmp_path / "package.json").read_text(encoding="utf-8"))
     assert "@astrojs/starlight" in package["dependencies"] and package["scripts"]["build"] == "astro build"
-    assert "import sidebar from './src/py-doc-sidebar.json'" in (tmp_path / "astro.config.mjs").read_text(
+    assert "import sidebar from './src/techwright-sidebar.json'" in (tmp_path / "astro.config.mjs").read_text(
         encoding="utf-8"
     )
     engine.write_nav([NavSection("Guide", "guide", [])])
@@ -126,7 +126,7 @@ def test_a_new_starlight_site_passes_the_sidebar_to_starlight(tmp_path):
 def test_a_starlight_site_without_the_sidebar_is_told_how(tmp_path):
     (tmp_path / "package.json").write_text('{"dependencies": {"@astrojs/starlight": "1"}}', encoding="utf-8")
     (tmp_path / "astro.config.mjs").write_text("export default {}", encoding="utf-8")
-    assert "py-doc-sidebar.json" in engine_for("starlight", tmp_path).check()[0]
+    assert "techwright-sidebar.json" in engine_for("starlight", tmp_path).check()[0]
 
 
 class _Box:
@@ -178,7 +178,7 @@ def project(tmp_path):
         "# Design\n\n## Flow\n\nBack to the [overview](01_overview.md).\n\n::: {.pagebreak}\n:::\n\nDone.\n",
         encoding="utf-8",
     )
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "project: {name: Sensor}\ndocuments:\n  guide:\n    sources: [docs/01_overview.md, {file: docs/02_design.md, heading_offset: 1, page_break: true}]\n"
         "    variables: {version: '1.0'}\nsite: {engine: ENGINE}\n",
         encoding="utf-8",
@@ -187,9 +187,9 @@ def project(tmp_path):
 
 
 def _site(project, engine_name, pandoc_runtime):
-    text = (project / "py-doc.yml").read_text(encoding="utf-8").replace("ENGINE", engine_name)
-    (project / "py-doc.yml").write_text(text, encoding="utf-8")
-    config = load_config(project / "py-doc.yml")
+    text = (project / "techwright.yml").read_text(encoding="utf-8").replace("ENGINE", engine_name)
+    (project / "techwright.yml").write_text(text, encoding="utf-8")
+    config = load_config(project / "techwright.yml")
     engine_for(engine_name, config.site.dir).scaffold("Sensor")
     return config, lambda: pandoc_runtime
 
@@ -223,14 +223,14 @@ def test_mkdocs_pages_have_admonitions_links_pictures_and_captions(project, pand
 @needs_sh
 def test_the_first_page_links_the_built_downloads(project, pandoc_runtime, caplog):
     text = (
-        (project / "py-doc.yml")
+        (project / "techwright.yml")
         .read_text(encoding="utf-8")
         .replace("site: {engine: ENGINE}", "site: {engine: ENGINE, downloads: [pdf, docx]}")
     )
     text = text.replace(
         "    variables: {version: '1.0'}\n", "    variables: {version: '1.0'}\n    outputs: {docx: {}, pdf: {}}\n"
     )
-    (project / "py-doc.yml").write_text(text, encoding="utf-8")
+    (project / "techwright.yml").write_text(text, encoding="utf-8")
     (project / "build").mkdir()
     (project / "build" / "guide.pdf").write_bytes(b"%PDF-1.7 test")
     config, runtime = _site(project, "mkdocs", pandoc_runtime)
@@ -240,7 +240,7 @@ def test_the_first_page_links_the_built_downloads(project, pandoc_runtime, caplo
     assert "# Overview\n\nDownload: [PDF](downloads/guide.pdf)\n" in overview
     assert (docs / "downloads" / "guide.pdf").read_bytes() == b"%PDF-1.7 test"
     assert "Download" not in (docs / "02-design.md").read_text(encoding="utf-8"), "only the first page links them"
-    assert "guide.docx is not there" in caplog.text and "py-doc build guide" in caplog.text
+    assert "guide.docx is not there" in caplog.text and "techwright build guide" in caplog.text
     assert (
         "docs/guide/downloads/guide.pdf"
         in json.loads((project / "site" / MANIFEST).read_text(encoding="utf-8"))["files"]
@@ -259,12 +259,12 @@ def test_starlight_pages_have_asides_an_order_and_no_repeated_title(project, pan
 
 
 @needs_sh
-def test_a_page_py_doc_did_not_write_is_left_alone(project, pandoc_runtime):
+def test_a_page_techwright_did_not_write_is_left_alone(project, pandoc_runtime):
     config, runtime = _site(project, "mkdocs", pandoc_runtime)
     mine = project / "site" / "docs" / "guide" / "01-overview.md"
     mine.parent.mkdir(parents=True)
     mine.write_text("my own page\n", encoding="utf-8")
-    with pytest.raises(ConversionError, match="py-doc did not write it"):
+    with pytest.raises(ConversionError, match="techwright did not write it"):
         generate_site(config, runtime)
     assert mine.read_text(encoding="utf-8") == "my own page\n"
 
@@ -274,14 +274,14 @@ def test_a_page_whose_source_is_gone_is_removed(project, pandoc_runtime):
     config, runtime = _site(project, "mkdocs", pandoc_runtime)
     generate_site(config, runtime)
     text = (
-        (project / "py-doc.yml")
+        (project / "techwright.yml")
         .read_text(encoding="utf-8")
         .replace(", {file: docs/02_design.md, heading_offset: 1, page_break: true}", "")
     )
-    (project / "py-doc.yml").write_text(text, encoding="utf-8")
-    generate_site(load_config(project / "py-doc.yml"), runtime)
+    (project / "techwright.yml").write_text(text, encoding="utf-8")
+    generate_site(load_config(project / "techwright.yml"), runtime)
     assert not (project / "site" / "docs" / "guide" / "02-design.md").exists()
-    assert (project / "site" / "docs" / "index.md").is_file(), "a page py-doc did not write stays"
+    assert (project / "site" / "docs" / "index.md").is_file(), "a page techwright did not write stays"
 
 
 def _with_posters(project, engine_name):
@@ -289,12 +289,12 @@ def _with_posters(project, engine_name):
     (project / "posters" / "launch.md").write_text("---\ntitle: Launch & go\n---\n## A\n\nText.\n", encoding="utf-8")
     (project / "posters" / "plain.md").write_text("## B\n\nText.\n", encoding="utf-8")
     text = (
-        (project / "py-doc.yml")
+        (project / "techwright.yml")
         .read_text(encoding="utf-8")
         .replace("site: {engine: ENGINE}", "site: {engine: ENGINE, posters: [launch, plain]}")
     )
     text += "posters:\n  launch: {source: posters/launch.md}\n  plain: {source: posters/plain.md}\n  other: {source: posters/plain.md}\n"
-    (project / "py-doc.yml").write_text(text.replace("ENGINE", engine_name), encoding="utf-8")
+    (project / "techwright.yml").write_text(text.replace("ENGINE", engine_name), encoding="utf-8")
     (project / "build").mkdir()
     (project / "build" / "launch.pdf").write_bytes(b"%PDF-1.7 poster")
 
@@ -315,9 +315,11 @@ def test_mkdocs_has_the_posters_of_site_posters_and_a_page_that_links_them(proje
     assert nav[-1] == {"Posters": "posters/index.md"}
     files = json.loads((project / "site" / MANIFEST).read_text(encoding="utf-8"))["files"]
     assert "docs/posters/launch.html" in files and "docs/posters/index.md" in files
-    text = (project / "py-doc.yml").read_text(encoding="utf-8").replace("posters: [launch, plain]", "posters: [plain]")
-    (project / "py-doc.yml").write_text(text, encoding="utf-8")
-    generate_site(load_config(project / "py-doc.yml"), runtime)
+    text = (
+        (project / "techwright.yml").read_text(encoding="utf-8").replace("posters: [launch, plain]", "posters: [plain]")
+    )
+    (project / "techwright.yml").write_text(text, encoding="utf-8")
+    generate_site(load_config(project / "techwright.yml"), runtime)
     assert not (folder / "launch.html").exists(), "a poster no longer listed is removed"
 
 
@@ -336,17 +338,17 @@ def test_starlight_serves_the_posters_from_public(project, pandoc_runtime):
     assert sidebar[-1] == {"label": "Posters", "link": "/posters/"}
 
 
-def test_site_posters_must_be_posters_of_py_doc_yml(tmp_path):
-    (tmp_path / "py-doc.yml").write_text("site: {engine: mkdocs, posters: [nope]}\n", encoding="utf-8")
+def test_site_posters_must_be_posters_of_techwright_yml(tmp_path):
+    (tmp_path / "techwright.yml").write_text("site: {engine: mkdocs, posters: [nope]}\n", encoding="utf-8")
     with pytest.raises(ConfigError, match="site.posters names 'nope', which is not under posters"):
-        load_config(tmp_path / "py-doc.yml")
+        load_config(tmp_path / "techwright.yml")
     (tmp_path / "p.md").write_text("## A\n", encoding="utf-8")
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "documents: {posters: {sources: [p.md]}}\nposters: {a: {source: p.md}}\nsite: {engine: mkdocs, posters: [a]}\n",
         encoding="utf-8",
     )
     with pytest.raises(ConfigError, match="a document of the site has that name"):
-        load_config(tmp_path / "py-doc.yml")
+        load_config(tmp_path / "techwright.yml")
 
 
 @pytest.fixture
@@ -363,7 +365,7 @@ def nested(tmp_path):
         encoding="utf-8",
     )
     (docs / "architecture" / "c4.md").write_text("# C4\n\nBack to [Kafka](../cloud/kafka.md).\n", encoding="utf-8")
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "project: {name: Notes}\ndocuments:\n  primers:\n    sources:\n      - content/primers/index.md\n"
         "      - content/primers/cloud/kafka.md\n      - {file: content/primers/cloud/index.md, heading_offset: 1}\n"
         "      - content/primers/architecture/c4.md\nsite: {engine: ENGINE}\n",
@@ -427,15 +429,15 @@ def test_nested_navigation_for_mkdocs_and_starlight(tmp_path):
 
 def test_a_site_path_must_stay_below_the_document_folder(tmp_path):
     for bad in ("../x", "/x", "a//b", "."):
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             f"documents:\n  a: {{sources: [{{file: a.md, site_path: '{bad}'}}]}}\n", encoding="utf-8"
         )
         with pytest.raises(ConfigError, match="site_path"):
-            load_config(tmp_path / "py-doc.yml")
-    (tmp_path / "py-doc.yml").write_text(
+            load_config(tmp_path / "techwright.yml")
+    (tmp_path / "techwright.yml").write_text(
         "documents:\n  a: {sources: [{file: a.md, site_path: cloud/Kafka.md}]}\n", encoding="utf-8"
     )
-    assert load_config(tmp_path / "py-doc.yml").documents["a"].sources[0].site_path == "cloud/Kafka"
+    assert load_config(tmp_path / "techwright.yml").documents["a"].sources[0].site_path == "cloud/Kafka"
 
 
 @needs_sh
@@ -476,49 +478,53 @@ def test_starlight_links_reach_pages_in_folders(nested, pandoc_runtime):
 
 @needs_sh
 def test_a_site_path_moves_a_page_and_a_clash_is_reported(nested, pandoc_runtime):
-    text = (nested / "py-doc.yml").read_text(encoding="utf-8")
+    text = (nested / "techwright.yml").read_text(encoding="utf-8")
     moved = text.replace(
         "- content/primers/architecture/c4.md", "- {file: content/primers/architecture/c4.md, site_path: cloud/c4}"
     )
-    (nested / "py-doc.yml").write_text(moved, encoding="utf-8")
+    (nested / "techwright.yml").write_text(moved, encoding="utf-8")
     config, runtime = _site(nested, "mkdocs", pandoc_runtime)
     generate_site(config, runtime)
     docs = nested / "site" / "docs" / "primers"
     assert (docs / "cloud" / "c4.md").is_file() and not (docs / "architecture").exists()
     assert "[C4](c4.md)" in (docs / "cloud" / "kafka.md").read_text(encoding="utf-8")
-    clash = (nested / "py-doc.yml").read_text(encoding="utf-8").replace("site_path: cloud/c4", "site_path: cloud/Kafka")
-    (nested / "py-doc.yml").write_text(clash, encoding="utf-8")
+    clash = (
+        (nested / "techwright.yml").read_text(encoding="utf-8").replace("site_path: cloud/c4", "site_path: cloud/Kafka")
+    )
+    (nested / "techwright.yml").write_text(clash, encoding="utf-8")
     with pytest.raises(ConversionError, match=r"would both be the page primers/cloud/kafka\.md"):
-        generate_site(load_config(nested / "py-doc.yml"), runtime)
+        generate_site(load_config(nested / "techwright.yml"), runtime)
 
 
 def test_a_site_must_be_made_first(project):
-    (project / "py-doc.yml").write_text(
-        (project / "py-doc.yml").read_text(encoding="utf-8").replace("ENGINE", "mkdocs"), encoding="utf-8"
+    (project / "techwright.yml").write_text(
+        (project / "techwright.yml").read_text(encoding="utf-8").replace("ENGINE", "mkdocs"), encoding="utf-8"
     )
-    with pytest.raises(ConversionError, match="py-doc site init"):
-        generate_site(load_config(project / "py-doc.yml"), lambda: None)
+    with pytest.raises(ConversionError, match="techwright site init"):
+        generate_site(load_config(project / "techwright.yml"), lambda: None)
 
 
 # --- command ----------------------------------------------------------------------------------------
 
 
-def test_site_init_makes_the_site_named_in_py_doc_yml(project, monkeypatch, capsys):
-    (project / "py-doc.yml").write_text(
-        (project / "py-doc.yml").read_text(encoding="utf-8").replace("ENGINE", "starlight"), encoding="utf-8"
+def test_site_init_makes_the_site_named_in_techwright_yml(project, monkeypatch, capsys):
+    (project / "techwright.yml").write_text(
+        (project / "techwright.yml").read_text(encoding="utf-8").replace("ENGINE", "starlight"), encoding="utf-8"
     )
     monkeypatch.chdir(project)
     assert main(["site", "init"]) == 0
-    assert (project / "site" / "astro.config.mjs").is_file() and "Next: py-doc site build" in capsys.readouterr().out
+    assert (
+        project / "site" / "astro.config.mjs"
+    ).is_file() and "Next: techwright site build" in capsys.readouterr().out
     assert main(["site", "init"]) == 0
     assert "already there" in capsys.readouterr().out
     assert main(["site", "init", "--engine", "mkdocs"]) == 1
 
 
 def test_site_build_checks_the_targets_before_building(project, monkeypatch, capsys):
-    text = (project / "py-doc.yml").read_text(encoding="utf-8")
+    text = (project / "techwright.yml").read_text(encoding="utf-8")
     monkeypatch.chdir(project)
-    (project / "py-doc.yml").write_text(
+    (project / "techwright.yml").write_text(
         text.replace(
             "site: {engine: ENGINE}", "site: {engine: mkdocs, targets: {github: mkdocs.yml, tarf: mkdocs.tarf.yml}}"
         ),
@@ -533,7 +539,7 @@ def test_site_build_checks_the_targets_before_building(project, monkeypatch, cap
 
 
 def test_site_init_without_a_site_section_says_what_to_add(tmp_path, monkeypatch, capsys):
-    (tmp_path / "py-doc.yml").write_text("documents:\n  a: {sources: [a.md]}\n", encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text("documents:\n  a: {sources: [a.md]}\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     assert main(["site", "init"]) == 1
     assert main(["site", "init", "--engine", "mkdocs"]) == 0
@@ -541,7 +547,7 @@ def test_site_init_without_a_site_section_says_what_to_add(tmp_path, monkeypatch
 
 
 def test_groups_put_documents_under_one_section_where_the_first_would_be():
-    from py_doc.site.pages import grouped
+    from techwright.site.pages import grouped
 
     sections = {name: NavSection(name.upper(), name, []) for name in "abcd"}
     result = grouped(list("abcd"), sections, {"Reference": ["c", "b"]})
@@ -550,8 +556,8 @@ def test_groups_put_documents_under_one_section_where_the_first_would_be():
 
 
 def test_a_documents_properties_go_in_the_front_matter_of_its_first_page():
-    from py_doc.markdown import Metadata
-    from py_doc.site.pages import page_meta
+    from techwright.markdown import Metadata
+    from techwright.site.pages import page_meta
 
     meta = Metadata(title="Guide", version="1.2", status="Draft", document_id="DOC-7", extra={"description": "How to"})
     assert page_meta(meta) == {"description": "How to", "document_id": "DOC-7", "version": "1.2", "status": "Draft"}
@@ -561,8 +567,8 @@ def test_a_documents_properties_go_in_the_front_matter_of_its_first_page():
 def test_mkdocs_has_the_decks_of_site_decks_and_a_page_that_links_them(project, pandoc_runtime):
     (project / "talk.md").write_text("---\ntitle: The talk\n---\n\n## One\n\nText\n", encoding="utf-8")
     talk = "  talk:\n    sources: [talk.md]\n    outputs: {pptx: {split_level: 2}, html: {deck: true, pdf: true}}\n"
-    text = (project / "py-doc.yml").read_text(encoding="utf-8")
-    (project / "py-doc.yml").write_text(
+    text = (project / "techwright.yml").read_text(encoding="utf-8")
+    (project / "techwright.yml").write_text(
         text.replace("site: {engine: ENGINE}\n", talk + "site: {engine: ENGINE, decks: [talk]}\n"), encoding="utf-8"
     )
     (project / "build").mkdir()
@@ -581,15 +587,15 @@ def test_mkdocs_has_the_decks_of_site_decks_and_a_page_that_links_them(project, 
 
 
 def test_site_decks_must_be_decks(tmp_path):
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "documents: {doc: {sources: [d.md], outputs: {docx: {}}}}\nsite: {engine: mkdocs, decks: [doc]}\n",
         encoding="utf-8",
     )
     with pytest.raises(ConfigError, match="site.decks names 'doc', which is not a deck"):
-        load_config(tmp_path / "py-doc.yml")
-    (tmp_path / "py-doc.yml").write_text("site: {engine: mkdocs, decks: [nope]}\n", encoding="utf-8")
+        load_config(tmp_path / "techwright.yml")
+    (tmp_path / "techwright.yml").write_text("site: {engine: mkdocs, decks: [nope]}\n", encoding="utf-8")
     with pytest.raises(ConfigError, match="site.decks names 'nope', which is not under documents"):
-        load_config(tmp_path / "py-doc.yml")
+        load_config(tmp_path / "techwright.yml")
 
 
 RICH_TABLE = """

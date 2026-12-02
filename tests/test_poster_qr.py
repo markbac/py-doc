@@ -7,9 +7,9 @@ import io
 
 import pytest
 import segno
-from py_doc.poster import build
-from py_doc.poster_blocks import PosterError
-from py_doc.poster_qr import QrError, kind_of, payload
+from techwright.poster import build
+from techwright.poster_blocks import PosterError
+from techwright.poster_qr import QrError, kind_of, payload
 
 
 def write(tmp_path, body: str):
@@ -42,7 +42,7 @@ class TestPayloads:
             "event", "title: Commissioning, day 1\nstart: 2026-11-03 09:00\nend: 2026-11-03 17:30\nlocation: Site B"
         )
         lines = event.split("\r\n")
-        assert lines[:3] == ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//py-doc//poster//EN"] and lines[-2:] == [
+        assert lines[:3] == ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//techwright//poster//EN"] and lines[-2:] == [
             "END:VEVENT",
             "END:VCALENDAR",
         ]

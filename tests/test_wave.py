@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from py_doc import tools_cli, wave
-from py_doc.app import main
-from py_doc.preview_cli import STOP, preview
+from techwright import tools_cli, wave
+from techwright.app import main
+from techwright.preview_cli import STOP, preview
 
 WAVE = {"TERM_PROGRAM": "waveterm", "WAVETERM": "C:/Wave/Wave.exe", "WAVETERM_VERSION": "0.12.1", "WAVETERM_TABID": "tab-1"}  # fmt: skip
 ADDRESS = "http://127.0.0.1:5123/"
@@ -68,7 +68,7 @@ def test_inside_wave_a_plain_watch_opens_the_pane(tmp_path):
     assert result.where == "wave" and fake.calls[0][:3] == ["/wave/bin/wsh", "web", "open"] and browser == []
 
 
-@pytest.mark.parametrize("env, wanted", [({**WAVE, "PY_DOC_NO_WAVE": "1"}, None), (WAVE, False)])
+@pytest.mark.parametrize("env, wanted", [({**WAVE, "TECHWRIGHT_NO_WAVE": "1"}, None), (WAVE, False)])
 def test_the_opt_out_keeps_the_browser(tmp_path, env, wanted):
     fake = FakeWsh()
     result, browser = show(fake, env, tmp_path, wave=wanted)
@@ -187,7 +187,7 @@ def test_wsh_is_found_in_waves_own_bin_folder(tmp_path):
 
 @pytest.mark.parametrize("argv", [["docx", "x.md", "--watch", "--wave"], ["slides", "x.md", "--watch", "--no-wave"]])
 def test_the_converters_pass_the_option_to_the_watch(tmp_path, monkeypatch, argv):
-    from py_doc import watch as watcher
+    from techwright import watch as watcher
 
     source = tmp_path / "x.md"
     source.write_text("# X\n", encoding="utf-8")
@@ -230,7 +230,7 @@ def test_doctor_says_nothing_about_wave_outside_it():
 
 
 def test_a_wave_warning_leaves_the_exit_status_alone(monkeypatch, capsys):
-    from py_doc.runtime.doctor import Check
+    from techwright.runtime.doctor import Check
 
     monkeypatch.setattr(tools_cli, "make_runtime", lambda settings: object())
     monkeypatch.setattr(tools_cli, "diagnose", lambda runtime: [Check("docker", "ok", "fine")])
@@ -246,7 +246,7 @@ def test_the_widget_is_in_waves_format():
     definition = wave.widget("C:/docs")
     assert definition["icon"] and definition["label"]
     meta = definition["blockdef"]["meta"]
-    assert meta["view"] == "term" and meta["controller"] == "cmd" and meta["cmd"] == "py-doc wave pick"
+    assert meta["view"] == "term" and meta["controller"] == "cmd" and meta["cmd"] == "techwright wave pick"
     assert meta["cmd:cwd"] == "C:/docs"
     assert "cmd:cwd" not in wave.widget()["blockdef"]["meta"]
 
@@ -283,7 +283,7 @@ def test_a_widgets_file_that_is_not_json_is_left_alone(tmp_path):
 def test_the_install_command_asks_first(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("WSL_DISTRO_NAME", raising=False)
     monkeypatch.delenv("WSL_INTEROP", raising=False)
-    from py_doc.wave import run_wave
+    from techwright.wave import run_wave
 
     assert run_wave(["widget", "--install", "--config-dir", str(tmp_path)], ask=lambda q: "n") == 1
     assert not (tmp_path / "widgets.json").exists()
@@ -298,8 +298,8 @@ def test_the_picker_lists_the_markdown_files_and_starts_the_chosen_one(tmp_path)
     (tmp_path / "guide.md").write_text("# Guide\n", encoding="utf-8")
     (tmp_path / "talk").mkdir()
     (tmp_path / "talk" / "deck.md").write_text("---\nmarp: true\n---\n# Talk\n", encoding="utf-8")
-    (tmp_path / ".py-doc").mkdir()
-    (tmp_path / ".py-doc" / "hidden.md").write_text("x", encoding="utf-8")
+    (tmp_path / ".techwright").mkdir()
+    (tmp_path / ".techwright" / "hidden.md").write_text("x", encoding="utf-8")
     shown, answers = [], iter(["2", ""])
     chosen = wave.pick(tmp_path, ask=lambda q: next(answers), out=shown.append)
     assert chosen == ((tmp_path / "talk" / "deck.md").resolve(), "slides")
@@ -323,7 +323,7 @@ def test_the_picker_moves_into_a_folder(tmp_path):
 
 
 def test_wave_pick_runs_the_preview(tmp_path, monkeypatch):
-    import py_doc.preview_cli as preview_cli
+    import techwright.preview_cli as preview_cli
 
     (tmp_path / "a.md").write_text("# A\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
@@ -352,4 +352,4 @@ def test_a_real_fake_wsh_process_records_its_arguments(tmp_path):
     result = wave.open_pane(ADDRESS, env=WAVE, which=lambda n: str(wsh), state_dir=tmp_path)
     assert result.where == "wave" and result.block == "block:abc"
     assert log.read_text(encoding="utf-8").split() == ["web", "open", ADDRESS]
-    assert Path(tmp_path, "py-doc-wave-tab-1.txt").read_text(encoding="utf-8") == "block:abc"
+    assert Path(tmp_path, "techwright-wave-tab-1.txt").read_text(encoding="utf-8") == "block:abc"

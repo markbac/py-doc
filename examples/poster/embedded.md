@@ -1,7 +1,7 @@
 ---
 title: Inside an LwM2M reading
 subtitle: From the pins of the chip to the bytes on the air
-byline: py-doc example poster for the protocol and embedded blocks
+byline: techwright example poster for the protocol and embedded blocks
 orientation: landscape
 paper: a1
 width: 1800

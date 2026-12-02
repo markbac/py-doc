@@ -1,6 +1,6 @@
 'use strict';
 
-// The shared preview cases of tests/fixtures/preview/cases.json: the live preview must pick the py-doc command
+// The shared preview cases of tests/fixtures/preview/cases.json: the live preview must pick the techwright command
 // each case is built with. tests/test_preview_cases.py builds the same cases into the HTML twin that --watch
 // serves and checks what it shows.
 

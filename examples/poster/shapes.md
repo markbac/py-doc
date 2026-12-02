@@ -1,7 +1,7 @@
 ---
 title: Shapes that explain
 subtitle: Layers, rings and proportions, drawn to their share
-byline: py-doc example poster for the shape blocks
+byline: techwright example poster for the shape blocks
 orientation: landscape
 paper: a1
 width: 1800

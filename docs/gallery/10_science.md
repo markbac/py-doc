@@ -1,6 +1,6 @@
 # Science, maths, music and games
 
-Physics, astronomy, chemistry, biology, maths, music and chess. The poster blocks are drawn by py-doc, and `chess` and `music` by libraries in the tool image. The last eleven are drawn by the optional science image, which `py-doc tools build --science` builds, as does the first document that uses one.
+Physics, astronomy, chemistry, biology, maths, music and chess. The poster blocks are drawn by techwright, and `chess` and `music` by libraries in the tool image. The last eleven are drawn by the optional science image, which `techwright tools build --science` builds, as does the first document that uses one.
 
 ## `equation`
 

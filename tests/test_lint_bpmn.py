@@ -9,10 +9,10 @@ import pytest
 from fake_engine import install
 from test_diagrams import stub
 
-from py_doc.errors import EnvironmentProblem, ToolFailed
-from py_doc.lint import DocLinter
-from py_doc.lint.config import LintConfig
-from py_doc.runtime import Runtime
+from techwright.errors import EnvironmentProblem, ToolFailed
+from techwright.lint import DocLinter
+from techwright.lint.config import LintConfig
+from techwright.runtime import Runtime
 
 needs_bpmn_text = pytest.mark.skipif(shutil.which("bpmn-text") is None, reason="bpmn-text is not installed")
 
@@ -81,7 +81,7 @@ def test_a_file_without_fences_does_not_start_the_container(doc, tmp_path):
 
 def test_without_the_tool_image_the_fences_are_skipped_with_a_warning(doc, caplog):
     def runtime():
-        raise EnvironmentProblem("The tool image 'py-doc-tools:x' is not built here. Run `py-doc tools build`")
+        raise EnvironmentProblem("The tool image 'techwright-tools:x' is not built here. Run `techwright tools build`")
 
     with caplog.at_level(logging.WARNING):
         report = DocLinter(diagram_runtime=runtime).lint_paths([doc])

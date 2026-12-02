@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from py_doc.config import load_config
-from py_doc.lint import DocLinter, LintConfig
+from techwright.config import load_config
+from techwright.lint import DocLinter, LintConfig
 
 
 def rules(text: str, file=None, config: LintConfig | None = None) -> list[tuple[int, str]]:
@@ -44,11 +44,11 @@ class TestLimits:
         text = "# A rather long heading\n\nOne two three four. One two three four five six.\n"
         assert rules(text, config=config) == [(1, "DOC009"), (3, "DOC008")]
 
-    def test_the_limits_come_from_py_doc_yml(self, tmp_path):
-        (tmp_path / "py-doc.yml").write_text(
+    def test_the_limits_come_from_techwright_yml(self, tmp_path):
+        (tmp_path / "techwright.yml").write_text(
             "lint:\n  limits: {sentence_words: 12, heading_length: 30}\n", encoding="utf-8"
         )
-        lint = load_config(tmp_path / "py-doc.yml").lint
+        lint = load_config(tmp_path / "techwright.yml").lint
         assert (lint.sentence_words, lint.heading_length) == (12, 30)
 
     def test_a_rule_can_be_turned_off(self):
@@ -73,10 +73,10 @@ class TestAcronymOptions:
     def test_document_scope_counts_a_definition_in_an_earlier_file(self, tmp_path):
         (tmp_path / "a.md").write_text("# A\n\nThe Message Queue Broker (MQB) starts.\n", encoding="utf-8")
         (tmp_path / "b.md").write_text("# B\n\nThe MQB stops. The QRS too.\n", encoding="utf-8")
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             "documents:\n  guide: {sources: [a.md, b.md]}\nlint:\n  acronyms: {scope: document}\n", encoding="utf-8"
         )
-        config = load_config(tmp_path / "py-doc.yml")
+        config = load_config(tmp_path / "techwright.yml")
         report = DocLinter(config=config.lint, engine="builtin").lint_paths([tmp_path])
         assert [(i.file.name, i.message) for i in report.issues if i.rule == "DOC003"] == [
             ("b.md", "Acronym 'QRS' is used without being defined.")
@@ -88,12 +88,12 @@ class TestAcronymOptions:
             "Acronym 'QRS' is used without being defined.",
         ]
 
-    def test_the_options_come_from_py_doc_yml(self, tmp_path):
-        (tmp_path / "py-doc.yml").write_text(
+    def test_the_options_come_from_techwright_yml(self, tmp_path):
+        (tmp_path / "techwright.yml").write_text(
             "lint:\n  acronyms: {require_definition: false, scope: document, suggestion: Spell it out}\n",
             encoding="utf-8",
         )
-        lint = load_config(tmp_path / "py-doc.yml").lint
+        lint = load_config(tmp_path / "techwright.yml").lint
         assert (lint.acronym_require_definition, lint.acronym_scope, lint.acronym_suggestion) == (
             False,
             "document",
@@ -113,11 +113,11 @@ class TestQualityChecks:
     def test_required_sections_over_the_files_of_a_document(self, tmp_path):
         (tmp_path / "a.md").write_text("# Introduction\n\nText.\n", encoding="utf-8")
         (tmp_path / "b.md").write_text("## 2.1 Scope\n\nText.\n", encoding="utf-8")
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             "documents:\n  spec: {sources: [a.md, b.md]}\nlint:\n  required_sections: {'*': [Introduction, scope, Glossary]}\n",
             encoding="utf-8",
         )
-        config = load_config(tmp_path / "py-doc.yml")
+        config = load_config(tmp_path / "techwright.yml")
         report = DocLinter(config=config.lint, engine="builtin").lint_paths([tmp_path])
         assert [(i.file.name, i.message) for i in report.issues if i.rule == "DOC012"] == [
             ("a.md", "Document 'spec' has no 'Glossary' section.")
@@ -132,8 +132,10 @@ class TestQualityChecks:
 
     def test_a_glossary_spelling_under_two_terms_is_a_configuration_error(self, tmp_path):
         import pytest
-        from py_doc.config import ConfigError
+        from techwright.config import ConfigError
 
-        (tmp_path / "py-doc.yml").write_text("lint:\n  glossary: {Wi-Fi: [wifi], WiFi6: [wifi]}\n", encoding="utf-8")
+        (tmp_path / "techwright.yml").write_text(
+            "lint:\n  glossary: {Wi-Fi: [wifi], WiFi6: [wifi]}\n", encoding="utf-8"
+        )
         with pytest.raises(ConfigError, match="'wifi' as a wrong spelling of both"):
-            load_config(tmp_path / "py-doc.yml")
+            load_config(tmp_path / "techwright.yml")

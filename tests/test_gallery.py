@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from py_doc.config import load_config
-from py_doc.diagrams.registry import BY_FENCE
-from py_doc.poster_blocks import BLOCKS
+from techwright.config import load_config
+from techwright.diagrams.registry import BY_FENCE
+from techwright.poster_blocks import BLOCKS
 
 ROOT = Path(__file__).resolve().parent.parent
 GALLERY = ROOT / "docs" / "gallery"
@@ -65,7 +65,7 @@ def test_every_kind_of_mermaid_diagram_has_an_example():
 
 
 def test_the_gallery_is_a_document_of_the_project_and_its_site():
-    config = load_config(ROOT / "py-doc.yml")
+    config = load_config(ROOT / "techwright.yml")
     sources = [Path(s.file).resolve() for s in config.documents["gallery"].sources]
     assert sources == [md.resolve() for md in sorted(GALLERY.glob("[0-9][0-9]_*.md"))]
     assert "gallery" in config.site.documents

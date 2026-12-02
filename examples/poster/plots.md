@@ -1,7 +1,7 @@
 ---
 title: Plots without the JSON
 subtitle: Statistical, quality and scientific charts in a few lines each
-byline: py-doc example poster for the plot presets
+byline: techwright example poster for the plot presets
 orientation: landscape
 paper: a1
 width: 1800
@@ -13,7 +13,7 @@ footer:
 
 ## Introduction {.abstract}
 
-Each section is one `plot` preset. py-doc writes the Vega-Lite (or Vega) for it and the tool container draws it, in the poster's theme. For anything a preset cannot say, write a `vega-lite` fence.
+Each section is one `plot` preset. techwright writes the Vega-Lite (or Vega) for it and the tool container draws it, in the poster's theme. For anything a preset cannot say, write a `vega-lite` fence.
 
 ## 1. Returns: Pareto
 
@@ -169,4 +169,4 @@ App | 28
 
 ## In short {.summary}
 
-A preset says what the chart shows; py-doc writes the Vega for it.
+A preset says what the chart shows; techwright writes the Vega for it.

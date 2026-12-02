@@ -1,4 +1,4 @@
-"""``py-doc diagram``: one diagram or poster block as an image file, or every one of a Markdown file."""
+"""``techwright diagram``: one diagram or poster block as an image file, or every one of a Markdown file."""
 
 from __future__ import annotations
 
@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from py_doc import diagram_cli
-from py_doc.app import main
-from py_doc.diagram_cli import DiagramCliError, kind_of, padded
-from py_doc.diagrams import render
+from techwright import diagram_cli
+from techwright.app import main
+from techwright.diagram_cli import DiagramCliError, kind_of, padded
+from techwright.diagrams import render
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def test_the_type_comes_from_the_extension_or_is_given():
     assert kind_of(Path("a.txt"), "gauge") == "gauge" and kind_of(Path("a.txt"), "plot") == "plot"
     with pytest.raises(DiagramCliError, match="give it with --type"):
         kind_of(Path("a.txt"), None)
-    with pytest.raises(DiagramCliError, match="not a type py-doc draws"):
+    with pytest.raises(DiagramCliError, match="not a type techwright draws"):
         kind_of(Path("a.txt"), "sketch")
 
 
@@ -63,7 +63,7 @@ def test_an_svg_block_is_a_valid_svg_file_with_padding_and_no_background(drawn, 
     svg = (tmp_path / "g.svg").read_text(encoding="utf-8")
     root = ET.fromstring(svg.split("\n", 1)[1])
     assert root.get("viewBox").startswith("-10 -10 ") and '<rect width="100%"' not in svg
-    assert drawn == []  # py-doc draws an SVG block itself: no container
+    assert drawn == []  # techwright draws an SVG block itself: no container
 
 
 def test_an_html_block_is_png_only(drawn, tmp_path, capsys):
@@ -186,15 +186,17 @@ def test_a_markdown_file_in_webp_takes_its_titles(drawn, tmp_path):
 
 
 def test_the_api_draws_an_svg_block_with_no_container():
-    import py_doc
+    import techwright
 
-    picture = py_doc.render_diagram("0 | 50 | green\n50 | 100 | red", kind="gauge", options="value=40 min=0 max=100")
+    picture = techwright.render_diagram(
+        "0 | 50 | green\n50 | 100 | red", kind="gauge", options="value=40 min=0 max=100"
+    )
     assert picture.has_svg and picture.to_svg().startswith("<?xml")
     assert picture._repr_svg_() == picture.to_svg() and picture._repr_png_() is None
 
 
 def test_the_api_saves_by_extension_and_says_what_it_cannot(drawn, tmp_path):
-    from py_doc.diagram_api import DiagramApiError, render_diagram
+    from techwright.diagram_api import DiagramApiError, render_diagram
 
     picture = render_diagram("A | b", kind="cards", runtime=lambda: object())
     assert not picture.has_svg and picture._repr_svg_() is None
@@ -212,7 +214,7 @@ def test_the_api_saves_by_extension_and_says_what_it_cannot(drawn, tmp_path):
 
 
 def test_watch_draws_and_shows_the_picture_on_a_page(drawn, tmp_path, monkeypatch):
-    import py_doc.watch
+    import techwright.watch
 
     seen = {}
 
@@ -220,10 +222,10 @@ def test_watch_draws_and_shows_the_picture_on_a_page(drawn, tmp_path, monkeypatc
         seen["pages"], seen["sources"] = build()
         return 0
 
-    monkeypatch.setattr(py_doc.watch, "watch", watch)
+    monkeypatch.setattr(techwright.watch, "watch", watch)
     (tmp_path / "flow.mmd").write_text("flowchart LR\n  A --> B", encoding="utf-8")
     assert main(["diagram", "flow.mmd", "-o", "flow.svg", "--watch", "--no-open"]) == 0
     page = seen["pages"]["flow"]
-    assert page == (tmp_path / ".py-doc" / "preview" / "flow-diagram.html").resolve()
+    assert page == (tmp_path / ".techwright" / "preview" / "flow-diagram.html").resolve()
     assert "data:image/svg+xml;base64," in page.read_text(encoding="utf-8")
     assert seen["sources"] == {(tmp_path / "flow.mmd").resolve()}

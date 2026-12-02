@@ -6,8 +6,8 @@ import sys
 
 import pytest
 
-from py_doc import platform
-from py_doc.errors import ConversionError, EnvironmentProblem, exit_status
+from techwright import platform
+from techwright.errors import ConversionError, EnvironmentProblem, exit_status
 
 
 @pytest.mark.parametrize(
@@ -42,7 +42,7 @@ def test_environment_problems_exit_with_status_2_and_other_failures_with_1():
 def test_a_converter_that_hits_an_environment_problem_makes_the_command_exit_2(tmp_path):
     import argparse
 
-    from py_doc._cli import convert_all
+    from techwright._cli import convert_all
 
     class NeedsTools:
         def validate_template(self):
@@ -58,7 +58,7 @@ def test_a_converter_that_hits_an_environment_problem_makes_the_command_exit_2(t
 
 
 def test_restoring_the_console_does_nothing_off_windows(monkeypatch):
-    from py_doc.platform import restore_console_input
+    from techwright.platform import restore_console_input
 
     monkeypatch.setattr(sys, "platform", "linux")
     restore_console_input()  # no ctypes.windll here, and none needed
@@ -67,7 +67,7 @@ def test_restoring_the_console_does_nothing_off_windows(monkeypatch):
 def test_a_raw_windows_console_is_put_back_into_line_mode(monkeypatch):
     import ctypes
 
-    from py_doc.platform import restore_console_input
+    from techwright.platform import restore_console_input
 
     calls = []
 

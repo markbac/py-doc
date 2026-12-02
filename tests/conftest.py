@@ -14,10 +14,10 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 
 from fake_engine import install  # noqa: E402
-from py_doc import app  # noqa: E402
-from py_doc import convert as converters  # noqa: E402
-from py_doc.convert import DocxConverter, SlidesConverter  # noqa: E402
-from py_doc.runtime import Runtime  # noqa: E402
+from techwright import app  # noqa: E402
+from techwright import convert as converters  # noqa: E402
+from techwright.convert import DocxConverter, SlidesConverter  # noqa: E402
+from techwright.runtime import Runtime  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures"
 GOLDEN = Path(__file__).parent / "golden"
@@ -25,13 +25,13 @@ AST_GOLDEN = GOLDEN / "ast"
 
 
 @pytest.fixture(autouse=True)
-def restore_py_doc_logger():
+def restore_techwright_logger():
     """Undo the logging setup that CLI tests trigger by calling main() in-process.
 
-    py-logkit replaces the handlers of the ``py_doc`` logger and turns propagation off. Without
+    py-logkit replaces the handlers of the ``techwright`` logger and turns propagation off. Without
     this, a stale handler pointing at a closed capture stream would outlive the test.
     """
-    logger = logging.getLogger("py_doc")
+    logger = logging.getLogger("techwright")
     propagate, level = logger.propagate, logger.level
     handlers = list(logger.handlers)
     yield

@@ -11,10 +11,24 @@ from pathlib import Path
 
 import pytest
 
-from py_doc import poster_blocks, poster_svg
-from py_doc.poster_blocks import BLOCKS, Ctx, Fragment, block_fragment, parse_opts
-from py_doc.poster_svg import Band, Linear, Log10, Node, arc, extent, nice, number, polar, sector, spread, tidy, wrap
-from py_doc.poster_themes import Theme
+from techwright import poster_blocks, poster_svg
+from techwright.poster_blocks import BLOCKS, Ctx, Fragment, block_fragment, parse_opts
+from techwright.poster_svg import (
+    Band,
+    Linear,
+    Log10,
+    Node,
+    arc,
+    extent,
+    nice,
+    number,
+    polar,
+    sector,
+    spread,
+    tidy,
+    wrap,
+)
+from techwright.poster_themes import Theme
 
 ROOT = Path(__file__).parent.parent
 SNAPSHOTS = Path(__file__).parent / "fixtures" / "poster_blocks" / "snapshots.json"
@@ -196,13 +210,13 @@ def _draw_cases():
 
 def test_blocks_draw_what_their_snapshots_hold():
     drawn = _draw_cases()
-    if os.environ.get("PY_DOC_UPDATE_SNAPSHOTS"):
+    if os.environ.get("TECHWRIGHT_UPDATE_SNAPSHOTS"):
         SNAPSHOTS.parent.mkdir(parents=True, exist_ok=True)
         SNAPSHOTS.write_text(json.dumps(drawn, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
     expected = json.loads(SNAPSHOTS.read_text(encoding="utf-8"))
     assert drawn.keys() == expected.keys()
     for name in drawn:
-        assert drawn[name] == expected[name], f"{name} changed; PY_DOC_UPDATE_SNAPSHOTS=1 rewrites the snapshots"
+        assert drawn[name] == expected[name], f"{name} changed; TECHWRIGHT_UPDATE_SNAPSHOTS=1 rewrites the snapshots"
 
 
 def test_snapshot_charts_have_no_nan():

@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from py_doc.poster import build
-from py_doc.poster_barcode import BarcodeError, barcode_svg, checked, gs1_check_digit, human_text, kind_of, pattern
-from py_doc.poster_blocks import PosterError
+from techwright.poster import build
+from techwright.poster_barcode import BarcodeError, barcode_svg, checked, gs1_check_digit, human_text, kind_of, pattern
+from techwright.poster_blocks import PosterError
 
 
 def write(tmp_path, body: str):

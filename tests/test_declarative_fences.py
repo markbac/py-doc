@@ -1,4 +1,4 @@
-"""The fences drawn by specialist libraries: their written forms, read by py-doc (no code of a fence runs), and the
+"""The fences drawn by specialist libraries: their written forms, read by techwright (no code of a fence runs), and the
 science image they may need."""
 
 from __future__ import annotations
@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from py_doc.diagrams import BY_FENCE, render
-from py_doc.diagrams import declarative as d
-from py_doc.diagrams.registry import SCIENCE_FENCES
-from py_doc.runtime import image
+from techwright.diagrams import BY_FENCE, render
+from techwright.diagrams import declarative as d
+from techwright.diagrams.registry import SCIENCE_FENCES
+from techwright.runtime import image
 
 
 def spec(text):
@@ -156,18 +156,18 @@ def test_every_specialist_fence_has_a_renderer_with_a_written_form(fence):
 
 def test_the_science_image_tag_follows_both_definitions():
     tag = image.science_ref()
-    assert tag.startswith("py-doc-science:") and len(tag.split(":")[1]) == 12
+    assert tag.startswith("techwright-science:") and len(tag.split(":")[1]) == 12
     assert image.science_ref() == tag  # the same definition, the same tag
 
 
 def test_a_science_fence_runs_in_the_science_image(monkeypatch, tmp_path):
-    monkeypatch.setenv("PY_DOC_CACHE", str(tmp_path / "cache"))
-    monkeypatch.setattr(image, "ensure_science", lambda runtime: "py-doc-science:abc")
-    monkeypatch.setattr(image, "science_ref", lambda: "py-doc-science:abc")
+    monkeypatch.setenv("TECHWRIGHT_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr(image, "ensure_science", lambda runtime: "techwright-science:abc")
+    monkeypatch.setattr(image, "science_ref", lambda: "techwright-science:abc")
     runs = []
 
     class Fake:
-        image = "py-doc-tools:x"
+        image = "techwright-tools:x"
 
         def container_path(self, path):
             return str(path)
@@ -177,7 +177,7 @@ def test_a_science_fence_runs_in_the_science_image(monkeypatch, tmp_path):
             Path(command[-1]).write_text("<svg/>", encoding="utf-8")
 
     rendered = render.render_parts([(tmp_path / "doc.md", "```molecule\nCCO\n```\n")], "html", lambda: Fake())
-    assert runs == ["py-doc-science:abc"] and len(rendered.pictures) == 1
+    assert runs == ["techwright-science:abc"] and len(rendered.pictures) == 1
 
 
 def test_a_mistake_in_a_written_form_names_its_file_and_line(tmp_path):
@@ -190,8 +190,8 @@ def test_every_circuit_element_is_one_schemdraw_draws():
     import schemdraw.elements as elm
     import schemdraw.logic as logic
 
-    from py_doc.diagrams.declarative import CIRCUIT_ELEMENTS
+    from techwright.diagrams.declarative import CIRCUIT_ELEMENTS
 
-    assert schemdraw  # the version the tool image pins: src/py_doc/runtime/definition/requirements.txt
+    assert schemdraw  # the version the tool image pins: src/techwright/runtime/definition/requirements.txt
     missing = [name for name, cls in CIRCUIT_ELEMENTS.items() if not hasattr(elm, cls) and not hasattr(logic, cls)]
     assert not missing

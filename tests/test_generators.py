@@ -1,4 +1,4 @@
-"""Content generators: the configuration, each built-in type, custom ones and py-doc generate."""
+"""Content generators: the configuration, each built-in type, custom ones and techwright generate."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ import sys
 import textwrap
 
 import pytest
-from py_doc.app import main
-from py_doc.config import ConfigError, load_config
-from py_doc.generators import GeneratorError, run_generators
+from techwright.app import main
+from techwright.config import ConfigError, load_config
+from techwright.generators import GeneratorError, run_generators
 
 
 def project(tmp_path, generators: str, documents: str = "documents:\n  guide: {sources: [intro.md]}\n"):
@@ -18,10 +18,10 @@ def project(tmp_path, generators: str, documents: str = "documents:\n  guide: {s
         "| ID | Text |\n|---|---|\n| FR-001 | Works |\n\nSee FR-001 and FR-002.\n",
         encoding="utf-8",
     )
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         documents + "content:\n  generators:\n" + textwrap.indent(generators, "    "), encoding="utf-8"
     )
-    return load_config(tmp_path / "py-doc.yml")
+    return load_config(tmp_path / "techwright.yml")
 
 
 def generated(tmp_path, generators: str, name: str = "out.md") -> str:
@@ -155,7 +155,7 @@ def test_build_runs_the_generators_before_the_documents_that_use_them(tmp_path, 
 
 class TestApiMarkdown:
     def test_html_headings_and_asides_become_markdown(self):
-        from py_doc.generators.apidocs import clean_markdown
+        from techwright.generators.apidocs import clean_markdown
 
         raw = (
             '<h1 id="pets-api">Pets API v1</h1>\n\n> Scroll down for code samples, example requests and responses.\n\n'

@@ -4,14 +4,14 @@ title: Web sites
 
 # Web sites with MkDocs or Astro + Starlight
 
-`py-doc site` publishes the documents of a project as a web site. The same Markdown sources build the Word, PowerPoint and PDF files and the site. py-doc writes the pages and the navigation, and the site's own tool builds the site: [MkDocs](https://www.mkdocs.org) with the Material theme, or [Astro](https://astro.build) with [Starlight](https://starlight.astro.build).
+`techwright site` publishes the documents of a project as a web site. The same Markdown sources build the Word, PowerPoint and PDF files and the site. techwright writes the pages and the navigation, and the site's own tool builds the site: [MkDocs](https://www.mkdocs.org) with the Material theme, or [Astro](https://astro.build) with [Starlight](https://starlight.astro.build).
 
 ```yaml
 site:
   engine: mkdocs              # or starlight
   dir: site                   # the site project (default: site)
   title: Sensor documentation # default: project.name
-  documents: [guide, architecture]   # default: every document, in the order of py-doc.yml
+  documents: [guide, architecture]   # default: every document, in the order of techwright.yml
   downloads: [pdf, docx]      # link these built files from each document's pages (default: none)
   targets:                    # MkDocs only: more than one site from the same pages (default: one site)
     github: mkdocs.yml
@@ -23,32 +23,32 @@ site:
 ```
 
 ```bash
-py-doc site init        # make the site project once, if it is not there
-py-doc site generate    # write the pages and the navigation
-py-doc site build       # write them, then build the site in the tool container
-py-doc site build --var version=2.0 --condition internal=true
-py-doc site build --target tarf   # one site of site.targets (default: every one)
+techwright site init        # make the site project once, if it is not there
+techwright site generate    # write the pages and the navigation
+techwright site build       # write them, then build the site in the tool container
+techwright site build --var version=2.0 --condition internal=true
+techwright site build --target tarf   # one site of site.targets (default: every one)
 ```
 
 ## The site project
 
-`py-doc site init` makes a new site, and leaves an existing one as it is: a file that is there is never replaced.
+`techwright site init` makes a new site, and leaves an existing one as it is: a file that is there is never replaced.
 
 | Engine | Files `init` writes | The site is built into |
 |---|---|---|
 | `mkdocs` | `mkdocs.yml` (Material theme, admonitions, task lists, maths), `docs/index.md`, `.gitignore` | `site/build` |
-| `starlight` | `package.json`, `astro.config.mjs`, `src/content.config.ts`, `src/content/docs/index.md`, `src/py-doc-sidebar.json`, `tsconfig.json`, `.gitignore` | `site/dist` |
+| `starlight` | `package.json`, `astro.config.mjs`, `src/content.config.ts`, `src/content/docs/index.md`, `src/techwright-sidebar.json`, `tsconfig.json`, `.gitignore` | `site/dist` |
 
-The configuration is yours to change: theme, colours, logo, plugins, extra pages. py-doc never edits it. It writes the navigation into a file of its own, which the configuration takes in:
+The configuration is yours to change: theme, colours, logo, plugins, extra pages. techwright never edits it. It writes the navigation into a file of its own, which the configuration takes in:
 
-- **MkDocs**: `py-doc-nav.yml`, with a section per document and a page per source file, nested by folder. `mkdocs.yml` takes it in with `INHERIT: py-doc-nav.yml`. A `nav:` written in `mkdocs.yml` itself wins, so a hand-made navigation is kept. `py-doc site generate` says what is missing when `mkdocs.yml` neither inherits nor has a `nav`.
-- **Starlight**: `src/py-doc-sidebar.json`, a group per document. A document with all its pages in one folder lists that folder. A document with subfolders lists its pages, in groups by folder. `astro.config.mjs` passes it to Starlight as `sidebar`, and each page carries its place in the front matter (`sidebar.order`).
+- **MkDocs**: `techwright-nav.yml`, with a section per document and a page per source file, nested by folder. `mkdocs.yml` takes it in with `INHERIT: techwright-nav.yml`. A `nav:` written in `mkdocs.yml` itself wins, so a hand-made navigation is kept. `techwright site generate` says what is missing when `mkdocs.yml` neither inherits nor has a `nav`.
+- **Starlight**: `src/techwright-sidebar.json`, a group per document. A document with all its pages in one folder lists that folder. A document with subfolders lists its pages, in groups by folder. `astro.config.mjs` passes it to Starlight as `sidebar`, and each page carries its place in the front matter (`sidebar.order`).
 
 A document's first page carries its properties in the front matter: `description` (or the subtitle), and for MkDocs also `document_id`, `version`, `status`, `author` and `date`, which a theme or a plugin can show. Starlight takes only the description.
 
 An existing site works the same way: point `site.dir` at it and add the `INHERIT` line or the sidebar import.
 
-Pages you write yourself, such as an about page or a blog, go in the content folder beside py-doc's document folders, and py-doc leaves them alone. `site.pages` adds them to the navigation py-doc writes, after the documents, as title and path below the content folder. `py-doc site generate` warns when a listed page is not there.
+Pages you write yourself, such as an about page or a blog, go in the content folder beside techwright's document folders, and techwright leaves them alone. `site.pages` adds them to the navigation techwright writes, after the documents, as title and path below the content folder. `techwright site generate` warns when a listed page is not there.
 
 ## The pages
 
@@ -68,7 +68,7 @@ documents:
 
 the pages are `docs/primers/index.md`, `docs/primers/cloud/index.md`, `docs/primers/cloud/kafka.md` and `docs/primers/architecture/c4.md`. The navigation nests the same way, in the order of `sources`. Each folder is a group:
 
-- **Landing page**: the folder's `index.md`, when it is listed, comes first in its group wherever it is in `sources`. With the Material feature `navigation.indexes`, which `py-doc site init` turns on, the group's title opens that page.
+- **Landing page**: the folder's `index.md`, when it is listed, comes first in its group wherever it is in `sources`. With the Material feature `navigation.indexes`, which `techwright site init` turns on, the group's title opens that page.
 - **Group title**: the index page's title. A folder without one is named after the folder, so `iot-and-embedded` becomes "Iot and embedded".
 - **Flat documents**: a document whose sources are all in one folder gives flat pages, as before.
 
@@ -90,15 +90,15 @@ Word, PowerPoint and PDF ignore the folders and `site_path`. `heading_offset` an
 - **Titles**: the first heading is the page title. Starlight shows the title itself, so the heading is not repeated there.
 - **Page breaks and heading offsets** mean nothing on a site and are left out.
 
-The pages are built from the sources, so py-doc puts a `.gitignore` in each document folder and they stay out of Git. A manifest, `.py-doc-site.json`, lists what py-doc wrote. A page whose source is gone is removed. A file py-doc did not write is never replaced: the build stops and names it.
+The pages are built from the sources, so techwright puts a `.gitignore` in each document folder and they stay out of Git. A manifest, `.techwright-site.json`, lists what techwright wrote. A page whose source is gone is removed. A file techwright did not write is never replaced: the build stops and names it.
 
 ## Downloads
 
-`site.downloads` lists the formats whose built files each document's pages link: `pdf`, `docx`, `pptx` or `html`. A document links only the formats it builds (its `outputs`), and only once `py-doc build` has made them, so run that first. py-doc copies each file beside the site and puts a line such as "Download: PDF · Word" under the first heading of the document's first page. A file that is not built yet is left out with a warning that names the `py-doc build` command to run. With MkDocs the files go in a `downloads/` folder beside the document's pages. With Starlight they go in `public/<document>/downloads/`, which Starlight serves from the site root.
+`site.downloads` lists the formats whose built files each document's pages link: `pdf`, `docx`, `pptx` or `html`. A document links only the formats it builds (its `outputs`), and only once `techwright build` has made them, so run that first. techwright copies each file beside the site and puts a line such as "Download: PDF · Word" under the first heading of the document's first page. A file that is not built yet is left out with a warning that names the `techwright build` command to run. With MkDocs the files go in a `downloads/` folder beside the document's pages. With Starlight they go in `public/<document>/downloads/`, which Starlight serves from the site root.
 
 ## Posters
 
-`site.posters` lists posters of py-doc.yml to put on the site:
+`site.posters` lists posters of techwright.yml to put on the site:
 
 ```yaml
 site:
@@ -106,7 +106,7 @@ site:
   posters: [sensor-node, commissioning]
 ```
 
-`py-doc site generate` builds each poster as a page of its own and writes a Posters page that links them, at the end of the navigation. A poster whose PDF is already printed, by `py-doc poster --pdf` or `py-doc build`, also gets a PDF link. With MkDocs the posters go in `docs/posters/`. With Starlight they go in `public/posters/`, which Starlight serves from the site root. So no document of the site may be called `posters`.
+`techwright site generate` builds each poster as a page of its own and writes a Posters page that links them, at the end of the navigation. A poster whose PDF is already printed, by `techwright poster --pdf` or `techwright build`, also gets a PDF link. With MkDocs the posters go in `docs/posters/`. With Starlight they go in `public/posters/`, which Starlight serves from the site root. So no document of the site may be called `posters`.
 
 ## Decks
 
@@ -117,11 +117,11 @@ site:
   decks: [deck]
 ```
 
-`py-doc site generate` builds each as an HTML deck, a page of its own, and writes a Decks page that links them, at the end of the navigation. A deck is a document with a `pptx` output, or an `html` output with `deck: true`. Its settings are those of its HTML deck. A deck whose PDF is already printed, by `py-doc build` with `pdf: true`, also gets a PDF link. The decks go in `docs/decks/` with MkDocs and in `public/decks/` with Starlight, so no document of the site may be called `decks`.
+`techwright site generate` builds each as an HTML deck, a page of its own, and writes a Decks page that links them, at the end of the navigation. A deck is a document with a `pptx` output, or an `html` output with `deck: true`. Its settings are those of its HTML deck. A deck whose PDF is already printed, by `techwright build` with `pdf: true`, also gets a PDF link. The decks go in `docs/decks/` with MkDocs and in `public/decks/` with Starlight, so no document of the site may be called `decks`.
 
 ## More than one site
 
-`site.targets` builds several MkDocs sites from one site project, for example the same documents at two addresses with different home pages. Each target names a MkDocs config file in `site.dir`. The pages and the navigation are written once and shared, so each config file takes in `mkdocs.yml` (or `py-doc-nav.yml`) with `INHERIT` and changes only what differs:
+`site.targets` builds several MkDocs sites from one site project, for example the same documents at two addresses with different home pages. Each target names a MkDocs config file in `site.dir`. The pages and the navigation are written once and shared, so each config file takes in `mkdocs.yml` (or `techwright-nav.yml`) with `INHERIT` and changes only what differs:
 
 ```yaml
 # site/mkdocs.tarf.yml
@@ -133,13 +133,13 @@ theme:
   custom_dir: overrides-tarf   # its own home page template
 ```
 
-Each target needs its own `site_dir`, and all of them read the pages from the `docs_dir` of `mkdocs.yml`. `py-doc site build` stops before building when two targets share a folder, and `py-doc site generate` says when a target's file is missing or does not take in the navigation. `py-doc site build` builds every target in order. `--target NAME` builds only that one, and can be given more than once.
+Each target needs its own `site_dir`, and all of them read the pages from the `docs_dir` of `mkdocs.yml`. `techwright site build` stops before building when two targets share a folder, and `techwright site generate` says when a target's file is missing or does not take in the navigation. `techwright site build` builds every target in order. `--target NAME` builds only that one, and can be given more than once.
 
 ## Building
 
-`py-doc site build` runs the site's tool in the tool container, so neither MkDocs nor Node.js has to be installed:
+`techwright site build` runs the site's tool in the tool container, so neither MkDocs nor Node.js has to be installed:
 
-- **MkDocs**: `mkdocs build` with MkDocs Material and `mkdocs-redirects` (for moved pages), which are in the tool image. Material's own blog plugin works too: posts are files of your own in the site's `docs` folder, so py-doc leaves them alone.
+- **MkDocs**: `mkdocs build` with MkDocs Material and `mkdocs-redirects` (for moved pages), which are in the tool image. Material's own blog plugin works too: posts are files of your own in the site's `docs` folder, so techwright leaves them alone.
 - **Starlight**: `npm install` (with the network, the only site step that downloads anything), then `astro build` with telemetry off. `package-lock.json` is used and kept up to date.
 
-To work on the site with live reload, install the site's own tool and run `mkdocs serve` in `site/`, or `npm run dev`, after `py-doc site generate`.
+To work on the site with live reload, install the site's own tool and run `mkdocs serve` in `site/`, or `npm run dev`, after `techwright site generate`.

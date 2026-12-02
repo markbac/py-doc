@@ -1,6 +1,6 @@
 # Processes, plans and comparisons
 
-How work flows, what happens when, and how options compare. Each is a poster block, drawn by py-doc itself.
+How work flows, what happens when, and how options compare. Each is a poster block, drawn by techwright itself.
 
 ## `flow`
 

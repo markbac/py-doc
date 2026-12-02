@@ -9,7 +9,7 @@ format: pptx
 
 # 1. Introduction
 
-Welcome to the SN-100 technical briefing. This deck is authored in Markdown and converted into PowerPoint (`.pptx`) via `py-doc slides`.
+Welcome to the SN-100 technical briefing. This deck is authored in Markdown and converted into PowerPoint (`.pptx`) via `techwright slides`.
 
 ## Why a Sensor Node?
 

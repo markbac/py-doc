@@ -6,7 +6,7 @@ title: Writing a slide deck
 
 This chapter walks through writing a PowerPoint deck in Markdown, from planning the talk to a deck in the company template. The same Markdown also makes an HTML deck, to present from a browser. It shows how headings become slides, how to lay out each kind of slide, and how to keep speaker notes beside the slides. [Outputs](04_outputs.md#powerpoint) is the reference for the PowerPoint settings.
 
-A deck written in Markdown is quick to change, reviewed like any text, and shares diagrams, includes and variables with the documents. PowerPoint's own tools are better for a deck that is mostly pictures and animation. py-doc suits the decks engineers give: designs, reviews, plans and training.
+A deck written in Markdown is quick to change, reviewed like any text, and shares diagrams, includes and variables with the documents. PowerPoint's own tools are better for a deck that is mostly pictures and animation. techwright suits the decks engineers give: designs, reviews, plans and training.
 
 ## Plan the talk
 
@@ -38,11 +38,11 @@ version: "1.0"
 ```
 
 ```bash
-py-doc slides talk.md -o talk.pptx
-py-doc slides talk.md -t templates/Company.pptx      # in the company template
+techwright slides talk.md -o talk.pptx
+techwright slides talk.md -t templates/Company.pptx      # in the company template
 ```
 
-In a project, list it in `py-doc.yml` with a `pptx` output, and `py-doc build deck` builds it with the rest. `examples/docs/deck/slides.md` is a deck that uses every feature in this chapter.
+In a project, list it in `techwright.yml` with a `pptx` output, and `techwright build deck` builds it with the rest. `examples/docs/deck/slides.md` is a deck that uses every feature in this chapter.
 
 ## Headings make the slides
 
@@ -70,7 +70,7 @@ Put one idea on a slide, with three to five bullets of a few words each. The aud
 - Asleep 99 % of the time
 ```
 
-py-doc warns about a slide of more than 16 lines, because it is too full to read, and nothing is shrunk to fit. Split it into two slides, or move detail to the speaker notes.
+techwright warns about a slide of more than 16 lines, because it is too full to read, and nothing is shrunk to fit. Split it into two slides, or move detail to the speaker notes.
 
 Bullets nest one level below another with two spaces. Use it for detail that belongs to one bullet, not for a second list.
 
@@ -179,11 +179,11 @@ So one source makes an internal and a customer deck, with `--condition internal=
 
 ## The template
 
-The company template decides the fonts, colours, logo and layouts. py-doc uses the layouts by their standard names, such as Title Slide, Title and Content, Section Header and Two Content. So a template must start from pandoc's own reference deck, changed in PowerPoint:
+The company template decides the fonts, colours, logo and layouts. techwright uses the layouts by their standard names, such as Title Slide, Title and Content, Section Header and Two Content. So a template must start from pandoc's own reference deck, changed in PowerPoint:
 
 ```bash
-py-doc init --templates                       # writes pandoc's reference documents to start from
-py-doc template check templates/Company.pptx  # what the template lacks
+techwright init --templates                       # writes pandoc's reference documents to start from
+techwright template check templates/Company.pptx  # what the template lacks
 ```
 
 `footer: "{title} v{version}"` under the `pptx` output puts the title and version in the footer of every slide. `{{VERSION}}` in a shape of the template is replaced by the version.
@@ -198,7 +198,7 @@ documents:
 
 ## Present an HTML deck
 
-`py-doc slides talk.md -f html` writes `talk.html`: the same slides as a web page, in a poster theme. Open it in a browser and present from there. It needs no PowerPoint and no network, and it works from a USB stick.
+`techwright slides talk.md -f html` writes `talk.html`: the same slides as a web page, in a poster theme. Open it in a browser and present from there. It needs no PowerPoint and no network, and it works from a USB stick.
 
 | Key | What it does |
 |---|---|
@@ -209,9 +209,9 @@ documents:
 | `f` | Full screen |
 | `p` | The presenter view, in a second window: this slide, the next one, your notes and a timer. The two windows move together |
 
-The address has the slide in it, such as `talk.html#/12`, so a link can open the deck at a slide. `--theme dark`, `--aspect 4:3` and `--footer "{title} v{version}"` set its look, and `--pdf` also prints it to `talk.pdf`, one slide a page, to hand out or send. [Outputs](04_outputs.md#html-deck) has the settings for `py-doc.yml`.
+The address has the slide in it, such as `talk.html#/12`, so a link can open the deck at a slide. `--theme dark`, `--aspect 4:3` and `--footer "{title} v{version}"` set its look, and `--pdf` also prints it to `talk.pdf`, one slide a page, to hand out or send. [Outputs](04_outputs.md#html-deck) has the settings for `techwright.yml`.
 
-`py-doc slides talk.md --watch` shows the HTML deck in the browser and updates it on every save, while it writes the PowerPoint file too. So the preview shows the slides as they will be presented.
+`techwright slides talk.md --watch` shows the HTML deck in the browser and updates it on every save, while it writes the PowerPoint file too. So the preview shows the slides as they will be presented.
 
 Poster blocks work on the slides of an HTML deck as they are, without becoming pictures. So a `chart`, `cards` or `steps` block keeps its text sharp at any size.
 
@@ -229,5 +229,5 @@ Poster blocks work on the slides of an HTML deck as they are, without becoming p
 |---|---|
 | A slide of more than 16 lines | Split it, or move the detail to the notes |
 | A slide of an HTML deck has a red edge | Its content is larger than the slide. Split it, or move the detail to the notes |
-| The template gives an empty deck | The template was not made from pandoc's reference deck. Start from `py-doc init --templates` |
+| The template gives an empty deck | The template was not made from pandoc's reference deck. Start from `techwright init --templates` |
 | A layout without a footer placeholder | The `footer` setting needs a footer placeholder in each layout. Add one in the slide master |

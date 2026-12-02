@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-  "comment": "The written forms of py-doc's poster blocks, plot, and the circuit, chess, music and science fences: 'a | b | c' rows, key=value options, 'key:' lines, icons, numbers, strings and comments",
-  "scopeName": "source.pydoc.block",
+  "comment": "The written forms of techwright's poster blocks, plot, and the circuit, chess, music and science fences: 'a | b | c' rows, key=value options, 'key:' lines, icons, numbers, strings and comments",
+  "scopeName": "source.techwright.block",
   "patterns": [
     { "include": "#comment" },
     { "include": "#key" },
@@ -13,26 +13,26 @@
     { "include": "#separator" }
   ],
   "repository": {
-    "comment": { "name": "comment.line.number-sign.pydoc", "match": "^\\s*#(?![0-9A-Fa-f]{3,8}\\b).*$" },
+    "comment": { "name": "comment.line.number-sign.techwright", "match": "^\\s*#(?![0-9A-Fa-f]{3,8}\\b).*$" },
     "key": {
       "match": "^\\s*([A-Za-z][\\w -]*?)(:)(?=\\s|$)",
       "captures": {
-        "1": { "name": "entity.name.tag.key.pydoc" },
-        "2": { "name": "punctuation.separator.key-value.pydoc" }
+        "1": { "name": "entity.name.tag.key.techwright" },
+        "2": { "name": "punctuation.separator.key-value.techwright" }
       }
     },
     "option": {
       "match": "\\b([a-z][\\w-]*)(=)(\"[^\"]*\"|[^\\s|]*)",
       "captures": {
-        "1": { "name": "entity.other.attribute-name.pydoc" },
-        "2": { "name": "keyword.operator.assignment.pydoc" },
-        "3": { "name": "string.unquoted.value.pydoc" }
+        "1": { "name": "entity.other.attribute-name.techwright" },
+        "2": { "name": "keyword.operator.assignment.techwright" },
+        "3": { "name": "string.unquoted.value.techwright" }
       }
     },
-    "icon": { "name": "support.constant.icon.pydoc", "match": "\\b(tabler|mdi|logos|wi):[\\w-]+" },
-    "string": { "name": "string.quoted.double.pydoc", "match": "\"[^\"]*\"" },
-    "colour": { "name": "constant.other.color.pydoc", "match": "#[0-9A-Fa-f]{3,8}\\b" },
-    "number": { "name": "constant.numeric.pydoc", "match": "(?<![\\w.])[-+]?\\d+([.,]\\d+)?(%|[a-zA-Zµμ°Ω]{0,3})?(?![\\w.])" },
-    "separator": { "name": "punctuation.separator.cell.pydoc", "match": "\\|" }
+    "icon": { "name": "support.constant.icon.techwright", "match": "\\b(tabler|mdi|logos|wi):[\\w-]+" },
+    "string": { "name": "string.quoted.double.techwright", "match": "\"[^\"]*\"" },
+    "colour": { "name": "constant.other.color.techwright", "match": "#[0-9A-Fa-f]{3,8}\\b" },
+    "number": { "name": "constant.numeric.techwright", "match": "(?<![\\w.])[-+]?\\d+([.,]\\d+)?(%|[a-zA-Zµμ°Ω]{0,3})?(?![\\w.])" },
+    "separator": { "name": "punctuation.separator.cell.techwright", "match": "\\|" }
   }
 }

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Install py-doc's VS Code extension from this checkout, or update it when it changed.
+    Install techwright's VS Code extension from this checkout, or update it when it changed.
 
 .DESCRIPTION
     Finds VS Code's command line (code). When there is none, it says so and does nothing. Otherwise it
@@ -9,7 +9,7 @@
       - it is not installed, or
       - the installed version is not the one in editors/vscode/package.json, or
       - a file of the extension changed since this script last installed it (its hash is kept in
-        .py-doc/vscode-extension.sha256), or
+        .techwright/vscode-extension.sha256), or
       - -Force is given.
 
     Building needs Node.js (npm). The build runs npm ci and @vscode/vsce in editors/vscode, and the
@@ -27,7 +27,7 @@
 
 .PARAMETER StateFile
     Where the hash of the installed extension's files is kept. The default is
-    .py-doc/vscode-extension.sha256 in this checkout.
+    .techwright/vscode-extension.sha256 in this checkout.
 
 .EXAMPLE
     .\scripts\install-vscode-extension.ps1
@@ -45,9 +45,10 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Continue'  # programs report failure through their exit status, checked below
 $Root = Split-Path -Parent $PSScriptRoot
 $Extension = Join-Path (Join-Path $Root 'editors') 'vscode'
-$Id = 'py-doc.vscode-py-doc-preview'
+$Id = 'techwright.vscode-techwright-preview'
+$OldId = 'py-doc.vscode-py-doc-preview'  # its id when techwright was called py-doc
 $Vsce = '@vscode/vsce@3.6.2'
-if (-not $StateFile) { $StateFile = Join-Path (Join-Path $Root '.py-doc') 'vscode-extension.sha256' }
+if (-not $StateFile) { $StateFile = Join-Path (Join-Path $Root '.techwright') 'vscode-extension.sha256' }
 
 function Write-Ok([string]$Text) { Write-Host "    ok    $Text" -ForegroundColor Green }
 function Write-Note([string]$Text) { Write-Host "    note  $Text" -ForegroundColor Yellow }
@@ -99,6 +100,10 @@ $hash = Get-ExtensionHash
 $listed = & $codeExe --list-extensions --show-versions 2>$null
 if ($LASTEXITCODE -ne 0) { Stop-Install "VS Code ($codeExe) did not list its extensions" "Start VS Code once, then run this again" }
 $installed = @($listed | Where-Object { "$_" -like "$Id@*" } | ForEach-Object { "$_".Split('@')[1] }) | Select-Object -First 1
+if ($listed | Where-Object { "$_" -like "$OldId@*" }) {
+    & $codeExe --uninstall-extension $OldId | Out-Null
+    Write-Note "removed py-doc Live Preview, the old name of this extension"
+}
 $stamped = if (Test-Path -LiteralPath $StateFile) { (Get-Content -Raw -LiteralPath $StateFile).Trim() } else { '' }
 
 if ($Force) {
@@ -110,18 +115,18 @@ if ($Force) {
 } elseif ($stamped -ne $hash) {
     $why = "its files changed since it was installed"
 } else {
-    Write-Ok "py-doc Live Preview $version is installed in VS Code and up to date"
+    Write-Ok "techwright Live Preview $version is installed in VS Code and up to date"
     exit 0
 }
 
-Write-Host "    installing py-doc Live Preview $version into VS Code: $why"
+Write-Host "    installing techwright Live Preview $version into VS Code: $why"
 $npm = Get-Command npm -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1  # npm.cmd on Windows
 $npx = Get-Command npx -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $npm -or -not $npx) {
     Stop-Install "Node.js is needed to build the extension, and npm is not on the PATH" "Install Node.js 18 or later from nodejs.org, open a new terminal and run this again"
 }
 
-$vsix = Join-Path ([IO.Path]::GetTempPath()) "vscode-py-doc-preview-$version.vsix"
+$vsix = Join-Path ([IO.Path]::GetTempPath()) "vscode-techwright-preview-$version.vsix"
 Push-Location $Extension
 try {
     & $npm.Source ci --ignore-scripts --no-audit --no-fund --loglevel=error
@@ -139,5 +144,5 @@ if ($status -ne 0) { Stop-Install "VS Code did not install the extension (exit s
 
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $StateFile) | Out-Null
 Set-Content -LiteralPath $StateFile -Value $hash -Encoding ascii
-Write-Ok "py-doc Live Preview $version installed in VS Code. In a VS Code window already open, run Developer: Reload Window"
+Write-Ok "techwright Live Preview $version installed in VS Code. In a VS Code window already open, run Developer: Reload Window"
 exit 0

@@ -9,13 +9,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-from py_doc.config import ConfigError, load_config
-from py_doc.lint import DocLinter
-from py_doc.lint.structure import (
+from techwright.config import ConfigError, load_config
+from techwright.lint import DocLinter
+from techwright.lint.structure import (
     StructureRuleError, anchor, check_document, check_file, load_rules, parse_rules,
 )  # fmt: skip
 
-EXAMPLE = Path(__file__).parent.parent / "src" / "py_doc" / "lint" / "examples" / "structure-rules.yaml"
+EXAMPLE = Path(__file__).parent.parent / "src" / "techwright" / "lint" / "examples" / "structure-rules.yaml"
 
 
 def rules(*entries):
@@ -213,10 +213,10 @@ class TestConfiguration:
 
     def write(self, tmp_path, body):
         (tmp_path / "a.md").write_text("# A\n\n---\n", encoding="utf-8")
-        (tmp_path / "py-doc.yml").write_text(body, encoding="utf-8")
-        return tmp_path / "py-doc.yml"
+        (tmp_path / "techwright.yml").write_text(body, encoding="utf-8")
+        return tmp_path / "techwright.yml"
 
-    def test_rules_inline_in_py_doc_yml(self, tmp_path):
+    def test_rules_inline_in_techwright_yml(self, tmp_path):
         path = self.write(
             tmp_path,
             "lint:\n  structure:\n    - {id: s/hr, type: regex-line, severity: error, pattern: '^---$', message: m}\n"
@@ -247,7 +247,7 @@ class TestConfiguration:
 
 
 class TestBundleMapping:
-    """The structure-rules.yaml of the createdocs bundle loads, minus the rule py-doc replaces."""
+    """The structure-rules.yaml of the createdocs bundle loads, minus the rule techwright replaces."""
 
     def test_the_example_loads_with_every_rule_type(self):
         loaded = load_rules(EXAMPLE)
@@ -300,5 +300,5 @@ class TestBundleMapping:
 
 
 def load_config_text(tmp_path, body):
-    (tmp_path / "py-doc.yml").write_text(body, encoding="utf-8")
-    return load_config(tmp_path / "py-doc.yml").lint
+    (tmp_path / "techwright.yml").write_text(body, encoding="utf-8")
+    return load_config(tmp_path / "techwright.yml").lint

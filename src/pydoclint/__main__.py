@@ -1,3 +1,3 @@
-from py_doc.lint.cli import main
+from techwright.lint.cli import main
 
 main()

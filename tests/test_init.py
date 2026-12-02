@@ -1,4 +1,4 @@
-"""py-doc init: a new project that loads, lints and builds, and never a replaced file."""
+"""techwright init: a new project that loads, lints and builds, and never a replaced file."""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ import argparse
 
 import pytest
 
-from py_doc.app import main
-from py_doc.config import load_config
-from py_doc.errors import ConversionError, EnvironmentProblem
-from py_doc.init import IGNORED, Choices, build_parser, choose, make_project
+from techwright.app import main
+from techwright.config import load_config
+from techwright.errors import ConversionError, EnvironmentProblem
+from techwright.init import IGNORED, Choices, build_parser, choose, make_project
 
 
 def _no_container():
@@ -18,15 +18,15 @@ def _no_container():
 
 def test_a_plain_project_loads_and_builds_one_document(tmp_path):
     written = make_project(tmp_path, Choices("Pump"), runtime=_no_container)
-    assert {p.relative_to(tmp_path).as_posix() for p in written} == {"py-doc.yml", "docs/overview.md", ".gitignore"}
-    config = load_config(tmp_path / "py-doc.yml")
+    assert {p.relative_to(tmp_path).as_posix() for p in written} == {"techwright.yml", "docs/overview.md", ".gitignore"}
+    config = load_config(tmp_path / "techwright.yml")
     assert config.name == "Pump" and list(config.documents) == ["overview"] and config.site is None
     assert (tmp_path / "docs" / "overview.md").read_text(encoding="utf-8").startswith("---\ntitle: Pump overview\n")
 
 
 def test_every_option_adds_its_part(tmp_path):
     make_project(tmp_path, Choices("Pump", site="mkdocs", c4=True), runtime=_no_container)
-    config = load_config(tmp_path / "py-doc.yml")
+    config = load_config(tmp_path / "techwright.yml")
     assert list(config.documents) == ["overview", "architecture"]
     assert config.documents["architecture"].sources[1].structurizr is not None
     assert (tmp_path / "architecture" / "workspace.dsl").read_text(encoding="utf-8").startswith('workspace "Pump"')
@@ -35,16 +35,16 @@ def test_every_option_adds_its_part(tmp_path):
 
 def test_templates_need_the_container_and_are_skipped_without_it(tmp_path, caplog):
     make_project(tmp_path, Choices("Pump", templates=True), runtime=_no_container)
-    config = load_config(tmp_path / "py-doc.yml")
+    config = load_config(tmp_path / "techwright.yml")
     assert config.outputs["docx"].template == (tmp_path / "templates" / "reference.docx").resolve()
     assert not (tmp_path / "templates").exists() and "templates were not written" in caplog.text
 
 
 def test_a_project_folder_is_refused_and_left_as_it_is(tmp_path):
-    (tmp_path / "py-doc.yml").write_text("project: {name: Old}\n", encoding="utf-8")
-    with pytest.raises(ConversionError, match="already a py-doc project|already there"):
+    (tmp_path / "techwright.yml").write_text("project: {name: Old}\n", encoding="utf-8")
+    with pytest.raises(ConversionError, match="already a techwright project|already there"):
         make_project(tmp_path, Choices("New"), runtime=_no_container)
-    assert (tmp_path / "py-doc.yml").read_text(encoding="utf-8") == "project: {name: Old}\n"
+    assert (tmp_path / "techwright.yml").read_text(encoding="utf-8") == "project: {name: Old}\n"
     assert not (tmp_path / "docs").exists()
 
 
@@ -81,10 +81,10 @@ def test_a_wrong_site_answer_is_asked_again(tmp_path):
 
 
 def test_the_command_writes_the_project_and_the_next_steps(tmp_path, capsys, monkeypatch):
-    monkeypatch.setattr("py_doc.init.connect", _no_container)
+    monkeypatch.setattr("techwright.init.connect", _no_container)
     assert main(["init", str(tmp_path / "new"), "--name", "Pump", "--site", "none", "-y"]) == 0
     out = capsys.readouterr().out
-    assert "written" in out and "py-doc build" in out and "py-doc site build" not in out
+    assert "written" in out and "techwright build" in out and "techwright site build" not in out
     assert main(["init", str(tmp_path / "new"), "-y"]) == 1
     assert "already there" in capsys.readouterr().err
 

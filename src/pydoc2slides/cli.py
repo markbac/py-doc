@@ -1,6 +1,6 @@
-"""Compatibility alias for `py_doc.slides_cli`."""
+"""Compatibility alias for `techwright.slides_cli`."""
 
-from py_doc.slides_cli import main
+from techwright.slides_cli import main
 
 __all__ = ["main"]
 

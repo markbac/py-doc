@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from py_doc import deck
-from py_doc.app import main
-from py_doc.config import ConfigError, parse_config
-from py_doc.deck import DeckError, DeckSettings, Slide, build_deck, line_count, split_slides
-from py_doc.markdown import Metadata
+from techwright import deck
+from techwright.app import main
+from techwright.config import ConfigError, parse_config
+from techwright.deck import DeckError, DeckSettings, Slide, build_deck, line_count, split_slides
+from techwright.markdown import Metadata
 
 TALK = """\
 # Introduction
@@ -132,7 +132,7 @@ def test_the_page_navigates_presents_and_checks_the_fit():
         assert f"k==={key}" in html, key
     assert "touchstart" in html and "#presenter" in html and "BroadcastChannel" in html
     assert "history.replaceState(null,'','#/'+(at+1))" in html
-    assert "pyDocOverflow" in html and "console.warn" in html
+    assert "techwrightOverflow" in html and "console.warn" in html
 
 
 def test_the_footer_and_slide_numbers():
@@ -171,7 +171,7 @@ def test_the_pdf_is_printed_by_chromium_and_names_the_slides_that_overflow(tmp_p
         calls.append(argv)
         output = Path(argv[3])  # deck_pdf.js <deck.html> <deck.pdf> <puppeteer.json>
         output.write_bytes(b"%PDF-1.7 deck")
-        return types.SimpleNamespace(returncode=0, stdout="PYDOC-OVERFLOW [3, 5]\n", stderr="")
+        return types.SimpleNamespace(returncode=0, stdout="TECHWRIGHT-OVERFLOW [3, 5]\n", stderr="")
 
     runtime = types.SimpleNamespace(run=run)
     joined = types.SimpleNamespace(markdown=TALK)
@@ -184,7 +184,7 @@ def test_the_pdf_is_printed_by_chromium_and_names_the_slides_that_overflow(tmp_p
     assert "slide(s) 3, 5 hold more than they can show" in caplog.text
 
 
-# --- py-doc.yml and the command line -------------------------------------------------------------
+# --- techwright.yml and the command line -------------------------------------------------------------
 
 
 def test_an_html_output_is_a_deck_with_deck_true(tmp_path):
@@ -196,7 +196,7 @@ def test_an_html_output_is_a_deck_with_deck_true(tmp_path):
         }}}},
         tmp_path,
     )  # fmt: skip
-    from py_doc.build import _settings
+    from techwright.build import _settings
 
     _, options = _settings(config, config.documents["talk"], "html")
     assert options["split_level"] == 1 and options["footer"] == "{title}"  # shared with the PowerPoint deck
@@ -215,7 +215,7 @@ def test_deck_options_need_deck_true(tmp_path):
 def test_slides_f_html_writes_a_deck(tmp_path, monkeypatch, capsys):
     src = tmp_path / "talk.md"
     src.write_text("---\ntitle: Talk\n---\n\n## One\n\nText\n", encoding="utf-8")
-    monkeypatch.setattr("py_doc.convert.connect", lambda *a, **k: None)
+    monkeypatch.setattr("techwright.convert.connect", lambda *a, **k: None)
     assert main(["slides", str(src), "-f", "html", "--aspect", "4:3", "--footer", "{title}"]) == 0
     html = (tmp_path / "talk.html").read_text(encoding="utf-8")
     assert html.count('class="slide ') == 2 and "height:768px" in html and "<span>Talk</span>" in html
@@ -231,7 +231,7 @@ def test_deck_options_are_refused_for_powerpoint(tmp_path, capsys):
 
 
 def test_the_example_deck_builds_as_an_html_deck(monkeypatch):
-    """examples/py-doc.yml makes its deck an HTML deck too, from the same slides."""
+    """examples/techwright.yml makes its deck an HTML deck too, from the same slides."""
     examples = Path(__file__).parent.parent / "examples"
-    text = (examples / "py-doc.yml").read_text(encoding="utf-8")
+    text = (examples / "techwright.yml").read_text(encoding="utf-8")
     assert re.search(r"html:\n\s+deck: true", text)

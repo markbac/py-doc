@@ -1,4 +1,4 @@
-"""py-doc migrate: representative createdocs projects, the report, and the files it writes."""
+"""techwright migrate: representative createdocs projects, the report, and the files it writes."""
 
 from __future__ import annotations
 
@@ -6,9 +6,9 @@ import sys
 
 import pytest
 import yaml
-from py_doc.app import main
-from py_doc.config import load_config
-from py_doc.migrate import migrate, read_createdocs, render
+from techwright.app import main
+from techwright.config import load_config
+from techwright.migrate import migrate, read_createdocs, render
 
 
 def write(path, text: str):
@@ -211,12 +211,12 @@ def test_unknown_meta_key_is_reported(tmp_path):
 
 
 def test_generated_file_loads_and_builds_the_same_document(repo):
-    from py_doc.build import _combine_metadata
-    from py_doc.pandoc.source import join_sources
+    from techwright.build import _combine_metadata
+    from techwright.pandoc.source import join_sources
 
     result = migrate([repo / "docs"], repo)
-    (repo / "py-doc.yml").write_text(render(result.config), encoding="utf-8")
-    config = load_config(repo / "py-doc.yml")
+    (repo / "techwright.yml").write_text(render(result.config), encoding="utf-8")
+    config = load_config(repo / "techwright.yml")
     doc = config.documents["big"]
     joined = join_sources(doc.sources, doc.variables, doc.conditions, doc.id)
     assert _combine_metadata(doc, joined.metadata, joined.first_heading).title == "Big"
@@ -247,7 +247,7 @@ class TestCommand:
         assert code == 0
         assert "migrated  docs/guidelines/GU-1.yaml -> documents.GU-1" in out
         assert "files: processed Markdown" not in out and "Check only: nothing was written" in out
-        assert not (repo / "py-doc.yml").exists()
+        assert not (repo / "techwright.yml").exists()
 
     def test_repeated_findings_are_grouped(self, repo, monkeypatch, capsys):
         for index in range(4):
@@ -263,32 +263,32 @@ class TestCommand:
     def test_writes_a_config_that_loads(self, repo, monkeypatch, capsys):
         monkeypatch.chdir(repo)
         code, out, _ = self.run(monkeypatch, capsys, "docs")
-        assert code == 0 and "written   py-doc.yml" in out
-        assert set(load_config(repo / "py-doc.yml").documents) == {"big", "GU-1"}
+        assert code == 0 and "written   techwright.yml" in out
+        assert set(load_config(repo / "techwright.yml").documents) == {"big", "GU-1"}
         assert (repo / "docs" / "guidelines" / "GU-1.yaml").exists()  # originals are untouched
 
     def test_existing_output_is_not_overwritten_without_a_choice(self, repo, monkeypatch, capsys):
         monkeypatch.chdir(repo)
-        (repo / "py-doc.yml").write_text("# mine\n", encoding="utf-8")
+        (repo / "techwright.yml").write_text("# mine\n", encoding="utf-8")
         code, _, err = self.run(monkeypatch, capsys, "docs")
         assert code == 1 and "already exists" in err
-        assert (repo / "py-doc.yml").read_text(encoding="utf-8") == "# mine\n"
+        assert (repo / "techwright.yml").read_text(encoding="utf-8") == "# mine\n"
 
     def test_backup_keeps_the_old_output_and_the_legacy_files(self, repo, monkeypatch, capsys):
         monkeypatch.chdir(repo)
-        (repo / "py-doc.yml").write_text("# mine\n", encoding="utf-8")
+        (repo / "techwright.yml").write_text("# mine\n", encoding="utf-8")
         code, _, _ = self.run(monkeypatch, capsys, "docs", "--backup")
         assert code == 0
-        assert (repo / "py-doc.yml.bak").read_text(encoding="utf-8") == "# mine\n"
+        assert (repo / "techwright.yml.bak").read_text(encoding="utf-8") == "# mine\n"
         assert (repo / "docs" / "guidelines" / "GU-1.yaml.bak").exists()
         self.run(monkeypatch, capsys, "docs", "--backup")
-        assert (repo / "py-doc.yml.bak2").exists()
+        assert (repo / "techwright.yml.bak2").exists()
 
     def test_force_replaces_the_output(self, repo, monkeypatch, capsys):
         monkeypatch.chdir(repo)
-        (repo / "py-doc.yml").write_text("# mine\n", encoding="utf-8")
+        (repo / "techwright.yml").write_text("# mine\n", encoding="utf-8")
         assert self.run(monkeypatch, capsys, "docs", "--force")[0] == 0
-        assert yaml.safe_load((repo / "py-doc.yml").read_text(encoding="utf-8"))["documents"]
+        assert yaml.safe_load((repo / "techwright.yml").read_text(encoding="utf-8"))["documents"]
 
     def test_nothing_to_migrate_is_an_error(self, tmp_path, monkeypatch, capsys):
         monkeypatch.chdir(tmp_path)
@@ -302,18 +302,20 @@ class TestCommand:
 
     def test_output_in_another_folder_gets_paths_relative_to_it(self, repo, monkeypatch, capsys):
         monkeypatch.chdir(repo)
-        code, _, _ = self.run(monkeypatch, capsys, "docs", "-o", "conf/py-doc.yml")
+        code, _, _ = self.run(monkeypatch, capsys, "docs", "-o", "conf/techwright.yml")
         assert code == 0
-        config = yaml.safe_load((repo / "conf" / "py-doc.yml").read_text(encoding="utf-8"))
+        config = yaml.safe_load((repo / "conf" / "techwright.yml").read_text(encoding="utf-8"))
         assert config["documents"]["big"]["sources"][0]["file"] == "../docs/guides/big/one.md"
-        assert load_config(repo / "conf" / "py-doc.yml").documents["big"].sources[0].file.is_file()
+        assert load_config(repo / "conf" / "techwright.yml").documents["big"].sources[0].file.is_file()
 
 
 def test_python_dash_m_runs_the_unified_command():
     import subprocess
 
-    result = subprocess.run([sys.executable, "-m", "py_doc", "--version"], capture_output=True, text=True, check=False)
-    assert result.returncode == 0 and result.stdout.startswith("py-doc ")
+    result = subprocess.run(
+        [sys.executable, "-m", "techwright", "--version"], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0 and result.stdout.startswith("techwright ")
 
 
 def test_a_single_document_keeps_its_template(tmp_path):

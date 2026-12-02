@@ -26,7 +26,7 @@ Columns can be aligned, and cells can have formatting.
 |:-----|:------:|------:|
 | `a` | **bold** | 1 |
 | *b* | text | 22 |
-| c | [link](https://github.com/markbac/py-doc) | 333 |
+| c | [link](https://github.com/markbac/techwright) | 333 |
 
 ## Open points
 

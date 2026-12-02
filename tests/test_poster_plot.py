@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from py_doc import poster_blocks
-from py_doc.diagrams import render
-from py_doc.poster_blocks import Ctx, PosterError, block_html, parse_opts
-from py_doc.poster_plot import TYPES, PlotError, expand
-from py_doc.poster_themes import Theme
+from techwright import poster_blocks
+from techwright.diagrams import render
+from techwright.poster_blocks import Ctx, PosterError, block_html, parse_opts
+from techwright.poster_plot import TYPES, PlotError, expand
+from techwright.poster_themes import Theme
 
 EXAMPLES = {
     "pareto": "A | 30\nB | 50\nC | 20",

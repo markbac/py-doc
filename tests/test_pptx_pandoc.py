@@ -13,10 +13,10 @@ from fake_engine import install
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 
-from py_doc.build import build_document
-from py_doc.config import load_config
-from py_doc.pandoc.pptx_finish import ensure_fntdata_content_type, notes_to_divs
-from py_doc.runtime import Runtime
+from techwright.build import build_document
+from techwright.config import load_config
+from techwright.pandoc.pptx_finish import ensure_fntdata_content_type, notes_to_divs
+from techwright.runtime import Runtime
 
 pytestmark = pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc is not installed")
 
@@ -48,11 +48,11 @@ def make(tmp_path, monkeypatch):
     def build(options="", sample=SAMPLE, template=None):
         (tmp_path / "d.md").write_text(sample, encoding="utf-8")
         tpl = f"template: {template}, " if template else ""
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             f"documents:\n  deck:\n    sources: [d.md]\n    outputs:\n      pptx: {{{tpl}{options}}}\n",
             encoding="utf-8",
         )
-        config = load_config(tmp_path / "py-doc.yml")
+        config = load_config(tmp_path / "techwright.yml")
         (out,) = build_document(config, config.documents["deck"], ["pptx"], runtime=runtime)
         return out
 
@@ -90,8 +90,8 @@ def test_notes_conversion_leaves_code_alone():
 def test_the_version_token_in_a_template_shape_is_replaced(make, tmp_path):
     from pptx.util import Inches
 
-    from py_doc.markdown import Metadata
-    from py_doc.pandoc.pptx_finish import finish_pptx
+    from techwright.markdown import Metadata
+    from techwright.pandoc.pptx_finish import finish_pptx
 
     out = make()
     presentation = Presentation(str(out))
@@ -103,8 +103,8 @@ def test_the_version_token_in_a_template_shape_is_replaced(make, tmp_path):
 
 
 def test_the_version_token_on_the_master_and_layouts_is_replaced(make):
-    from py_doc.markdown import Metadata
-    from py_doc.pandoc.pptx_finish import finish_pptx
+    from techwright.markdown import Metadata
+    from techwright.pandoc.pptx_finish import finish_pptx
 
     out = make()
     presentation = Presentation(str(out))
@@ -131,8 +131,8 @@ def test_footer_is_set_from_title_and_version(make, tmp_path):
 def test_a_layout_without_a_footer_is_reported(make, tmp_path, caplog):
     """pandoc's own layouts have footers; a layout without one is reported (checked on the finishing step)."""
 
-    from py_doc.markdown import Metadata
-    from py_doc.pandoc.pptx_finish import finish_pptx
+    from techwright.markdown import Metadata
+    from techwright.pandoc.pptx_finish import finish_pptx
 
     out = make()
     presentation = Presentation(str(out))

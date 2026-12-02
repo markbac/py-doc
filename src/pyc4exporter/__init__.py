@@ -1,5 +1,5 @@
-"""Compatibility alias for the old import name. Use `py_doc.c4` in new code."""
+"""Compatibility alias for the old import name. Use `techwright.c4` in new code."""
 
-from py_doc import __version__
+from techwright import __version__
 
 __all__ = ["__version__"]

@@ -9,9 +9,9 @@ import pytest
 from docx import Document
 from pptx import Presentation
 
-from py_doc.config import ConfigError, parse_config
-from py_doc.convert import DocxConverter, SlidesConverter
-from py_doc.errors import ConversionError
+from techwright.config import ConfigError, parse_config
+from techwright.convert import DocxConverter, SlidesConverter
+from techwright.errors import ConversionError
 
 
 @pytest.mark.parametrize(

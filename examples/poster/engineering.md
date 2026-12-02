@@ -1,7 +1,7 @@
 ---
 title: Safety and structure on one page
 subtitle: Bow-ties, fault trees, safety cases, logic, ladders and flows
-byline: py-doc example poster for the engineering blocks
+byline: techwright example poster for the engineering blocks
 orientation: landscape
 paper: a1
 width: 1800

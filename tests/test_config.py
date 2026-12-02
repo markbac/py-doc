@@ -1,12 +1,12 @@
-"""The py-doc.yml model: defaults, overrides and clear errors."""
+"""The techwright.yml model: defaults, overrides and clear errors."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 import pytest
-from py_doc.lint.config import C4_RULES
-from py_doc.config import ConfigError, find_config, load_config, parse_config
+from techwright.lint.config import C4_RULES
+from techwright.config import ConfigError, find_config, load_config, parse_config
 
 NEW_RULES = {
     "DOC005": "warning",
@@ -22,7 +22,7 @@ NEW_RULES = {
 
 
 def write(tmp_path, text: str):
-    path = tmp_path / "py-doc.yml"
+    path = tmp_path / "techwright.yml"
     path.write_text(text, encoding="utf-8")
     return path
 

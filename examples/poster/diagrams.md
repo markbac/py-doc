@@ -1,7 +1,7 @@
 ---
 title: Which tool draws what
 subtitle: One small example of every diagram the tool container draws
-byline: py-doc poster gallery, to check each renders in the poster's theme
+byline: techwright poster gallery, to check each renders in the poster's theme
 orientation: landscape
 paper: a1
 width: 1800
@@ -13,7 +13,7 @@ footer:
 
 ## Introduction {.abstract}
 
-Each section is one diagram type that a tool in the container already draws. Use these before writing a native block: they need no code in py-doc, and they work in documents and sites too.
+Each section is one diagram type that a tool in the container already draws. Use these before writing a native block: they need no code in techwright, and they work in documents and sites too.
 
 ## 1. Flow: sankey
 

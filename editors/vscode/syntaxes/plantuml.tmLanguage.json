@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-  "comment": "PlantUML in py-doc fences: @start and @end lines, keywords, arrows, stereotypes, colours and comments",
-  "scopeName": "source.pydoc.plantuml",
+  "comment": "PlantUML in techwright fences: @start and @end lines, keywords, arrows, stereotypes, colours and comments",
+  "scopeName": "source.techwright.plantuml",
   "patterns": [
     {
       "include": "#comment"

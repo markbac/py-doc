@@ -13,9 +13,9 @@ from docx import Document
 from fake_engine import install
 from test_pandoc import png
 
-from py_doc.build import build_document
-from py_doc.config import load_config
-from py_doc.runtime import Runtime
+from techwright.build import build_document
+from techwright.config import load_config
+from techwright.runtime import Runtime
 
 pytestmark = pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc is not installed")
 
@@ -78,11 +78,11 @@ def built(tmp_path, monkeypatch):
     def build(outputs="docx: {toc: true}", meta="toc_depth: 2\n", sample=SAMPLE):
         (tmp_path / "g.md").write_text(sample, encoding="utf-8")
         png(tmp_path / "pic.png")
-        (tmp_path / "py-doc.yml").write_text(
+        (tmp_path / "techwright.yml").write_text(
             f"documents:\n  g:\n    title: Guide\n{meta and '    ' + meta}    sources: [g.md]\n    outputs:\n      {outputs}\n",
             encoding="utf-8",
         )
-        config = load_config(tmp_path / "py-doc.yml")
+        config = load_config(tmp_path / "techwright.yml")
         (out,) = build_document(config, config.documents["g"], runtime=runtime)
         return out
 

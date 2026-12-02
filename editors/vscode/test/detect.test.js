@@ -1,6 +1,6 @@
 'use strict';
 
-// Which py-doc command the live preview runs for a file: docx, slides or poster.
+// Which techwright command the live preview runs for a file: docx, slides or poster.
 
 const { test } = require('node:test');
 const assert = require('node:assert');

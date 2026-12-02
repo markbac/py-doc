@@ -1,4 +1,4 @@
-"""Building documents from py-doc.yml: joining sources, metadata, page breaks and outputs. Pandoc runs for real."""
+"""Building documents from techwright.yml: joining sources, metadata, page breaks and outputs. Pandoc runs for real."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from docx.oxml.ns import qn
 from docx_helpers import texts
 from pptx_helpers import titles
 
-from py_doc.build import build_document
-from py_doc.config import load_config
-from py_doc.errors import ConversionError
+from techwright.build import build_document
+from techwright.config import load_config
+from techwright.errors import ConversionError
 
 
 @pytest.fixture
@@ -22,8 +22,8 @@ def project(tmp_path, pandoc_runtime):
     (tmp_path / "docs" / "part.md").write_text("# Part\n\n## Detail\n\ntext\n", encoding="utf-8")
 
     def make(yaml_text: str, name: str = "g", formats=None):
-        (tmp_path / "py-doc.yml").write_text(yaml_text, encoding="utf-8")
-        config = load_config(tmp_path / "py-doc.yml")
+        (tmp_path / "techwright.yml").write_text(yaml_text, encoding="utf-8")
+        config = load_config(tmp_path / "techwright.yml")
         return build_document(config, config.documents[name], formats, runtime=lambda: pandoc_runtime)
 
     return make

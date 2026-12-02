@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from py_doc.poster_blocks import MD, Ctx, PosterError, block_fragment, inline, parse_opts
-from py_doc.poster_embedded import FUNCTIONS
-from py_doc.poster_svg import sparkline, sparklines
-from py_doc.poster_themes import Theme
+from techwright.poster_blocks import MD, Ctx, PosterError, block_fragment, inline, parse_opts
+from techwright.poster_embedded import FUNCTIONS
+from techwright.poster_svg import sparkline, sparklines
+from techwright.poster_themes import Theme
 
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect width="100" height="50"/></svg>'
 

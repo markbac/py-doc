@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from py_doc.markdown import FrontMatterError, Metadata, parse, read_metadata
+from techwright.markdown import FrontMatterError, Metadata, parse, read_metadata
 
 
 def meta(text: str) -> Metadata:

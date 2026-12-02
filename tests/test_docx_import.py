@@ -1,4 +1,4 @@
-"""py-doc import: Word to Markdown (#115)."""
+"""techwright import: Word to Markdown (#115)."""
 
 from __future__ import annotations
 
@@ -14,10 +14,10 @@ from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
 from PIL import Image
 
-from py_doc.app import main
-from py_doc.docx_import import InvalidDocx, import_docx
-from py_doc.errors import ConversionError
-from py_doc.markdown.parser import parse
+from techwright.app import main
+from techwright.docx_import import InvalidDocx, import_docx
+from techwright.errors import ConversionError
+from techwright.markdown.parser import parse
 
 
 def png(colour: str = "red", size: int = 8) -> io.BytesIO:
@@ -42,7 +42,7 @@ class FakeInkscape:
         self.fail = fail
 
     def run(self, argv, mounts=(), **kwargs):
-        from py_doc.errors import ToolFailed
+        from techwright.errors import ToolFailed
 
         self.calls.append(list(argv))
         if self.fail:
@@ -249,7 +249,7 @@ def test_the_command_exit_statuses(sample, tmp_path, capsys):
 
 
 def test_a_round_trip_keeps_headings_lists_tables_and_pictures(sample, tmp_path, pandoc_runtime):
-    from py_doc.convert import DocxConverter
+    from techwright.convert import DocxConverter
 
     result = import_docx(sample, tmp_path / "md")
     out = DocxConverter().convert_file(result.markdown, tmp_path / "back.docx")

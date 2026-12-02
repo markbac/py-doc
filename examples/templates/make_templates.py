@@ -15,7 +15,7 @@ What it writes:
 - ``sensor_Draft.pptx``  the same with a red title colour and "DRAFT" in the version shape
 - ``doc.css``            the stylesheet for HTML output
 - ``logo.png`` (also copied to ``../docs/guide/images/`` and ``../docs/deck/images/``, because pictures are looked up in the folder of the
-  Markdown file that uses them) and ``../word/design_review.docx`` (a plain Word file to try ``py-doc import`` on)
+  Markdown file that uses them) and ``../word/design_review.docx`` (a plain Word file to try ``techwright import`` on)
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ from pptx.dml.color import RGBColor as PptxColour
 from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls
 
-from py_doc.pandoc.reference import add_styles
+from techwright.pandoc.reference import add_styles
 
 HERE = Path(__file__).resolve().parent
 GUIDE_IMAGES = HERE.parent / "docs" / "guide" / "images"
@@ -76,7 +76,7 @@ def page_field(paragraph, instruction: str) -> None:
 
 
 def set_styles(document) -> None:
-    """Fonts, colours and the styles pandoc and py-doc use."""
+    """Fonts, colours and the styles pandoc and techwright use."""
     add_styles(document)  # the boxes for callouts and the Table Grid style
     styles = document.styles
     names = {s.name for s in styles}
@@ -186,7 +186,7 @@ def sensor_docx() -> None:
 
 def datasheet_docx() -> None:
     """A second Word template with its own conventions: ``@@Name`` placeholders and a ``<<BODY>>`` marker.
-    ``py-doc.yml`` names them with ``placeholder_prefix`` and ``marker``."""
+    ``techwright.yml`` names them with ``placeholder_prefix`` and ``marker``."""
     document = Document(io.BytesIO(pandoc_file("reference.docx")))
     set_styles(document)
     remove_sample(document)
@@ -201,13 +201,13 @@ def datasheet_docx() -> None:
 
 
 def report_tex() -> None:
-    """A LaTeX template for PDF output: py-doc's own with a green brand colour. Name it with ``template`` under
-    ``pdf`` in ``py-doc.yml``. Everything else in the file is the built-in template, so it keeps working."""
-    import py_doc.pandoc as pandoc_package
+    """A LaTeX template for PDF output: techwright's own with a green brand colour. Name it with ``template`` under
+    ``pdf`` in ``techwright.yml``. Everything else in the file is the built-in template, so it keeps working."""
+    import techwright.pandoc as pandoc_package
 
     built_in = (Path(pandoc_package.__file__).parent / "resources" / "latex_template.tex").read_text(encoding="utf-8")
     custom = built_in.replace("003C64", "1B5E20").replace("0072B2", "2E7D32")
-    note = "% Report template for the example datasheet. Copied from py-doc's own LaTeX template with the brand colours\n% lgblue and lgaccent changed. Change the colours, fonts and page layout here.\n"
+    note = "% Report template for the example datasheet. Copied from techwright's own LaTeX template with the brand colours\n% lgblue and lgaccent changed. Change the colours, fonts and page layout here.\n"
     (HERE / "report.tex").write_text(note + custom, encoding="utf-8", newline="\n")
     # The Draft twin: a grey DRAFT across every page. `status: Draft` chooses it, as for Word and PowerPoint.
     watermark = (
@@ -239,11 +239,11 @@ def sensor_pptx() -> None:
 
 def doc_css() -> None:
     """The HTML stylesheet: the built-in one with the company colours. The file named as the html template replaces it."""
-    import py_doc.pandoc as pandoc_package
+    import techwright.pandoc as pandoc_package
 
     built_in = (Path(pandoc_package.__file__).parent / "resources" / "html.css").read_text(encoding="utf-8")
     brand = (
-        "\n/* Company look: colours and measure. Everything above is py-doc's own stylesheet, kept so that\n"
+        "\n/* Company look: colours and measure. Everything above is techwright's own stylesheet, kept so that\n"
         "   callouts, captions and code blocks still work. */\n"
         "body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem; font-family: Calibri, 'Segoe UI', sans-serif; }\n"
         "h1, h2, h3 { color: #0b4f8a; }\n"
@@ -275,7 +275,7 @@ def logo() -> None:
 
 
 def design_review() -> None:
-    """A plain Word file to try ``py-doc import`` on: headings, bold text, lists, a table, a picture and a caption."""
+    """A plain Word file to try ``techwright import`` on: headings, bold text, lists, a table, a picture and a caption."""
     document = Document()
     document.core_properties.title = "Design review"
     document.core_properties.author = "A. Writer"

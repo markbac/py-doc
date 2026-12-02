@@ -11,20 +11,20 @@ from pathlib import Path
 
 import pytest
 
-from py_doc.errors import ConversionError
+from techwright.errors import ConversionError
 
-from py_doc.app import main
-from py_doc.c4 import stack as stack_module
-from py_doc.c4.check import check_model
-from py_doc.c4.generate import generate
-from py_doc.c4.model import WorkspaceError, load_workspace, workspace_from_dict
-from py_doc.c4.render import RenderError, render_views
-from py_doc.c4.stack import Stack
-from py_doc.c4.structurizr import StructurizrCli, find_workspaces, includes, workspace_hash, workspace_json
-from py_doc.config import ConfigError, load_config
-from py_doc.errors import EnvironmentProblem
-from py_doc.lint.config import LintConfig
-from py_doc.runtime import ToolResult
+from techwright.app import main
+from techwright.c4 import stack as stack_module
+from techwright.c4.check import check_model
+from techwright.c4.generate import generate
+from techwright.c4.model import WorkspaceError, load_workspace, workspace_from_dict
+from techwright.c4.render import RenderError, render_views
+from techwright.c4.stack import Stack
+from techwright.c4.structurizr import StructurizrCli, find_workspaces, includes, workspace_hash, workspace_json
+from techwright.config import ConfigError, load_config
+from techwright.errors import EnvironmentProblem
+from techwright.lint.config import LintConfig
+from techwright.runtime import ToolResult
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "c4" / "workspace.json"
 GOLDEN = Path(__file__).parent / "golden" / "c4"
@@ -33,7 +33,7 @@ VIEWS = ["Components", "Containers", "Live", "SignIn", "SystemContext"]
 
 @pytest.fixture(autouse=True)
 def in_a_temporary_folder(tmp_path, monkeypatch):
-    """The .py-doc cache goes under the working folder, so keep it out of the repository."""
+    """The .techwright cache goes under the working folder, so keep it out of the repository."""
     monkeypatch.chdir(tmp_path)
 
 
@@ -202,7 +202,7 @@ def test_json_is_exported_once_and_cached(project, box, tmp_path):
 
 
 def test_a_cli_failure_shows_its_output_and_writes_nothing(project, box, tmp_path):
-    from py_doc.errors import ToolFailed
+    from techwright.errors import ToolFailed
 
     box.cli_error = ToolFailed("structurizr-cli", 1, "line 3: unexpected token")
     with pytest.raises(ToolFailed, match="unexpected token"):
@@ -445,7 +445,7 @@ def test_a_workspace_with_another_name_is_staged_as_workspace_dsl(project, box):
 
 @pytest.fixture
 def patched(monkeypatch, box):
-    monkeypatch.setattr("py_doc.c4.cli.connect", lambda *a, **k: box)
+    monkeypatch.setattr("techwright.c4.cli.connect", lambda *a, **k: box)
     return box
 
 
@@ -474,8 +474,8 @@ def test_model_rules(ws):
 
 
 def test_lint_rules_can_name_the_model_rules(tmp_path):
-    (tmp_path / "py-doc.yml").write_text("lint:\n  rules:\n    C4001: off\n    C4004: error\n", encoding="utf-8")
-    config = load_config(tmp_path / "py-doc.yml")
+    (tmp_path / "techwright.yml").write_text("lint:\n  rules:\n    C4001: off\n    C4004: error\n", encoding="utf-8")
+    config = load_config(tmp_path / "techwright.yml")
     assert "C4001" in config.lint.disabled_rules and config.lint.severities["C4004"] == "error"
 
 
@@ -515,7 +515,7 @@ def test_a_missing_engine_exits_2(project, tmp_path, monkeypatch, capsys):
     def down(*args, **kwargs):
         raise EnvironmentProblem("The Docker engine is not running.")
 
-    monkeypatch.setattr("py_doc.c4.cli.connect", down)
+    monkeypatch.setattr("techwright.c4.cli.connect", down)
     assert main(["c4", "export", str(FIXTURE), "-o", str(tmp_path / "o"), "-f", "png"]) == 2
 
 
@@ -533,19 +533,19 @@ def test_up_detached_status_and_down(patched, project, capsys):
 
 def test_up_runs_until_ctrl_c_then_stops_local(patched, project, capsys, monkeypatch):
     opened = []
-    monkeypatch.setattr("py_doc.c4.cli.webbrowser.open", opened.append)
+    monkeypatch.setattr("techwright.c4.cli.webbrowser.open", opened.append)
 
     def interrupt(seconds):
         raise KeyboardInterrupt
 
-    monkeypatch.setattr("py_doc.c4.cli.time.sleep", interrupt)
+    monkeypatch.setattr("techwright.c4.cli.time.sleep", interrupt)
     assert main(["c4", "up", str(project / "workspace.dsl")]) == 0
     assert opened == ["http://localhost:8080/workspace/1/diagrams"]
     assert "stopped" in capsys.readouterr().out and not patched.running
 
 
 def test_up_reports_a_local_that_stops_by_itself(patched, project, capsys, monkeypatch):
-    monkeypatch.setattr("py_doc.c4.cli.time.sleep", lambda s: setattr(patched, "running", False))
+    monkeypatch.setattr("techwright.c4.cli.time.sleep", lambda s: setattr(patched, "running", False))
     assert main(["c4", "up", str(project / "workspace.dsl"), "--no-browser"]) == 1
     assert "stopped by itself" in capsys.readouterr().err
 
@@ -556,12 +556,12 @@ def test_dry_run_creates_no_output_folder_even_for_a_missing_input(patched, tmp_
     assert not out.exists()
 
 
-# --- the structurizr source of py-doc.yml (#99) ---------------------------------------------------
+# --- the structurizr source of techwright.yml (#99) ---------------------------------------------------
 
 
 def config_with(tmp_path, body: str):
-    (tmp_path / "py-doc.yml").write_text(body, encoding="utf-8")
-    return load_config(tmp_path / "py-doc.yml")
+    (tmp_path / "techwright.yml").write_text(body, encoding="utf-8")
+    return load_config(tmp_path / "techwright.yml")
 
 
 def test_the_source_is_read_with_its_options(tmp_path):
@@ -601,7 +601,7 @@ def test_source_errors_name_their_place(tmp_path, body, message):
 
 
 def test_expand_makes_pages_and_reuses_them_when_nothing_changed(tmp_path, box):
-    from py_doc.c4.source import expand
+    from techwright.c4.source import expand
 
     shutil.copy(FIXTURE, tmp_path / "workspace.json")
     config = config_with(
@@ -614,7 +614,7 @@ def test_expand_makes_pages_and_reuses_them_when_nothing_changed(tmp_path, box):
     done = expand(sources, "arch", tmp_path, lambda: box, config.c4)
     assert [s.file.name for s in done] == ["intro.md", "01_context.md", "04_relationships.md"]
     assert all(s.heading_offset == 1 for s in done[1:]) and all(s.structurizr is None for s in done)
-    assert (tmp_path / ".py-doc/c4/arch/01_workspace/images/SystemContext.png").exists()
+    assert (tmp_path / ".techwright/c4/arch/01_workspace/images/SystemContext.png").exists()
     runs = sum(c[0] == "node" for c in box.calls)
     expand(sources, "arch", tmp_path, lambda: box, config.c4)
     assert sum(c[0] == "node" for c in box.calls) == runs  # unchanged: nothing is drawn again
@@ -624,7 +624,7 @@ def test_expand_makes_pages_and_reuses_them_when_nothing_changed(tmp_path, box):
 
 
 def test_the_source_engine_embeds_labelled_diagram_source(tmp_path, project, box):
-    from py_doc.c4.source import expand
+    from techwright.c4.source import expand
 
     config = config_with(
         tmp_path,
@@ -641,7 +641,7 @@ def test_the_source_engine_embeds_labelled_diagram_source(tmp_path, project, box
 
 
 def test_a_broken_view_stops_the_build_source(tmp_path, box):
-    from py_doc.c4.source import expand
+    from techwright.c4.source import expand
 
     shutil.copy(FIXTURE, tmp_path / "workspace.json")
     config = config_with(tmp_path, "documents:\n  arch:\n    sources:\n      - structurizr: workspace.json\n")
@@ -658,14 +658,14 @@ def test_the_old_name_delegates_and_says_where_it_went(patched, tmp_path, capsys
 
     code = old([str(FIXTURE), "-o", str(tmp_path / "o"), "-f", "png"])
     assert code == 0
-    assert "py-c4-exporter is now part of py-doc. `py-doc c4 export` does the same" in capsys.readouterr().err
+    assert "py-c4-exporter is now part of techwright. `techwright c4 export` does the same" in capsys.readouterr().err
 
 
 def test_a_build_joins_generated_chapters_pictures_and_hand_written_text(tmp_path, box, pandoc_runtime):
-    """py-doc build: hand-written chapter, generated chapters with pictures, one Word file."""
+    """techwright build: hand-written chapter, generated chapters with pictures, one Word file."""
     from docx import Document
 
-    from py_doc.build import build_document
+    from techwright.build import build_document
 
     class Both:
         """Pandoc runs for real on the host. Structurizr and the browser are the fakes above."""
@@ -695,30 +695,32 @@ def test_a_build_joins_generated_chapters_pictures_and_hand_written_text(tmp_pat
     assert len(document.tables) == 3
 
 
-# --- the lock file, the cache root and the model rules in py-doc lint ---------------------------------
+# --- the lock file, the cache root and the model rules in techwright lint ---------------------------------
 
 
 DIGEST = "structurizr/structurizr@sha256:" + "a" * 64
 
 
 def test_lock_pins_lite_and_builds_use_it(tmp_path, box):
-    from py_doc.c4.lock import LOCK, lock_image, read_lock, resolve_image
+    from techwright.c4.lock import LOCK, lock_image, read_lock, resolve_image
 
     box.engine = lambda args, **kw: ToolResult(0, DIGEST + "\n" if args[0] == "image" else "", "")
     assert lock_image(box, tmp_path) == DIGEST
     assert read_lock(tmp_path) == {"structurizr/structurizr": DIGEST}
     assert resolve_image(None, tmp_path) == DIGEST
-    assert resolve_image("structurizr/structurizr:2025", tmp_path) == "structurizr/structurizr:2025"  # py-doc.yml wins
+    assert (
+        resolve_image("structurizr/structurizr:2025", tmp_path) == "structurizr/structurizr:2025"
+    )  # techwright.yml wins
     (tmp_path / LOCK).write_text("structurizr/structurizr nonsense\n")
     with pytest.raises(Exception, match=r"c4-images.lock:1: expected"):
         read_lock(tmp_path)
 
 
 def test_an_unpinned_image_warns(tmp_path, caplog):
-    from py_doc.c4.lock import resolve_image
+    from techwright.c4.lock import resolve_image
 
     assert resolve_image(None, tmp_path) == "structurizr/structurizr"
-    assert "py-doc c4 lock" in caplog.text
+    assert "techwright c4 lock" in caplog.text
 
 
 def test_the_lock_command(patched, tmp_path, capsys):
@@ -728,12 +730,14 @@ def test_the_lock_command(patched, tmp_path, capsys):
 
 
 def test_the_cache_goes_to_the_project_folder_not_the_working_folder(patched, project, tmp_path, monkeypatch):
-    (tmp_path / "py-doc.yml").write_text("documents: {}\n", encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text("documents: {}\n", encoding="utf-8")
     sub = tmp_path / "sub"
     sub.mkdir()
     monkeypatch.chdir(sub)
     assert main(["c4", "check", str(project / "workspace.dsl")]) == 0
-    assert list((tmp_path / ".py-doc" / "c4" / "json").glob("workspace-*.json")) and not (sub / ".py-doc").exists()
+    assert (
+        list((tmp_path / ".techwright" / "c4" / "json").glob("workspace-*.json")) and not (sub / ".techwright").exists()
+    )
 
 
 def test_lint_runs_the_model_rules_for_the_documents_workspaces(patched, tmp_path, capsys):
@@ -741,7 +745,7 @@ def test_lint_runs_the_model_rules_for_the_documents_workspaces(patched, tmp_pat
     data["model"]["people"][0].pop("description")
     (tmp_path / "workspace.json").write_text(json.dumps(data))
     (tmp_path / "a.md").write_text("# A\n\nText.\n", encoding="utf-8")
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "documents:\n  d:\n    sources:\n      - file: a.md\n      - structurizr: workspace.json\n"
         "lint:\n  rules:\n    C4004: off\n",
         encoding="utf-8",
@@ -775,7 +779,7 @@ class _Waiting:
     def run(self, argv, **kwargs):
         assert argv[3] == "http://localhost:8080/workspace/1/diagrams"
         assert (
-            argv[:2] == ["node", "-e"] and kwargs["network"] == "container:py-doc-c4-local"
+            argv[:2] == ["node", "-e"] and kwargs["network"] == "container:techwright-c4-local"
         )  # probed as localhost, the only name Local answers to
         self.calls.append("probe")
         self.failures -= 1
@@ -784,7 +788,7 @@ class _Waiting:
 
 @pytest.fixture
 def quick(monkeypatch):
-    from py_doc.c4 import stack as stack_module
+    from techwright.c4 import stack as stack_module
 
     monkeypatch.setattr(stack_module.time, "sleep", lambda s: None)
     clock = iter(range(0, 10_000, 40))  # each look at the clock is 40 seconds later

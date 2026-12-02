@@ -1,10 +1,10 @@
-"""The unified py-doc command: build and the delegated commands."""
+"""The unified techwright command: build and the delegated commands."""
 
 from __future__ import annotations
 
 import pytest
 from docx_helpers import texts
-from py_doc.app import main
+from techwright.app import main
 
 
 pytestmark = pytest.mark.usefixtures("pandoc_runtime")
@@ -14,7 +14,7 @@ pytestmark = pytest.mark.usefixtures("pandoc_runtime")
 def project(tmp_path, monkeypatch):
     (tmp_path / "a.md").write_text("# Alpha\n\nrun in order to test\n", encoding="utf-8")
     (tmp_path / "b.md").write_text("# Beta\n", encoding="utf-8")
-    (tmp_path / "py-doc.yml").write_text(
+    (tmp_path / "techwright.yml").write_text(
         "documents:\n  alpha: {sources: [a.md]}\n  beta: {sources: [b.md], outputs: {docx: {}, pptx: {}}}\n",
         encoding="utf-8",
     )
@@ -45,15 +45,15 @@ class TestBuild:
 
     def test_explicit_config(self, project, tmp_path, monkeypatch):
         monkeypatch.chdir(tmp_path.parent)
-        assert main(["build", "-c", str(project / "py-doc.yml"), "alpha"]) == 0
+        assert main(["build", "-c", str(project / "techwright.yml"), "alpha"]) == 0
 
     def test_no_config_is_a_clear_error(self, tmp_path, monkeypatch, capsys):
         empty = tmp_path / "empty"
         empty.mkdir()
         monkeypatch.chdir(empty)
-        monkeypatch.setattr("py_doc.app.find_config", lambda start: None)
+        monkeypatch.setattr("techwright.app.find_config", lambda start: None)
         assert main(["build"]) == 1
-        assert "No py-doc.yml found" in capsys.readouterr().err
+        assert "No techwright.yml found" in capsys.readouterr().err
 
     def test_unknown_document_is_an_error_before_anything_is_built(self, project, capsys):
         assert main(["build", "alpha", "nope"]) == 1
@@ -61,12 +61,12 @@ class TestBuild:
         assert not (project / "build").exists()
 
     def test_bad_config_is_reported_with_its_place(self, project, capsys):
-        (project / "py-doc.yml").write_text("documents:\n  a: {}\n", encoding="utf-8")
+        (project / "techwright.yml").write_text("documents:\n  a: {}\n", encoding="utf-8")
         assert main(["build"]) == 1
         assert "documents.a.sources must be a list" in capsys.readouterr().err
 
     def test_config_without_documents_is_an_error(self, project, capsys):
-        (project / "py-doc.yml").write_text("project: {name: x}\n", encoding="utf-8")
+        (project / "techwright.yml").write_text("project: {name: x}\n", encoding="utf-8")
         assert main(["build"]) == 1
         assert "defines no documents" in capsys.readouterr().err
 
@@ -103,7 +103,7 @@ class TestBuild:
         assert "cli.plantuml-jar-path was left out" in capsys.readouterr().err
 
     def test_legacy_option_refuses_other_yaml(self, project, capsys):
-        assert main(["build", "--legacy", "py-doc.yml"]) == 1
+        assert main(["build", "--legacy", "techwright.yml"]) == 1
         assert "is not a createdocs build file" in capsys.readouterr().err
 
     def test_quiet_hides_progress(self, project, capsys):
@@ -123,7 +123,7 @@ class TestDelegation:
     def test_lint_uses_the_project_configuration(self, project, capsys):
         assert main(["lint", "a.md"]) == 0
         assert "DOC002" in capsys.readouterr().out
-        (project / "py-doc.yml").write_text("lint:\n  rules: {DOC002: error}\n", encoding="utf-8")
+        (project / "techwright.yml").write_text("lint:\n  rules: {DOC002: error}\n", encoding="utf-8")
         assert main(["lint", "a.md"]) == 1
 
     def test_failures_keep_their_exit_status(self, project):
@@ -135,23 +135,23 @@ class TestDelegation:
         assert exc.value.code == 2
 
     def test_version(self, capsys):
-        import py_doc
+        import techwright
 
         with pytest.raises(SystemExit):
             main(["--version"])
-        assert capsys.readouterr().out.strip() == f"py-doc {py_doc.__version__}"
+        assert capsys.readouterr().out.strip() == f"techwright {techwright.__version__}"
 
 
 @pytest.mark.parametrize(
     ("command", "usage", "shown"),
     [
-        (["docx"], "usage: py-doc docx", "py-doc docx guide.md -t Template.docx"),
-        (["slides"], "usage: py-doc slides", "--split-level 1"),
-        (["lint"], "usage: py-doc lint", "py-doc lint docs README.md"),
-        (["build"], "usage: py-doc build", "one legacy createdocs build file"),
-        (["migrate"], "usage: py-doc migrate", "py-doc migrate docs --check"),
-        (["new"], "usage: py-doc new", "py-doc new --scan --start 100"),
-        ([], "usage: py-doc ", "`py-doc COMMAND --help`"),
+        (["docx"], "usage: techwright docx", "techwright docx guide.md -t Template.docx"),
+        (["slides"], "usage: techwright slides", "--split-level 1"),
+        (["lint"], "usage: techwright lint", "techwright lint docs README.md"),
+        (["build"], "usage: techwright build", "one legacy createdocs build file"),
+        (["migrate"], "usage: techwright migrate", "techwright migrate docs --check"),
+        (["new"], "usage: techwright new", "techwright new --scan --start 100"),
+        ([], "usage: techwright ", "`techwright COMMAND --help`"),
     ],
 )
 def test_the_help_names_the_command_and_shows_what_it_does(command, usage, shown, capsys):
@@ -162,8 +162,8 @@ def test_the_help_names_the_command_and_shows_what_it_does(command, usage, shown
 
 
 def test_the_old_commands_keep_their_own_name_in_the_help(capsys):
-    from py_doc.cli import run_docx
-    from py_doc.slides_cli import run_slides
+    from techwright.cli import run_docx
+    from techwright.slides_cli import run_slides
 
     for run, name in ((run_docx, "py-doc2docx"), (run_slides, "py-doc2slides")):
         with pytest.raises(SystemExit):
@@ -189,8 +189,8 @@ class TestPipeline:
         steps = json.loads((project / "out" / "report.json").read_text(encoding="utf-8"))["steps"]
         assert [(s["step"], s["status"]) for s in steps] == [("lint", "ok"), ("documents", "ok"), ("verify", "ok")]
 
-    def test_build_settings_in_py_doc_yml(self, project, capsys):
-        with open(project / "py-doc.yml", "a", encoding="utf-8") as file:
+    def test_build_settings_in_techwright_yml(self, project, capsys):
+        with open(project / "techwright.yml", "a", encoding="utf-8") as file:
             file.write("build: {lint: strict, site: true}\n")
         assert main(["build", "alpha"]) == 1  # strict: the wordy phrase is a warning
         assert main(["build", "alpha", "--no-lint"]) == 1  # then the site: there is no site section
@@ -201,9 +201,9 @@ class TestPipeline:
 @pytest.mark.parametrize(
     "words, usage",
     [
-        (["help"], "usage: py-doc "),
-        (["help", "build"], "usage: py-doc build"),
-        (["lint", "help"], "usage: py-doc lint"),
+        (["help"], "usage: techwright "),
+        (["help", "build"], "usage: techwright build"),
+        (["lint", "help"], "usage: techwright lint"),
     ],
 )
 def test_help_as_a_word(words, usage, tmp_path, monkeypatch, capsys):

@@ -1,4 +1,4 @@
-"""``py-doc poster``: Markdown to one self-contained HTML poster."""
+"""``techwright poster``: Markdown to one self-contained HTML poster."""
 
 from __future__ import annotations
 
@@ -15,14 +15,14 @@ import jsonschema
 import pytest
 import yaml
 
-import py_doc
+import techwright
 
-from py_doc import poster_blocks
-from py_doc.app import main
-from py_doc.config import ConfigError, parse_config
-from py_doc.errors import ConversionError, ToolFailed
-from py_doc.poster import PosterError, build, print_pdf, write_poster
-from py_doc.poster_themes import ThemeError
+from techwright import poster_blocks
+from techwright.app import main
+from techwright.config import ConfigError, parse_config
+from techwright.errors import ConversionError, ToolFailed
+from techwright.poster import PosterError, build, print_pdf, write_poster
+from techwright.poster_themes import ThemeError
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 16
 SVG = b'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'
@@ -102,7 +102,7 @@ POSTER = textwrap.dedent(
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
     """No test downloads the web fonts that a PDF gets: those that print one see them as unavailable."""
-    monkeypatch.setattr("py_doc.poster.web_faces", lambda *args, **kwargs: None)
+    monkeypatch.setattr("techwright.poster.web_faces", lambda *args, **kwargs: None)
 
 
 @pytest.fixture
@@ -261,7 +261,7 @@ def test_a_poster_that_cannot_be_built_is_an_error(tmp_path, text, message):
 
 
 def test_the_command_writes_the_page_next_to_the_markdown(tmp_path, drawn, monkeypatch, capsys):
-    monkeypatch.setattr("py_doc.poster_cli.connect", lambda settings: object())
+    monkeypatch.setattr("techwright.poster_cli.connect", lambda settings: object())
     source = write(tmp_path)
     assert main(["poster", str(source)]) == 0
     assert (tmp_path / "poster.html").read_text(encoding="utf-8").startswith("<!doctype html>")
@@ -274,7 +274,7 @@ def test_the_command_writes_the_page_next_to_the_markdown(tmp_path, drawn, monke
     "spelling", ["./poster.md", "sub/../poster.md"] + ([".\\poster.md"] if os.name == "nt" else [])
 )
 def test_a_file_is_found_however_its_path_is_written(tmp_path, drawn, monkeypatch, spelling):
-    monkeypatch.setattr("py_doc.poster_cli.connect", lambda settings: object())
+    monkeypatch.setattr("techwright.poster_cli.connect", lambda settings: object())
     write(tmp_path)
     (tmp_path / "sub").mkdir()
     monkeypatch.chdir(tmp_path)
@@ -287,7 +287,7 @@ def test_help_as_a_word(tmp_path, monkeypatch, capsys):
     for words in (["poster", "help"], ["help", "poster"]):
         with pytest.raises(SystemExit) as stop:
             main(words)
-        assert stop.value.code == 0 and "usage: py-doc poster" in capsys.readouterr().out
+        assert stop.value.code == 0 and "usage: techwright poster" in capsys.readouterr().out
 
 
 def test_the_command_reports_a_missing_file(tmp_path, capsys):
@@ -308,7 +308,7 @@ EXAMPLES = Path(__file__).parent.parent / "examples" / "poster"
     ],
 )
 def test_the_example_posters_build(drawn, monkeypatch, name, title):
-    monkeypatch.setattr("py_doc.poster.git_version", lambda folder: "v1.0-3-gabc1234")
+    monkeypatch.setattr("techwright.poster.git_version", lambda folder: "v1.0-3-gabc1234")
     page, ctx = build(EXAMPLES / f"{name}.md", lambda: object())
     assert f"<title>{title}</title>" in page
     assert ctx.failed == 0
@@ -318,12 +318,12 @@ def test_the_example_posters_build(drawn, monkeypatch, name, title):
 
 
 def test_an_example_poster_built_on_its_own_has_the_layout_it_was_written_for(drawn):
-    page, _ = build(EXAMPLES / "landscape.md", lambda: object())  # as py-doc poster poster/landscape.md does
+    page, _ = build(EXAMPLES / "landscape.md", lambda: object())  # as techwright poster poster/landscape.md does
     assert 'class="poster landscape"' in page and "size:841mm 594mm" in page
 
 
 def test_the_reliability_example_uses_its_includes_and_conditions(drawn, monkeypatch):
-    monkeypatch.setattr("py_doc.poster.git_version", lambda folder: "v1.0-3-gabc1234")
+    monkeypatch.setattr("techwright.poster.git_version", lambda folder: "v1.0-3-gabc1234")
     page, _ = build(EXAMPLES / "reliability.md", lambda: object(), {"conditions": {"internal": True}})
     assert "Cost: <span>what the returns cost us</span>" in page and "Customers:" not in page
     assert "rma@example.com" in page and "median-rank regression" in page
@@ -490,7 +490,7 @@ def test_a_section_heading_renders_its_inline_markdown(tmp_path, drawn):
 
 
 def test_a_colour_word_the_theme_does_not_have_falls_back_with_a_warning(caplog):
-    from py_doc.poster_themes import Theme
+    from techwright.poster_themes import Theme
 
     theme = Theme()
     assert theme.colour("teal") == "teal" and theme.colour("blue") == theme.palette["blue"]
@@ -500,9 +500,9 @@ def test_a_colour_word_the_theme_does_not_have_falls_back_with_a_warning(caplog)
 
 
 def test_the_project_sets_the_default_theme_and_the_command_line_wins(tmp_path, drawn, monkeypatch):
-    monkeypatch.setattr("py_doc.poster_cli.connect", lambda settings: object())
+    monkeypatch.setattr("techwright.poster_cli.connect", lambda settings: object())
     brand(tmp_path)
-    (tmp_path / "py-doc.yml").write_text("poster:\n  theme: brand.yml\n", encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text("poster:\n  theme: brand.yml\n", encoding="utf-8")
     source = write(tmp_path, "## A\n\nText.\n")
     assert main(["poster", str(source)]) == 0
     assert "--primary:#0f5e5e;" in (tmp_path / "poster.html").read_text(encoding="utf-8")
@@ -527,17 +527,17 @@ def test_the_poster_section_takes_every_poster_setting(tmp_path):
     assert parse_config({"poster": {"theme": "dark"}}, tmp_path).poster["theme"] == "dark"
 
 
-# --- py-doc.yml posters ---------------------------------------------------------------------------
+# --- techwright.yml posters ---------------------------------------------------------------------------
 
 
 def project(tmp_path, posters, defaults=None):
     data = {"posters": posters}
     if defaults:
         data["poster"] = defaults
-    (tmp_path / "py-doc.yml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 
-def test_a_poster_of_py_doc_yml_has_its_source_output_and_settings(tmp_path):
+def test_a_poster_of_techwright_yml_has_its_source_output_and_settings(tmp_path):
     config = parse_config(
         {"posters": {"sn100": {"source": "p.md", "orientation": "landscape", "colours": {"primary": "#123456"}}}},
         tmp_path,
@@ -551,8 +551,10 @@ def test_a_poster_of_py_doc_yml_has_its_source_output_and_settings(tmp_path):
         parse_config({"posters": {"x": {"source": "p.md", "orientaton": "landscape"}}}, tmp_path)
 
 
-def test_every_poster_of_py_doc_yml_is_built_with_its_entry_over_the_front_matter(tmp_path, drawn, monkeypatch, capsys):
-    monkeypatch.setattr("py_doc.poster_cli.connect", lambda settings: object())
+def test_every_poster_of_techwright_yml_is_built_with_its_entry_over_the_front_matter(
+    tmp_path, drawn, monkeypatch, capsys
+):
+    monkeypatch.setattr("techwright.poster_cli.connect", lambda settings: object())
     monkeypatch.chdir(tmp_path)
     write(
         tmp_path, "---\norientation: portrait\ncolours: {primary: '#111111', accent: '#222222'}\n---\n## A\n\nText.\n"
@@ -572,7 +574,7 @@ def test_every_poster_of_py_doc_yml_is_built_with_its_entry_over_the_front_matte
     assert main(["poster", "desk"]) == 0
     assert main(["poster", "nothing"]) == 1
     assert (
-        "is not a Markdown file or a poster of py-doc.yml. The posters of py-doc.yml are: wall, desk"
+        "is not a Markdown file or a poster of techwright.yml. The posters of techwright.yml are: wall, desk"
         in capsys.readouterr().err
     )
     assert main(["poster", "-o", "x.html"]) == 1
@@ -585,14 +587,14 @@ def test_without_posters_the_command_asks_for_one(tmp_path, monkeypatch, capsys)
 
 
 def test_the_command_line_sets_variables_and_conditions(tmp_path, drawn, monkeypatch):
-    monkeypatch.setattr("py_doc.poster_cli.connect", lambda settings: object())
+    monkeypatch.setattr("techwright.poster_cli.connect", lambda settings: object())
     source = write(tmp_path, "## A\n\nVersion {{version}}.\n\n[[IF: internal]]\nSecret.\n[[ENDIF]]\n")
     assert main(["poster", str(source), "--var", "version=2.1", "--condition", "internal=false"]) == 0
     page = (tmp_path / "poster.html").read_text(encoding="utf-8")
     assert "Version 2.1." in page and "Secret." not in page
 
 
-# --- py-doc syntax --------------------------------------------------------------------------------
+# --- techwright syntax --------------------------------------------------------------------------------
 
 
 def test_includes_conditions_and_variables_from_the_settings(tmp_path, drawn):
@@ -1105,7 +1107,9 @@ def test_a_poster_prints_to_pdf_with_chromium_in_the_container(tmp_path):
     (call,) = runtime.calls
     assert call["argv"][0] == "node" and Path(call["argv"][1]).name == "poster_pdf.js"
     assert call["page"].startswith("<!doctype html>")
-    assert call["argv"][4] == "/etc/py-doc/puppeteer.json" and call["env"] == {"NODE_PATH": "/opt/node/node_modules"}
+    assert call["argv"][4] == "/etc/techwright/puppeteer.json" and call["env"] == {
+        "NODE_PATH": "/opt/node/node_modules"
+    }
     assert any(m.writable for m in call["mounts"]) and any(Path(m.source).name == "tools" for m in call["mounts"])
 
 
@@ -1116,8 +1120,8 @@ def test_a_pdf_that_is_not_a_pdf_is_an_error(tmp_path):
 
 def test_the_pdf_setting_and_the_pdf_option(tmp_path, drawn, monkeypatch, capsys):
     printed = []
-    monkeypatch.setattr("py_doc.poster_cli.connect", lambda settings: object())
-    monkeypatch.setattr("py_doc.poster.print_pdf", lambda runtime, page, pdf: printed.append(pdf))
+    monkeypatch.setattr("techwright.poster_cli.connect", lambda settings: object())
+    monkeypatch.setattr("techwright.poster.print_pdf", lambda runtime, page, pdf: printed.append(pdf))
     monkeypatch.chdir(tmp_path)
     write(tmp_path, "## A\n\nText.\n")
     project(tmp_path, {"wall": {"source": "poster.md", "pdf": True}, "desk": {"source": "poster.md", "pdf": "print/desk.pdf"},
@@ -1135,9 +1139,9 @@ def test_the_pdf_setting_and_the_pdf_option(tmp_path, drawn, monkeypatch, capsys
 
 def test_the_pdf_gets_the_web_fonts_the_page_only_links(tmp_path, drawn, monkeypatch):
     pages, asked = [], []
-    monkeypatch.setattr("py_doc.poster.print_pdf", lambda runtime, page, pdf: pages.append(page))
+    monkeypatch.setattr("techwright.poster.print_pdf", lambda runtime, page, pdf: pages.append(page))
     monkeypatch.setattr(
-        "py_doc.poster.web_faces", lambda sheet, where, **kw: asked.append(kw) or "@font-face{font-family:X}"
+        "techwright.poster.web_faces", lambda sheet, where, **kw: asked.append(kw) or "@font-face{font-family:X}"
     )
     source = write(tmp_path, "## A\n\nText.\n")
     write_poster(source, tmp_path / "p.html", lambda: object(), pdf=True)
@@ -1152,7 +1156,7 @@ def test_the_pdf_gets_the_web_fonts_the_page_only_links(tmp_path, drawn, monkeyp
 
 def test_offline_the_pdf_is_printed_with_the_fallback_fonts(tmp_path, drawn, monkeypatch):
     pages = []
-    monkeypatch.setattr("py_doc.poster.print_pdf", lambda runtime, page, pdf: pages.append(page))
+    monkeypatch.setattr("techwright.poster.print_pdf", lambda runtime, page, pdf: pages.append(page))
     write_poster(write(tmp_path, "## A\n\nText.\n"), tmp_path / "p.html", lambda: object(), pdf=True)
     assert pages == [(tmp_path / "p.html").read_text(encoding="utf-8")]
 
@@ -1187,7 +1191,7 @@ def test_the_document_number_and_version_of_the_front_matter_are_the_defaults(tm
 
 def test_version_git_is_the_git_describe_of_the_poster_folder(tmp_path, drawn, monkeypatch):
     asked = []
-    monkeypatch.setattr("py_doc.poster.git_version", lambda folder: asked.append(folder) or "v2.1-3-g1a2b3c4")
+    monkeypatch.setattr("techwright.poster.git_version", lambda folder: asked.append(folder) or "v2.1-3-g1a2b3c4")
     page, _ = build(write(tmp_path, "---\nversion: git\n---\n## A\n\nText.\n"), lambda: object())
     assert '<div class="docinfo"><span>Version v2.1-3-g1a2b3c4</span></div>' in page
     page, _ = build(write(tmp_path, "---\nfooter: {version: git}\n---\n## A\n\nText.\n"), lambda: object())
@@ -1212,21 +1216,23 @@ def test_the_project_mermaid_settings_go_under_the_theme_colours(tmp_path, drawn
     assert config["themeVariables"]["primaryColor"]
 
 
-# --- py-doc build ---------------------------------------------------------------------------------
+# --- techwright build ---------------------------------------------------------------------------------
 
 
 @pytest.fixture
 def documents(monkeypatch):
-    """py-doc build without pandoc: each document 'builds' and the names are recorded."""
+    """techwright build without pandoc: each document 'builds' and the names are recorded."""
     built = []
 
     def build_document(config, doc, formats, *args, **kwargs):
         built.append((doc.id, formats))
         return []
 
-    monkeypatch.setattr("py_doc.app.build_document", build_document)
-    monkeypatch.setattr("py_doc.app.connect", lambda settings: types.SimpleNamespace(image="tools:test", engine=None))
-    monkeypatch.setattr("py_doc.poster.print_pdf", lambda runtime, page, pdf: pdf.write_bytes(b"%PDF-1.7\n"))
+    monkeypatch.setattr("techwright.app.build_document", build_document)
+    monkeypatch.setattr(
+        "techwright.app.connect", lambda settings: types.SimpleNamespace(image="tools:test", engine=None)
+    )
+    monkeypatch.setattr("techwright.poster.print_pdf", lambda runtime, page, pdf: pdf.write_bytes(b"%PDF-1.7\n"))
     return built
 
 
@@ -1239,7 +1245,7 @@ def build_project(tmp_path, documents=True):
     }
     if documents:
         data["documents"] = {"guide": {"sources": ["guide.md"]}}
-    (tmp_path / "py-doc.yml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 
 def test_build_makes_the_documents_then_every_poster(tmp_path, drawn, documents, monkeypatch):
@@ -1255,7 +1261,7 @@ def test_build_makes_the_documents_then_every_poster(tmp_path, drawn, documents,
     outputs = {o["path"]: o["format"] for d in report["documents"] for o in d["outputs"]}
     assert outputs == {"build/wall.html": "html", "build/desk.html": "html", "build/desk.pdf": "pdf"}
     jsonschema.validate(
-        report, json.loads((Path(py_doc.__file__).parent / "report.schema.json").read_text(encoding="utf-8"))
+        report, json.loads((Path(techwright.__file__).parent / "report.schema.json").read_text(encoding="utf-8"))
     )
 
 
@@ -1295,9 +1301,9 @@ def test_build_reports_a_poster_that_fails_and_still_builds_the_others(tmp_path,
     monkeypatch.chdir(tmp_path)
     build_project(tmp_path)
     (tmp_path / "bad.md").write_text("No sections.\n", encoding="utf-8")
-    config = yaml.safe_load((tmp_path / "py-doc.yml").read_text(encoding="utf-8"))
+    config = yaml.safe_load((tmp_path / "techwright.yml").read_text(encoding="utf-8"))
     config["posters"]["wall"]["source"] = "bad.md"
-    (tmp_path / "py-doc.yml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     assert main(["build"]) == 1
     assert "wall: " in capsys.readouterr().err and (tmp_path / "build" / "desk.html").is_file()
     report = json.loads((tmp_path / "build" / "report.json").read_text(encoding="utf-8"))
@@ -1307,7 +1313,7 @@ def test_build_reports_a_poster_that_fails_and_still_builds_the_others(tmp_path,
 def test_build_passes_variables_and_conditions_to_posters(tmp_path, drawn, documents, monkeypatch):
     monkeypatch.chdir(tmp_path)
     write(tmp_path, "## A\n\nVersion {{version}}.\n\n[[IF: internal]]\nSecret.\n[[ENDIF]]\n")
-    (tmp_path / "py-doc.yml").write_text("posters:\n  wall: {source: poster.md}\n", encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text("posters:\n  wall: {source: poster.md}\n", encoding="utf-8")
     assert main(["build", "--var", "version=3", "--condition", "internal=false"]) == 0
     page = (tmp_path / "build" / "wall.html").read_text(encoding="utf-8")
     assert "Version 3." in page and "Secret." not in page
@@ -1334,7 +1340,7 @@ FONT_CSS = """/* latin */
 @pytest.fixture
 def web(tmp_path, monkeypatch):
     """A stand-in for the web: answers from a dict, and records what was asked."""
-    monkeypatch.setenv("PY_DOC_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("TECHWRIGHT_CACHE", str(tmp_path / "cache"))
     pages = {"https://fonts.example.com/css?family=Brand": FONT_CSS.encode(),
              "https://fonts.example.com/brand-400.woff2": WOFF2, "https://fonts.example.com/brand-700.woff2": WOFF2 + b"7"}  # fmt: skip
     asked = []
@@ -1359,7 +1365,7 @@ def web(tmp_path, monkeypatch):
             raise urllib.error.URLError("no route to host")
         return Response(pages[request.full_url])
 
-    monkeypatch.setattr("py_doc.poster_fonts.urllib.request.urlopen", urlopen)
+    monkeypatch.setattr("techwright.poster_fonts.urllib.request.urlopen", urlopen)
     return pages, asked
 
 
@@ -1389,7 +1395,7 @@ def test_a_theme_s_font_files_are_embedded(tmp_path, drawn):
     )  # the default stylesheet is still linked
 
 
-def test_font_files_named_in_py_doc_yml_are_from_py_doc_yml(tmp_path):
+def test_font_files_named_in_techwright_yml_are_from_techwright_yml(tmp_path):
     (tmp_path / "brand").mkdir()
     (tmp_path / "brand" / "a.ttf").write_bytes(b"\0")
     config = parse_config({"poster": {"fonts": {"files": [{"family": "A", "file": "brand/a.ttf"}]}}}, tmp_path)
@@ -1449,7 +1455,7 @@ def test_a_stylesheet_that_is_not_font_faces_is_not_put_in_the_page(tmp_path, dr
 
 
 def test_embedded_fonts_over_the_limit_are_a_warning(tmp_path, drawn, web, caplog, monkeypatch):
-    monkeypatch.setattr("py_doc.poster_fonts.MAX_BYTES", 10)
+    monkeypatch.setattr("techwright.poster_fonts.MAX_BYTES", 10)
     font_theme(tmp_path)
     build(write(tmp_path, "---\ntheme: theme.yml\nembed_fonts: true\n---\n## A\n\nText.\n"), lambda: object())
     assert "the page is slow to send and open" in caplog.text
@@ -1464,7 +1470,7 @@ def test_without_embed_fonts_nothing_is_downloaded(tmp_path, drawn, web):
 
 def test_the_embed_fonts_option_wins_over_the_setting(tmp_path, drawn, web, monkeypatch):
     _, asked = web
-    monkeypatch.setattr("py_doc.poster_cli.connect", lambda settings: object())
+    monkeypatch.setattr("techwright.poster_cli.connect", lambda settings: object())
     font_theme(tmp_path)
     source = write(tmp_path, "---\ntheme: theme.yml\nembed_fonts: true\n---\n## A\n\nText.\n")
     assert main(["poster", str(source), "--no-embed-fonts"]) == 0
@@ -1559,7 +1565,7 @@ def test_the_same_markdown_as_a_document_gets_the_structure_rules(tmp_path, monk
     copy = tmp_path / "not-a-poster.md"
     shutil.copy(EXAMPLE_POSTERS / "poster.md", copy)
     monkeypatch.chdir(EXAMPLE_POSTERS.parent)
-    main(["lint", str(copy), "--engine", "builtin", "--config", "py-doc.yml"])
+    main(["lint", str(copy), "--engine", "builtin", "--config", "techwright.yml"])
     assert "structure/diagram-missing-caption" in capsys.readouterr().out
 
 
@@ -1567,7 +1573,7 @@ def test_a_poster_is_not_asked_to_spell_out_acronyms_but_a_document_is(tmp_path,
     text = "## A\n\nThe MCU sleeps. The XYZ radio is kept off.\n"
     write(tmp_path, text)
     (tmp_path / "doc.md").write_text("# Doc\n\n" + text, encoding="utf-8")
-    (tmp_path / "py-doc.yml").write_text("posters:\n  wall: {source: poster.md}\n", encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text("posters:\n  wall: {source: poster.md}\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     main(["lint", ".", "--engine", "builtin"])
     out = capsys.readouterr().out
@@ -1578,7 +1584,7 @@ def test_a_poster_is_not_asked_to_spell_out_acronyms_but_a_document_is(tmp_path,
 def test_build_lint_reads_the_posters_too(tmp_path, drawn, documents, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     write(tmp_path, "## A\n\nWe do this in order to save power.\n")
-    (tmp_path / "py-doc.yml").write_text("posters:\n  wall: {source: poster.md}\n", encoding="utf-8")
+    (tmp_path / "techwright.yml").write_text("posters:\n  wall: {source: poster.md}\n", encoding="utf-8")
     assert main(["build", "--strict"]) == 1
     out = capsys.readouterr()
     assert "poster.md" in out.out and "DOC002" in out.out  # 'in order to' is a wordy phrase
@@ -1586,7 +1592,7 @@ def test_build_lint_reads_the_posters_too(tmp_path, drawn, documents, monkeypatc
 
 
 def test_one_font_file_for_several_weights_is_embedded_once():
-    from py_doc.poster_fonts import merge_weights
+    from techwright.poster_fonts import merge_weights
 
     rule = "/* latin */\n@font-face {{\n  font-family: 'Mono';\n  font-weight: {w};\n  src: url(https://f.example/mono.woff2) format('woff2');\n}}\n"
     css = merge_weights(
@@ -1599,7 +1605,7 @@ def test_one_font_file_for_several_weights_is_embedded_once():
     )  # left alone
 
 
-# --- py-doc poster --watch ------------------------------------------------------------------------
+# --- techwright poster --watch ------------------------------------------------------------------------
 
 
 def test_watch_serves_the_page_and_builds_again_on_a_save(tmp_path, monkeypatch, capsys):
@@ -1609,7 +1615,7 @@ def test_watch_serves_the_page_and_builds_again_on_a_save(tmp_path, monkeypatch,
     import time
     import urllib.request
 
-    from py_doc import watch as watcher
+    from techwright import watch as watcher
 
     source = write(tmp_path, "## A\n\nFirst.\n")
     (tmp_path / "page.html").write_text("<html><body>First</body></html>", encoding="utf-8")
@@ -1670,7 +1676,7 @@ def test_watch_serves_the_page_and_builds_again_on_a_save(tmp_path, monkeypatch,
 
 
 def test_watch_stops_at_once_when_the_first_build_fails(capsys):
-    from py_doc.watch import watch
+    from techwright.watch import watch
 
     def build():
         raise ConfigError("no posters")
@@ -1690,7 +1696,7 @@ def test_watch_takes_no_pdf_and_output_needs_one_poster(tmp_path, monkeypatch, c
 
 
 def test_watch_watches_the_folder_of_the_markdown_and_the_files_its_settings_name(tmp_path):
-    from py_doc.watch import watched_files
+    from techwright.watch import watched_files
 
     (tmp_path / "shared").mkdir()
     (tmp_path / ".git").mkdir()
@@ -1703,7 +1709,7 @@ def test_watch_watches_the_folder_of_the_markdown_and_the_files_its_settings_nam
 
 
 def test_a_flow_draws_each_box_once_with_branches_under_and_loops_over():
-    from py_doc.poster_blocks import Ctx, flow_part
+    from techwright.poster_blocks import Ctx, flow_part
 
     code = (
         "[Asleep|navy] -timer-> [Measure|blue] -changed-> [Send|amber] -acknowledged-> [Asleep|navy]\n"
@@ -1730,6 +1736,6 @@ def test_a_diagram_can_be_drawn_at_a_width(width, style):
     """width= on a diagram fence of a poster, as in a document: a full-width section's diagram spans the page."""
     from types import SimpleNamespace
 
-    from py_doc.poster_blocks import _width_style
+    from techwright.poster_blocks import _width_style
 
     assert _width_style({"width": width} if width else {}, SimpleNamespace(where="p.md:3")) == style
