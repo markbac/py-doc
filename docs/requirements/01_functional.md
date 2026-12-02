@@ -179,4 +179,8 @@ title: Functional requirements
 | FR-197 | A project shall be cloned from an `https://`, `ssh://` or `git@` address, optionally checking out only the folders its spaces name. | Should | Met |
 | FR-198 | Each night, every project with no remote shall be bundled, and the server's accounts file copied, into a backup folder, keeping the last 14. `techwright web backup` shall make one at once. | Must | Met |
 | FR-199 | A folder of a project with a `techwright.yml` of its own shall be a space, with the roles of that file's space whose path is `.`. | Should | Met |
-
+| FR-200 | Everyone with a file open that they may change shall edit one shared document, seeing each other's typing at once, with each person's cursor and name. | Must | Met |
+| FR-201 | The server shall write a live document to its file a moment after the last edit, naming everyone who typed in the commit. It shall also write it before a checkpoint, closing a change or leaving the page. | Must | Met |
+| FR-202 | A change to a file from elsewhere (a pull, a restore, a change on the server) shall reach its live document as an edit. | Must | Met |
+| FR-203 | A reader shall see a live document change, and their edits shall reach no one. | Must | Met |
+| FR-204 | A file whose live document cannot be reached shall open as before, saved by the page. | Should | Met |

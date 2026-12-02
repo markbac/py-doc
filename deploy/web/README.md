@@ -52,6 +52,8 @@ browser ──► techwright-web container ──(Docker socket)──► docker
 
 Add a proxy host such as `techwright.lan`, forwarding to `http://<server>:8888`, and set `TECHWRIGHT_WEB_URL` to its address. People sign in on the page itself.
 
+- Turn on **Websockets Support** in the proxy host. Live editing needs it; without it, files open for one person at a time.
+
 - If the proxy runs on the same server, set `TECHWRIGHT_WEB_BIND=127.0.0.1` so the port isn't reachable any other way.
 - Big uploads need a larger body size. In the proxy host's Advanced tab, add `client_max_body_size 512m;`.
 - Long builds keep a request open for no more than a second, because the page polls. Nothing else needs changing.

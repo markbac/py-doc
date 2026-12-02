@@ -109,13 +109,25 @@ The editor is CodeMirror 6, built into the package with techwright's own Markdow
 - **Snippets.** Start typing a snippet's name, such as `note`, `listtable`, `mermaid` or `if`, and choose it from the list. The snippets are the VS Code extension's. Tab moves to the next place to fill in.
 - **Keys.** Ctrl+S saves, Ctrl+F finds and replaces (or **Find** in the editor's bar), Ctrl+Z undoes, Tab indents a selection.
 
+## Live editing
+
+Everyone who opens a file they may change edits one shared document. What one types reaches the others as they type, with each person's cursor and name in their colour. The editor's bar says **Live**, and who else is there. There is nothing to save: the server writes the document to its file a moment after the last key. The commit names everyone who typed (see [Saving](#saving)).
+
+- **Undo** (Ctrl+Z) undoes your own typing, not the others'.
+- **Readers** see the document change as others type, but cannot change it.
+- **A change from elsewhere** reaches the live document as an edit, so everyone sees it at once. This covers a pull from the remote, a restored version and a file changed on the server.
+- **Save with message**, closing a change and leaving the page write the live documents first, so a checkpoint has everything typed so far.
+- **Every text file** the editor opens is live: Markdown, `techwright.yml`, PlantUML, Structurizr DSL and the rest.
+
+If the live document cannot be reached, the file opens as before, saved by the page, and a message says so.
+
 ## Git: saving, changes and history
 
 Every project is a Git repository. A project cloned from a remote is one already. For a folder that is not, the server makes one when a file is first saved, with the project's files as they were in the first commit. It leaves outputs (`build/`, `out/`) out. A project inside another repository, such as a workspace kept in Git, has no history of its own on the page.
 
 ### Saving
 
-Saving a file writes it at once. About two minutes after the last edit in a project, or when you leave the page, the files edited there are committed. Only those files are committed, so code and anything changed by other means are left alone. The person who edited most is the commit's author, and the others are named with `Co-authored-by:`. Each commit is then pushed. History is never rewritten.
+A file you cannot change live is saved by the page as you type. About two minutes after the last edit in a project, or when you leave the page, the files edited there are committed. Only those files are committed, so code and anything changed by other means are left alone. The person who edited most is the commit's author, and the others are named with `Co-authored-by:`. Each commit is then pushed. History is never rewritten.
 
 To mark a point in the history, choose **Save with message** on the project's menu. It commits everything changed so far, with your message, as a checkpoint.
 
