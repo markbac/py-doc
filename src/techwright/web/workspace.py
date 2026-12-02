@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from ..config import CONFIG_NAMES
+from ..hub.changes import FOLDER as CHANGES
+from ..hub.changes import SEP
 
 HIDDEN = {".git", "node_modules", "__pycache__", ".venv", ".pytest_cache", ".ruff_cache"}  # never listed
 WEB_DIR = PurePosixPath(".techwright") / "web"  # the server's own files inside a project: previews and lint reports
@@ -51,6 +53,11 @@ class Workspace:
         parts = PurePosixPath(text).parts if text else ()
         if any(part in ("..", "") or ":" in part for part in parts):
             raise WorkspaceError(f"Not a path in the workspace: {relative}")
+        if parts and SEP in parts[0]:  # project~change: the change's worktree
+            project, _, slug = parts[0].partition(SEP)
+            if not project or not slug or SEP in slug or project.startswith("."):
+                raise WorkspaceError(f"Not a path in the workspace: {relative}")
+            parts = (*CHANGES.parts, project, slug, *parts[1:])
         path = self.root.joinpath(*parts)
         real = path.resolve()
         if real != self.root and self.root not in real.parents:
@@ -60,7 +67,11 @@ class Workspace:
         return path
 
     def relative(self, path: Path) -> str:
-        return path.resolve().relative_to(self.root).as_posix()
+        parts = path.resolve().relative_to(self.root).parts
+        if parts[: len(CHANGES.parts)] == CHANGES.parts and len(parts) >= len(CHANGES.parts) + 2:
+            project, slug, *rest = parts[len(CHANGES.parts) :]
+            parts = (f"{project}{SEP}{slug}", *rest)
+        return PurePosixPath(*parts).as_posix() if parts else ""
 
     def project_of(self, relative: str) -> Path:
         """The project folder that ``relative`` is in: its first part."""

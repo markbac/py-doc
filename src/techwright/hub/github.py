@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -48,13 +49,24 @@ class GitHubApp:
         query = {"client_id": self.client_id, "redirect_uri": redirect_uri, "state": state}
         return AUTHORIZE + "?" + urllib.parse.urlencode(query)
 
-    def user_token(self, code: str, redirect_uri: str) -> str:
+    def user_token(self, code: str, redirect_uri: str) -> dict:
+        """The user's token for a sign-in's code: access, refresh, and expires (a time, or 0 for never)."""
         data = {"client_id": self.client_id, "client_secret": self.client_secret, "code": code,
                 "redirect_uri": redirect_uri}  # fmt: skip
+        return self._token(data, "GitHub did not accept the sign-in")
+
+    def refresh(self, refresh_token: str) -> dict:
+        """A new token for an expired one, as user_token gives."""
+        data = {"client_id": self.client_id, "client_secret": self.client_secret, "grant_type": "refresh_token",
+                "refresh_token": refresh_token}  # fmt: skip
+        return self._token(data, "GitHub did not renew the token: sign in with GitHub again")
+
+    def _token(self, data: dict, refused: str) -> dict:
         status, answer = self.http("POST", TOKEN, {}, data)
         if status != 200 or "access_token" not in answer:
-            raise GitHubError(answer.get("error_description") or "GitHub did not accept the sign-in")
-        return answer["access_token"]
+            raise GitHubError(answer.get("error_description") or refused)
+        expires = time.time() + int(answer["expires_in"]) if answer.get("expires_in") else 0
+        return {"access": answer["access_token"], "refresh": answer.get("refresh_token", ""), "expires": expires}
 
     def profile(self, token: str) -> dict:
         """The user's id, login, name, and the noreply email their commits are authored with."""

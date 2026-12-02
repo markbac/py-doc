@@ -87,7 +87,7 @@ class People:
         if not text:
             raise WorkspaceError("Choose a project first")
         first = text.split("/", 1)[0]
-        if not (self.workspace.root / first).is_dir():
+        if not self.workspace.resolve(first).is_dir():  # resolve: a change, project~change, is its worktree
             if "/" in text:
                 raise WorkspaceError(f"Not found: {first}", 404)
             return None  # a new project, or a loose file, which the workspace refuses itself
@@ -260,7 +260,7 @@ def install(app: FastAPI, people: People) -> None:
             return _refused("The GitHub sign-in did not come from this page. Try again.")
         try:
             token = people.github.user_token(code, callback_url(request))
-            profile = people.github.profile(token)
+            profile = people.github.profile(token["access"])
         except GitHubError as exc:
             return _refused(str(exc))
         user = store.user_by_github(profile["id"])
@@ -272,7 +272,8 @@ def install(app: FastAPI, people: People) -> None:
                 return _refused(f"{profile['login']} is a local account here: sign in with its password.")
             store.link_github(waiting.id, profile["id"])
             user = store.update_user(waiting.id, name=profile["name"], email=profile["email"])
-        threading.Thread(target=people.check_github_access, args=(user, token), daemon=True).start()
+        store.save_token(user.id, token["access"], token["refresh"], token["expires"])  # to push as them
+        threading.Thread(target=people.check_github_access, args=(user, token["access"]), daemon=True).start()
         response = RedirectResponse("/", 303)
         set_session(response, request, user)
         response.delete_cookie(STATE_COOKIE)
