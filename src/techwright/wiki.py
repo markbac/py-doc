@@ -182,8 +182,11 @@ class Resolver:
         return max(inside, key=lambda f: len(f.parts), default=self.root)
 
     def pages(self, folder: Path) -> list[Page]:
+        """The pages of a space: its files, but not those of the spaces inside it."""
         if folder not in self._pages:
-            self._pages[folder] = [read_page(path) for path in markdown_files(folder)]
+            inner = [f for f in self.spaces.values() if folder in f.parents]
+            self._pages[folder] = [read_page(path) for path in markdown_files(folder)
+                                   if not any(f in path.parents for f in inner)]  # fmt: skip
         return self._pages[folder]
 
     def resolve(self, link: Link, file: Path) -> list[Page]:

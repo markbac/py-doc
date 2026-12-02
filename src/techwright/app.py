@@ -28,6 +28,7 @@ from .runtime import connect
 from .slides_cli import run_slides
 from .analysis.cli import run_check, run_diff, run_stats
 from .c4.cli import run_c4
+from .hub.cli import run_hub
 from .generators.cli import run_generate
 from .import_cli import run_import
 from .init import run_init
@@ -65,6 +66,7 @@ _DELEGATES = {
     "image": ("The same as diagram", run_diagram),
     "icons": ("Download, list and search the icon packs of poster blocks", run_icons),
     "doctor": ("Check that the tool container works", run_doctor),
+    "hub": ("The wiki's index of a techwright web workspace: techwright hub index", run_hub),
     "setup": ("Install Docker Engine for the tool runner", run_setup),
     "wave": ("Wave Terminal: the sidebar widget that starts a live preview", run_wave),
     "web": (
