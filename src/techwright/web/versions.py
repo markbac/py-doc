@@ -5,12 +5,14 @@ from __future__ import annotations
 import re
 from pathlib import Path, PurePosixPath
 
+import anyio
 import yaml
 from fastapi import FastAPI, File, Form, Query, Request, UploadFile
 from pydantic import BaseModel
 
 from ..hub.changes import SEP, Changes
 from ..hub.git import GitError, branch, ensure_repository, git, has_commits, remote_url, toplevel, token_env
+from ..hub.live import Live
 from ..hub.saving import Saver, history, version
 from .jobs import JobManager
 from .people import People
@@ -43,8 +45,12 @@ class CloneBody(BaseModel):
 
 
 def install(
-    app: FastAPI, people: People, workspace: Workspace, saver: Saver, changes: Changes, jobs: JobManager
+    app: FastAPI, people: People, workspace: Workspace, saver: Saver, changes: Changes, jobs: JobManager, live: Live
 ) -> None:
+    def flush(folder: Path) -> None:
+        """Write the live documents of a folder to their files, from a request's thread, as before a commit."""
+        anyio.from_thread.run(live.flush, folder.resolve())
+
     def worktree(path: str) -> tuple[Path, str]:
         """The worktree a path is in (a project or a change), and the path below it."""
         top = workspace.project_of(path)
@@ -88,6 +94,7 @@ def install(
     def close_change(name: str, request: Request):
         project, _, slug = name.partition(SEP)
         people.need(request, project, "author")
+        flush(changes.folder(project, slug))
         saver.commit(changes.folder(project, slug))  # nothing typed is lost
         try:
             changes.close(project, slug)
@@ -101,6 +108,7 @@ def install(
         if not body.message.strip():
             raise WorkspaceError("Say what the checkpoint is")
         top, _ = worktree(body.path)
+        flush(top)
         sha = saver.commit(top, body.message.strip(), request.state.user)
         if sha is None:
             raise WorkspaceError("It could not be committed: see the notifications", 409)
@@ -108,6 +116,7 @@ def install(
 
     @app.post("/api/leave")
     def leave(request: Request):
+        flush(workspace.root)
         saver.left(request.state.user)
         return {"ok": True}
 

@@ -56,12 +56,16 @@ dev = [
     "fastapi>=0.165.0",  # techwright web, as in the web extra
     "uvicorn>=0.54.0",
     "python-multipart>=0.0.34",
+    "websockets>=17.4",
+    "pycrdt-websocket>=0.16.9",
 ]
 
 web = [
     "fastapi>=0.165.0",
     "uvicorn>=0.54.0",
     "python-multipart>=0.0.34",  # the files dropped on the page
+    "websockets>=17.4",  # uvicorn's WebSockets, for live editing
+    "pycrdt-websocket>=0.16.9",  # live editing: the shared documents (Yjs's format) and their sync protocol
 ]
 
 [project.scripts]

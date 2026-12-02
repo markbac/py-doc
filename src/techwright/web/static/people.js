@@ -3,7 +3,7 @@
  */
 "use strict";
 
-let me = null;
+var me = null;  // var: app.js reads it as window.me
 
 async function loadMe() {
   me = await api("GET", "/api/me");
@@ -185,5 +185,5 @@ const grant = (space, login, role) => api("PUT", `/api/spaces/${encodeURICompone
 
 $("#user-button").addEventListener("click", () => userMenu());
 $("#notes-badge").addEventListener("click", () => showNotes().catch(fail));
-loadMe().catch(fail);
+var meReady = loadMe().catch(fail);  // app.js waits for it before opening a file live
 setInterval(() => { if (me && !me.single_user && !document.hidden) api("GET", "/api/me").then((m) => showUnread(m.unread)).catch(() => {}); }, 30000);

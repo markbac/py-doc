@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path, PurePosixPath
 
-from fastapi import FastAPI, File, Form, Query, Request, UploadFile
+from fastapi import FastAPI, File, Form, Query, Request, UploadFile, WebSocket
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
@@ -22,6 +22,9 @@ from ..config import CONFIG_NAMES
 from ..hub.backup import nightly
 from ..hub.changes import Changes
 from ..hub.github import GitHubApp
+from ..hub.live import QUIET as LIVE_QUIET
+from ..hub.live import Live
+from ..hub.roles import rank
 from ..hub.saving import POLL, QUIET, Saver
 from ..hub.notify import Notifier
 from ..hub.spaces import Spaces
@@ -83,6 +86,7 @@ class Settings:
     git_loop: bool = True  # commit, push, pull and back up in the background; tests drive it themselves
     backup_dir: Path | None = None  # where the nightly backups go (default: .techwright/backups in the workspace)
     backup_hour: int = 2  # the hour of the night they are made, local time
+    live_quiet: float = LIVE_QUIET  # seconds with no live edits before the document is written to its file
 
 
 class SaveBody(BaseModel):
@@ -152,6 +156,15 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
                 found += [entry, *(c.path for c in changes.list(entry.name))]
         return found
 
+    def written_live(file: Path, editors: list) -> None:
+        """A live document was written to its file: commit it in its editors' names, and build its preview."""
+        top = workspace.project_of(workspace.relative(file))
+        for user in editors:
+            saver.edited(top, file, user)
+        previews.changed(file)
+
+    live = Live(written_live, settings.live_quiet)
+
     def edited(request: Request, *paths: Path) -> None:
         """Files changed on the page, to be committed when their worktree is quiet."""
         for full in paths:
@@ -167,12 +180,14 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
     @contextlib.asynccontextmanager
     async def lifespan(_app):
         stop = threading.Event()
+        await live.start()
         if settings.git_loop:
             threading.Thread(target=saver.run, args=(worktrees,), daemon=True, name="git").start()
             target = settings.backup_dir or workspace.root / ".techwright" / "backups"
             threading.Thread(target=nightly, args=(workspace.root, hub_file(workspace.root), target, settings.backup_hour, stop),
                              daemon=True, name="backup").start()  # fmt: skip
         yield
+        await live.stop()  # every live document is written to its file
         stop.set()
         saver.stop()
         for worktree in list(saver.pending):  # what is waiting is committed before the server stops
@@ -181,9 +196,9 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
 
     app = FastAPI(title="techwright web", version=__version__, docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.workspace, app.state.jobs, app.state.previews, app.state.people = workspace, jobs, previews, people
-    app.state.saver, app.state.changes = saver, changes
+    app.state.saver, app.state.changes, app.state.live = saver, changes, live
     install(app, people)
-    versions.install(app, people, workspace, saver, changes, jobs)
+    versions.install(app, people, workspace, saver, changes, jobs, live)
     need = people.need
 
     def owner(request: Request) -> int:
@@ -299,9 +314,35 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
 
     @app.get("/api/file")
     def read_file(request: Request, path: str = Query(...)):
-        need(request, path)
+        space = need(request, path)
         full = workspace.resolve(path, must_exist=True)
-        return {"path": path, "text": workspace.read_text(path), "modified": full.stat().st_mtime}
+        text = workspace.read_text(path)
+        can_edit = space is not None and rank(people.spaces.role(request.state.user, space)) >= rank("author")
+        return {"path": path, "text": text, "modified": full.stat().st_mtime, "live": can_edit,
+                "people": live.people(path)}  # fmt: skip
+
+    @app.websocket("/live/{path:path}")
+    async def live_document(websocket: WebSocket, path: str):
+        """A file's live document: Yjs's sync protocol. Readers may watch; only authors and above may edit."""
+        user = people.user(websocket)
+        try:
+            space = need_websocket(user, path)
+            full = workspace.resolve(path)
+            workspace.read_text(path)  # a text file the editor may open, and not too large
+        except WorkspaceError:
+            await websocket.close(code=4403)
+            return
+        await websocket.accept()
+        can_edit = rank(people.spaces.role(user, space)) >= rank("author")
+        await live.serve(websocket, workspace.relative(full), full, user, can_edit)
+
+    def need_websocket(user, path: str):
+        if user is None:
+            raise WorkspaceError("Sign in first", 401)
+        space, have = people.role(user, path)
+        if rank(have) < rank("reader"):
+            raise WorkspaceError("No access", 403)
+        return space
 
     @app.put("/api/file")
     def save_file(body: SaveBody, request: Request):

@@ -465,6 +465,12 @@ async function remove(path, dir) {
 /** A file or folder moved: the open files below it follow it. */
 function retarget(from, to) {
   for (const doc of [...state.docs.values()]) {
+    if (doc.live && (doc.path === from || doc.path.startsWith(from + "/"))) {
+      // A live document is the room of its path: open it again under its new name
+      const moved = to + doc.path.slice(from.length);
+      closeDoc(doc.path, true).then(() => openFile(moved)).catch(fail);
+      continue;
+    }
     if (doc.path === from || doc.path.startsWith(from + "/")) {
       state.docs.delete(doc.path);
       doc.path = to + doc.path.slice(from.length);
@@ -488,17 +494,29 @@ function makeEditor() {
 
 async function openFile(path, line = null) {
   hideMenus();
+  if (window.meReady) await meReady;
   let doc = state.docs.get(path);
   if (!doc) {
     doc = { path, dirty: false, kind: isText(path) ? "text" : isImage(path) ? "image" : "binary" };
+    let data = null;
     if (doc.kind === "text") {
       try {
-        const data = await api("GET", "/api/file" + q({ path }));
+        data = await api("GET", "/api/file" + q({ path }));
         doc.text = data.text; doc.modified = data.modified;
       } catch (error) {
         if (/not a text|too large/.test(error.message)) doc.kind = "binary"; else return fail(error);
       }
-      if (doc.kind === "text") doc.editorDoc = editor.newDoc(doc.text, path);
+      if (doc.kind === "text" && data && data.live && window.me) {
+        // Live: everyone with the file open edits one document, which the server saves
+        try {
+          doc.editorDoc = await editor.newLiveDoc(path, { name: me.name, id: me.login }, (others) => {
+            doc.others = others;
+            if (state.active === doc.path) updateSaveState();
+          });
+          doc.live = true;
+        } catch (error) { toast(error.message + ": editing without others", true); }
+      }
+      if (doc.kind === "text" && !doc.editorDoc) doc.editorDoc = editor.newDoc(doc.text, path);
     }
     state.docs.set(path, doc);
   }
@@ -524,6 +542,7 @@ function showActive() {
   $("#convert-button").disabled = !markdown;
   $("#lint-file").disabled = !markdown;
   $("#history-file").disabled = doc.kind !== "text";
+  $("#autosave").parentElement.hidden = !!doc.live;  // a live document is saved by the server
   if (doc.kind === "text") {
     wrapper.hidden = false;
     editor.swapDoc(doc.editorDoc);
@@ -562,6 +581,7 @@ async function closeDoc(path, force = false) {
     if (doc.dirty) return;
   }
   state.docs.delete(path);
+  if (doc.editorDoc && doc.editorDoc.close) doc.editorDoc.close();
   if (state.active === path) state.active = [...state.docs.keys()].pop() || null;
   renderTabs();
   showActive();
@@ -586,13 +606,20 @@ function updateSaveState() {
   const doc = state.docs.get(state.active), box = $("#save-state");
   if (!doc || doc.kind !== "text") { box.textContent = ""; return; }
   box.className = "save-state" + (doc.error ? " error" : doc.dirty ? " unsaved" : "");
+  if (doc.live) {
+    box.className = "save-state live";
+    box.textContent = doc.others && doc.others.length ? "Live, with " + doc.others.join(", ") : "Live";
+    box.title = "Everyone with this file open edits it together; it is saved as you type";
+    return;
+  }
+  box.title = "";
   box.textContent = doc.error ? "Not saved: " + doc.error : doc.saving ? "Saving…" : doc.dirty ? "Unsaved" : "Saved";
 }
 
 const saveActive = () => { const doc = state.docs.get(state.active); if (doc) saveDoc(doc); };
 
 async function saveDoc(doc) {
-  if (doc.kind !== "text" || doc.saving) return;
+  if (doc.kind !== "text" || doc.saving || doc.live) return;  // a live document is saved by the server
   const text = doc.editorDoc.getValue();
   doc.saving = true; updateSaveState();
   try {
@@ -608,7 +635,7 @@ async function saveDoc(doc) {
 
 /** After an upload or a build, a file open but not edited is read again if it changed on the server. */
 async function reloadIfChanged(doc) {
-  if (doc.kind !== "text" || doc.dirty) return;
+  if (doc.kind !== "text" || doc.dirty || doc.live) return;  // a live document hears of changes itself
   try {
     const data = await api("GET", "/api/file" + q({ path: doc.path }));
     if (data.modified !== doc.modified && data.text !== doc.text) {

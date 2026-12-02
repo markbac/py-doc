@@ -96,7 +96,7 @@ async function restoreVersion(path, entry) {
   const doc = state.docs.get(path);
   if (doc && doc.dirty) await saveDoc(doc);
   await api("POST", "/api/restore", { path, commit: entry.commit });
-  if (doc) { const data = await api("GET", "/api/file" + q({ path })); doc.editorDoc.setValue(data.text); doc.text = data.text; doc.modified = data.modified; }
+  if (doc && !doc.live) { const data = await api("GET", "/api/file" + q({ path })); doc.editorDoc.setValue(data.text); doc.text = data.text; doc.modified = data.modified; }
   toast("Restored");
   showHistory(path);
 }

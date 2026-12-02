@@ -127,8 +127,10 @@ def test_save_with_message_history_and_a_pasted_image(browser, served):
     page.click(".cm-content")
     page.keyboard.press("Control+End")
     page.keyboard.type("\n## Limits\n")
-    page.keyboard.press("Control+s")
-    page.wait_for_selector("#save-state:text('Saved')")
+    deadline = time.time() + 10  # a live document: the server writes it a moment after the last key
+    while "## Limits" not in (root / "demo" / "guide.md").read_text(encoding="utf-8"):
+        assert time.time() < deadline, "the edit did not reach the file"
+        time.sleep(0.1)
     page.click("#tree >> text=demo", button="right")
     page.click("text=Save with message…")
     page.fill("#modal-body input", "First draft")
@@ -146,3 +148,30 @@ def test_save_with_message_history_and_a_pasted_image(browser, served):
     assert (root / "demo" / "assets" / "pump-diagram.png").read_bytes()[:4] == b"\x89PNG"
     assert errors == []
     page.close()
+
+
+def test_two_people_edit_one_file_live(browser, served):
+    url, root = served
+    one, two = browser.new_page(), browser.new_page()
+    errors = []
+    for page in (one, two):
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url + "/")
+        page.click("#tree >> text=demo")
+        page.click("#tree >> text=guide.md")
+        page.wait_for_selector(".cm-techwright-directive")
+    one.wait_for_selector("#save-state:text('Live, with')")
+    one.click(".cm-content")
+    one.keyboard.press("Control+End")
+    one.keyboard.type("\nTyped in the first window.")
+    two.wait_for_function(
+        "() => document.querySelector('.cm-content').innerText.includes('Typed in the first window.')"
+    )
+    two.wait_for_selector(".cm-ySelectionCaret")  # the first window's cursor, with its name
+    deadline = time.time() + 10
+    while "Typed in the first window." not in (root / "demo" / "guide.md").read_text(encoding="utf-8"):
+        assert time.time() < deadline, "the edit did not reach the file"
+        time.sleep(0.1)
+    assert errors == []
+    one.close()
+    two.close()
