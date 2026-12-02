@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capture</title>
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<meta name="theme-color" content="#2f6fdf">
+<link rel="stylesheet" href="/static/app.css">
+<script>try { const t = localStorage.getItem("techwright.theme"); if (t) document.documentElement.dataset.theme = JSON.parse(t); } catch (e) {}</script>
+</head>
+<body class="login-page">
+<form class="login capture" id="capture">
+  <h1><span class="logo"></span>Capture</h1>
+  <label>A note for your inbox, to sort out later
+    <textarea name="text" rows="5" required autofocus placeholder="Call the supplier about the pump seals"></textarea>
+  </label>
+  <p class="error" id="said" role="status"></p>
+  <button class="primary" type="submit">Capture</button>
+  <a class="button" href="/">Open techwright</a>
+</form>
+<script>
+const form = document.getElementById("capture"), said = document.getElementById("said");
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const text = form.text.value;
+  const response = await fetch("/api/capture", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+  if (response.status === 401) { location.href = "/login"; return; }
+  const data = await response.json().catch(() => ({}));
+  said.className = response.ok ? "ok" : "error";
+  said.textContent = response.ok ? "Captured in " + data.path : data.error || "Not captured";
+  if (response.ok) { form.text.value = ""; form.text.focus(); }
+});
+</script>
+</body>
+</html>

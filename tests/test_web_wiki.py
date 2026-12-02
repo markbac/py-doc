@@ -27,7 +27,9 @@ def root(tmp_path):
     demo.mkdir(parents=True)
     (demo / "install.md").write_text("---\ntitle: Install guide\n---\n# Install\n\n## Windows\n\nUse the MSI package.\n\n"
                                      "- [ ] Sign the MSI due:2027-01-10\n", encoding="utf-8")  # fmt: skip
-    (demo / "home.md").write_text("# Home\n\nStart with [[Install guide]], then [[install#Windows|Windows]].\n", encoding="utf-8")
+    (demo / "home.md").write_text(
+        "# Home\n\nStart with [[Install guide]], then [[install#Windows|Windows]].\n", encoding="utf-8"
+    )
     (workspace / "secret").mkdir()
     (workspace / "secret" / "plan.md").write_text("# Plan\n\nThe MSI is late.\n", encoding="utf-8")
     return workspace
@@ -119,3 +121,17 @@ def test_the_index_is_rebuilt_from_the_command_line(root, capsys):
     assert "indexed   0 page(s)" in capsys.readouterr().out
     assert run_hub(["index", "--root", str(root), "--rebuild"]) == 0
     assert "indexed   3 page(s)" in capsys.readouterr().out
+
+
+def test_the_capture_page_can_be_added_to_a_home_screen(root):
+    store = Store(hub_file(root))
+    store.add_user("alice", "Alice", "a@example.com", password=PASSWORD, admin=True)
+    with server(root) as client:
+        page = client.get("/capture", follow_redirects=False)
+        assert page.status_code == 303 and page.headers["location"] == "/login"  # sign in first
+        client.post("/auth/login", json={"login": "alice", "password": PASSWORD})
+        assert 'rel="manifest"' in client.get("/capture").text
+        manifest = client.get("/static/manifest.json").json()
+        assert manifest["start_url"] == "/capture" and manifest["display"] == "standalone"
+        assert {icon["sizes"] for icon in manifest["icons"]} == {"192x192", "512x512"}
+        assert client.get("/static/icon-512.png").content[:4] == b"\x89PNG"

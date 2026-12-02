@@ -7,7 +7,10 @@ import datetime
 import re
 from pathlib import Path, PurePosixPath
 
+from importlib import resources
+
 from fastapi import FastAPI, Query, Request
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from .. import wiki
@@ -157,6 +160,12 @@ def install(app: FastAPI, people: People, workspace: Workspace, index: Index, ed
             edited(request, full)
             index.update(full)
         return {"path": path}
+
+    @app.get("/capture", response_class=HTMLResponse)
+    def capture_page():
+        """A small page for capturing a note from a phone; it can be added to the home screen as an app."""
+        page = resources.files("techwright.web").joinpath("static", "capture.html").read_text(encoding="utf-8")
+        return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/capture")
     def capture(body: CaptureBody, request: Request):

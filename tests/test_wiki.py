@@ -99,7 +99,9 @@ def test_the_index_finds_sections_backlinks_tags_and_tasks(tmp_path):
     (root / "install.md").write_text(
         "---\ntitle: Install guide\ntags: [setup]\n---\n# Install\n\n## Windows\n\nUse the MSI package.\n\n"
         "- [ ] Sign the MSI due:2027-01-10\n- [x] Test it\n", encoding="utf-8")  # fmt: skip
-    (root / "home.md").write_text("# Home\n\n[[Install guide]] or [[install#Windows]]; [[Elsewhere]].\n", encoding="utf-8")
+    (root / "home.md").write_text(
+        "# Home\n\n[[Install guide]] or [[install#Windows]]; [[Elsewhere]].\n", encoding="utf-8"
+    )
     (root / "code.md").write_text("# Code\n\n```\n- [ ] not a task\n```\n", encoding="utf-8")
     index = Index(workspace)
     assert index.refresh() == 3 and index.refresh() == 0  # the second time, nothing changed

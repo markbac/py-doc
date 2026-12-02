@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import logging
 import mimetypes
 import os
 import re
@@ -39,6 +40,8 @@ from .preview import PreviewManager
 from .render import KINDS as RENDER_KINDS
 from .workspace import WEB_DIR, Workspace, WorkspaceError
 
+logger = logging.getLogger(__name__)
+INDEX_EVERY = 30  # seconds between looks for pages changed other than on the page
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,79}$")  # a project's folder name
 CONVERT = {  # what one file converts to: the kind, the suffix, and how the page names it
     "docx": (".docx", "Word"),
@@ -168,6 +171,16 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
     live = Live(written_live, settings.live_quiet)
     wiki_index = Index(workspace.root)  # not index: that is the page's route
 
+    def keep_indexed(stop: threading.Event) -> None:
+        """Index what changed while the server was off, then what changes by other means (a pull, a copy)."""
+        while True:
+            try:
+                wiki_index.refresh()
+            except Exception:  # the next round tries again
+                logger.exception("Indexing the workspace failed")
+            if stop.wait(INDEX_EVERY):
+                return
+
     def edited(request: Request, *paths: Path) -> None:
         """Files changed on the page, to be committed when their worktree is quiet."""
         for full in paths:
@@ -185,7 +198,7 @@ def create_app(settings: Settings, jobs: JobManager | None = None, previews: Pre
     async def lifespan(_app):
         stop = threading.Event()
         await live.start()
-        threading.Thread(target=wiki_index.refresh, daemon=True, name="index").start()  # what changed while it was off
+        threading.Thread(target=keep_indexed, args=(stop,), daemon=True, name="index").start()
         if settings.git_loop:
             threading.Thread(target=saver.run, args=(worktrees,), daemon=True, name="git").start()
             target = settings.backup_dir or workspace.root / ".techwright" / "backups"

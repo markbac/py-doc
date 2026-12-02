@@ -106,12 +106,12 @@ function panel(title, fill) {
     $("#modal-cancel").hidden = true;
     $("#modal-form").classList.add("wide");
     const refill = () => Promise.resolve(fill(body, refill)).catch(fail);
-    body.replaceChildren();
-    refill();
     const close = () => { modal.hidden = true; $("#modal-cancel").hidden = false; $("#modal-form").onsubmit = null; resolve(); };
     $("#modal-form").onsubmit = (event) => { event.preventDefault(); close(); };
     $("#modal-cancel").onclick = close;
-    modal.hidden = false;
+    body.replaceChildren();
+    modal.hidden = false;  // shown before it is filled, so what it holds can take the focus
+    refill();
   });
 }
 const ask = (title, label, value) => dialog(title, [{ name: "value", label, value }]).then((r) => r && r.value);
@@ -447,7 +447,14 @@ async function rename(path) {
   const name = await ask("Rename", "New name", baseName(path));
   if (!name || name === baseName(path)) return;
   const target = (parentOf(path) ? parentOf(path) + "/" : "") + name;
-  await api("POST", "/api/move", { source: path, target });
+  if (isMarkdown(path) && isMarkdown(target) && path.includes("/")) {
+    // A page: the links to it are changed to its new name too
+    const done = await api("POST", "/api/rename", { path, to: target });
+    if (done.updated.length) toast(`Renamed, and the links in ${done.updated.length} page(s) changed to match`);
+    for (const doc of state.docs.values()) if (done.updated.includes(doc.path)) reloadIfChanged(doc);
+  } else {
+    await api("POST", "/api/move", { source: path, target });
+  }
   retarget(path, target);
   if (!path.includes("/")) { if (state.open.delete(path)) state.open.add(target); store.set("open", [...state.open]); return loadProjects(); }
   await refreshProject(target);
@@ -488,11 +495,12 @@ const host = $("#editor-host");
 
 function makeEditor() {
   editor = TechwrightEditor.create(host, { onChange: edited, onSave: () => saveActive(),
+    onWikiLink: (link) => followWikiLink(link).catch(fail),
     onFiles: (files, at) => attachFiles(files, at).catch(fail) });
   editor.getWrapperElement().hidden = true;
 }
 
-async function openFile(path, line = null) {
+async function openFile(path, line = null, heading = null) {
   hideMenus();
   if (window.meReady) await meReady;
   let doc = state.docs.get(path);
@@ -526,6 +534,11 @@ async function openFile(path, line = null) {
   showActive();
   showView("edit");
   if (line && doc.kind === "text") jumpTo(line);
+  else if (heading && doc.kind === "text") {
+    const at = doc.editorDoc.getValue().split("\n").findIndex((l) => /^#{1,6}\s/.test(l) && l.replace(/^#+\s*/, "").trim().toLowerCase() === heading.toLowerCase());
+    if (at >= 0) jumpTo(at + 1);
+  }
+  if (!$("[data-body=links]").hidden) showBacklinks(path).catch(fail);
 }
 
 function showActive() {
