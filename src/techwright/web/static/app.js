@@ -343,8 +343,10 @@ function showContext(event, items) {
   menu.style.top = Math.min(event.clientY, h - box.height - 8) + "px";
 }
 
-function contextMenu(event, node, project) {
+async function contextMenu(event, node, project) {
   const path = node.path, dir = node.type === "dir";
+  // The space's blueprint, for "New page of type" and "Archive"; a space without one gives {}
+  const blueprint = await api("GET", "/api/blueprint" + q({ path })).catch(() => ({}));
   const folder = dir ? path : parentOf(path);
   const items = [];
   if (project) {
@@ -381,6 +383,13 @@ function contextMenu(event, node, project) {
   } else {
     items.push({ text: "Lint this folder", run: () => lint(path) }, "-");
   }
+  if (blueprint.types) {
+    items.push({ text: `New page of type… (${blueprint.title})`, run: () => newTypedPage(path, blueprint) });
+    const archived = blueprint.archive && (path === blueprint.archive || path.startsWith(blueprint.archive + "/"));
+    if (blueprint.archive && !archived && path !== blueprint.space) items.push({ text: "Archive", run: () => archivePath(path) });
+  } else if (dir && !path.includes("~")) {
+    items.push({ text: "Use a blueprint…", run: () => useBlueprint(path) });
+  }
   items.push(
     { text: "New file…", run: () => newFile(folder) },
     { text: "New folder…", run: () => newFolder(folder) },
@@ -398,9 +407,12 @@ async function newProject() {
     { name: "name", label: "Folder name", placeholder: "pump-controller" },
     { name: "title", label: "Title (for techwright init)", placeholder: "Pump Controller" },
     { type: "check", name: "init", label: "Start it with techwright init (techwright.yml and a first document)", value: true },
+    { type: "select", name: "blueprint", label: "Blueprint (with techwright init)", value: "",
+      options: [["", "None"], ...(await blueprintChoices())] },
   ], "Create");
   if (!result || !result.name) return;
-  const made = await api("POST", "/api/projects", { name: result.name, init: result.init, title: result.title || null });
+  const made = await api("POST", "/api/projects", { name: result.name, init: result.init, title: result.title || null,
+    blueprint: result.init && result.blueprint ? result.blueprint : null });
   state.open.add(made.name); store.set("open", [...state.open]);
   if (made.job) { watchJob(made.job.id); showSide("jobs"); }
   await loadProjects();

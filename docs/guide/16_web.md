@@ -130,6 +130,7 @@ Pages link to each other with `[[Page name]]`, as [Links between pages](03_writi
 - **Search**: the **Search** tab finds every word you type, in the sections of every page you can see. A hit names the section, such as `Install > Windows`, and opens the page at it.
 - **Links**: the **Links** tab lists the pages that link to the open one.
 - **Rename a page** from its menu: the links to it that would no longer find it are changed to its new name, keeping their heading and text.
+- **Blueprints**: in a space with a [blueprint](17_blueprints.md), **New page of type…** in a menu makes a page from one of its templates. **Archive** moves a page or folder to its archive, and changes the links that would no longer find it. **Use a blueprint…** on a folder without one gives it a shipped blueprint, such as PARA for your personal space.
 - **Tasks**: a line `- [ ] something` is a task, and `due:2027-01-31` in it a date. The **Tasks** tab lists the open tasks of the project of the open file, soonest first, with those overdue in red.
 - **Today's page**, in your menu, opens a page for today in your personal space (`@you/daily/2026-12-02.md`), made the first time with a place for notes and tasks.
 - **Capture**: **Capture to my inbox**, in your menu, adds a note to the end of `@you/inbox.md`, as a task to sort out later. On a phone, open `/capture` and add it to your home screen, with the browser's **Add to Home Screen** or **Install app**. It then opens as an app of its own, with just the note box.

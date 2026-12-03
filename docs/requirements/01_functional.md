@@ -192,4 +192,10 @@ title: Functional requirements
 | FR-215 | The page shall follow a link (Ctrl+click) and make a missing page from its link. It shall list the pages that link to a page, and find a page by name (Ctrl+K). | Must | Met |
 | FR-216 | Renaming a page shall change the links to it that would no longer find it, keeping their heading and text. | Should | Met |
 | FR-217 | Tasks (`- [ ]` lines, with `due:` dates) shall be listed across a project. Each user shall have a daily page and an inbox in their personal space. Notes shall be captured to the inbox from a page that a phone can add to its home screen. | Should | Met |
+| FR-220 | A space shall name a blueprint in `techwright.yml` (`blueprint:`, or under a space of `spaces:`): a shipped one by name or a folder by path. A blueprint is a folder of plain files: `blueprint.yml` with its page types, templates, schema, rules and views, checked when the configuration loads. | Must | Met |
+| FR-221 | Lint shall have the structure rule types `front-matter` (required fields, allowed values, patterns) and `required-headings` (headings, in order), and any structure rule shall be limited to pages of given `page_types`. A blueprint's rules shall check the pages of its space only. | Must | Met |
+| FR-222 | The `coverage` generator shall show chapters as missing, empty, stub or written, or a grid of topics by page type with its gaps. A blueprint's coverage view shall add it to the build. | Should | Met |
+| FR-223 | `techwright init --blueprint NAME` shall write a blueprint's skeleton and the folders of its page types, and name the blueprint in `techwright.yml`. | Must | Met |
+| FR-224 | The web editor shall make a page of a type from its template, in the type's folder, and give a folder a shipped blueprint. It shall archive a page or folder, changing the links that would no longer find it. | Must | Met |
+| FR-225 | techwright shall ship the Diátaxis and PARA blueprints. The Diátaxis blueprint shall carry its attribution and stay under CC BY-SA 4.0, with a `LICENSE` in each blueprint folder, and its guidance shall not be copied into new pages. | Must | Met |
 

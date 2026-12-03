@@ -135,3 +135,35 @@ def test_the_capture_page_can_be_added_to_a_home_screen(root):
         assert manifest["start_url"] == "/capture" and manifest["display"] == "standalone"
         assert {icon["sizes"] for icon in manifest["icons"]} == {"192x192", "512x512"}
         assert client.get("/static/icon-512.png").content[:4] == b"\x89PNG"
+
+
+def test_a_blueprint_gives_new_pages_of_a_type_and_an_archive_that_keeps_links(root):
+    with server(root) as client:
+        assert client.get("/api/blueprint", params={"path": "demo/home.md"}).json() == {}
+        assert [b["name"] for b in client.get("/api/blueprints").json()] == ["diataxis", "para"]
+        used = client.post("/api/blueprint/use", json={"path": "demo", "blueprint": "para"}).json()
+        assert "demo/techwright.yml" in used["written"] and "demo/index.md" in used["written"]
+        assert client.post("/api/blueprint/use", json={"path": "demo", "blueprint": "para"}).status_code == 409
+        info = client.get("/api/blueprint", params={"path": "demo/home.md"}).json()
+        assert (info["name"], info["space"], info["archive"]) == ("para", "demo", "demo/archive")
+        assert [t["name"] for t in info["types"]] == ["project", "area", "resource"]
+
+        made = client.post("/api/pages/typed", json={"path": "demo", "type": "project", "title": "New pump"}).json()
+        assert made == {"path": "demo/projects/new-pump.md"}
+        assert "type: project\nstatus: active" in (root / "demo" / "projects" / "new-pump.md").read_text()
+        again = client.post("/api/pages/typed", json={"path": "demo", "type": "project", "title": "New pump"})
+        assert again.status_code == 409
+
+        client.put(
+            "/api/file", json={"path": "demo/home.md", "text": "# Home\n\nSee [[new-pump]], [[projects/new-pump]].\n"}
+        )
+        done = client.post("/api/archive", json={"path": "demo/projects"}).json()
+        assert done == {"path": "demo/archive/projects", "updated": ["demo/home.md"]}
+        # by file name it still finds it; by its old path it no longer would, so that one is written anew
+        assert (root / "demo" / "home.md").read_text() == "# Home\n\nSee [[new-pump]], [[new-pump]].\n"
+        assert (root / "demo" / "archive" / "projects" / "new-pump.md").is_file()
+        (root / "demo" / "projects").mkdir()
+        (root / "demo" / "projects" / "new-pump.md").write_text("# Another\n", encoding="utf-8")
+        client.app.state.index.refresh()
+        moved = client.post("/api/archive", json={"path": "demo/archive/projects/new-pump.md"})
+        assert moved.status_code == 400  # already in the archive

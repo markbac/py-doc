@@ -10,7 +10,7 @@ import logging
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 
@@ -21,6 +21,9 @@ from .lint.config import ACRONYM_SCOPES, DEFAULT_ALLOWED_ACRONYMS, LintConfig, M
 from .lint.structure import StructureRuleError, load_rules, parse_rules
 from .lint.vale_config import ValeConfigError, parse_vale
 from .markdown.frontmatter import Metadata
+
+if TYPE_CHECKING:
+    from .blueprint import Blueprint
 from .naming import check_name_pattern, expand_name
 from .runtime import RuntimeSettings
 
@@ -213,6 +216,7 @@ class SpaceConfig:
     name: str
     path: Path
     roles: dict[str, list[str]] = field(default_factory=dict)  # role: the logins that have it
+    blueprint: str | None = None  # the name or path of its blueprint
 
 
 @dataclass
@@ -234,6 +238,7 @@ class ProjectConfig:
     mermaid: dict = field(default_factory=dict)  # diagrams.mermaid: the Mermaid configuration of every Mermaid diagram
     blocks_theme: str | Path | None = None  # diagrams.theme: the theme poster blocks are drawn in, in documents
     spaces: dict[str, SpaceConfig] = field(default_factory=dict)
+    blueprints: dict[Path, Blueprint] = field(default_factory=dict)  # the folder of a space: its blueprint
     reserved: dict[str, Any] = field(default_factory=dict)
 
     def output_path(self, document: DocumentConfig, fmt: str, version: str | None = None) -> Path:
@@ -305,12 +310,37 @@ def _ignore_new_state_folder(gitignore: Path) -> None:
     logger.warning("%s: added .techwright/, the new name of .py-doc/", gitignore)
 
 
+def _apply_blueprints(config: ProjectConfig, own: str | None) -> None:
+    """Load the blueprints of the project and its spaces: their lint rules and coverage pages join the project's."""
+    from .blueprint import BlueprintError, load
+
+    named = ([(config.root.resolve(), own, "blueprint")] if own else []) + [
+        (space.path, space.blueprint, f"spaces.{name}.blueprint")
+        for name, space in config.spaces.items() if space.blueprint
+    ]  # fmt: skip
+    for folder, name, where in named:
+        try:
+            blueprint = load(name, config.root)
+        except BlueprintError as exc:
+            raise ConfigError(f"{where}: {exc}") from None
+        config.blueprints[folder] = blueprint
+        config.lint.structure = [*config.lint.structure, *blueprint.rules_for(folder)]
+        if blueprint.coverage:
+            options = {k: v for k, v in blueprint.coverage.items() if k != "output"}
+            output = (folder / blueprint.coverage["output"]).resolve()
+            if output not in {spec.output for spec in config.generators}:
+                options = {"source": str(folder), "types": list(blueprint.types), **options}
+                name = "coverage" if folder == config.root.resolve() else f"coverage-{folder.name}"
+                config.generators.append(GeneratorSpec(name, "coverage", output, options))
+    config.lint.generated = frozenset(spec.output.resolve() for spec in config.generators)
+
+
 def _parse_space(name: str, raw: Any, root: Path) -> SpaceConfig:
     where = f"spaces.{name}"
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
         raise ConfigError(f"{where}: a space's name is letters, digits, dots, dashes and underscores")
     data = _mapping(raw, where)
-    _only(data, ("path", "roles"), where)
+    _only(data, ("path", "roles", "blueprint"), where)
     path = _path(root, data.get("path"), f"{where}.path")
     if path != root.resolve() and root.resolve() not in path.parents:
         raise ConfigError(f"{where}.path must be a folder of the project")
@@ -319,7 +349,8 @@ def _parse_space(name: str, raw: Any, root: Path) -> SpaceConfig:
     for role, logins in roles.items():
         if not isinstance(logins, list) or not all(isinstance(login, str) and login for login in logins):
             raise ConfigError(f"{where}.roles.{role} must be a list of user names")
-    return SpaceConfig(name, path, {role: list(logins) for role, logins in roles.items()})
+    blueprint = _typed(data, "blueprint", str, where)
+    return SpaceConfig(name, path, {role: list(logins) for role, logins in roles.items()}, blueprint)
 
 
 # --- checking helpers ----------------------------------------------------------------------------
@@ -377,6 +408,7 @@ def parse_config(data: Any, root: Path) -> ProjectConfig:
             "posters",
             "diagrams",
             "spaces",
+            "blueprint",
             *RESERVED_SECTIONS,
         ),
         "the top level",
@@ -419,6 +451,7 @@ def parse_config(data: Any, root: Path) -> ProjectConfig:
     config.runtime = _parse_runtime(_mapping(top.get("runtime", {}), "runtime"))
     for name, raw in _mapping(top.get("spaces") or {}, "spaces").items():
         config.spaces[str(name)] = _parse_space(str(name), raw, root)
+    _apply_blueprints(config, _typed(top, "blueprint", str, "the top level"))
     reports = _mapping(top.get("reports", {}), "reports")
     _only(reports, ("path",), "reports")
     if "path" in reports:

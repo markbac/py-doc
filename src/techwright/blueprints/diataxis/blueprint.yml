@@ -1,0 +1,46 @@
+# Diátaxis: documentation as four kinds of page, each for one need of the reader.
+# Based on Diátaxis by Daniele Procida (https://diataxis.fr/), CC BY-SA 4.0: see LICENSE.
+title: Diátaxis
+description: >
+  Documentation as four kinds of page: tutorials (learning by doing), how-to guides (reaching a goal), reference
+  (looking things up) and explanation (understanding). A page's type is in its front matter, and the coverage
+  page is a grid of topics by type, so the gaps show.
+licence: CC BY-SA 4.0, based on Diátaxis by Daniele Procida (https://diataxis.fr/)
+
+schema:
+  type:
+    values: [tutorial, how-to, reference, explanation]
+  status:
+    values: [draft, stub, review, published]
+  review_due:
+    pattern: '^\d{4}-\d{2}-\d{2}$'
+
+types:
+  tutorial:
+    title: Tutorial
+    description: A lesson that takes a newcomer through something they can do by the end.
+    folder: tutorials
+    template: templates/tutorial.md
+    headings: [What you will build, Steps]
+  how-to:
+    title: How-to guide
+    description: The steps to reach one goal, for someone who already knows the basics.
+    folder: how-to
+    template: templates/how-to.md
+    headings: [Before you start, Steps]
+  reference:
+    title: Reference
+    description: Facts to look up, such as settings, commands or an API, described and not explained.
+    folder: reference
+    template: templates/reference.md
+  explanation:
+    title: Explanation
+    description: Background and reasons, the why of a topic, for reading away from the work.
+    folder: explanation
+    template: templates/explanation.md
+
+views:
+  coverage:
+    output: coverage.md
+    by: type
+    title: Coverage

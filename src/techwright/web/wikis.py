@@ -14,6 +14,9 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from .. import wiki
+from ..blueprint import Blueprint, BlueprintError, render, shipped, space_of
+from ..blueprint import load as load_blueprint
+from ..config import CONFIG_NAMES
 from ..hub.index import Index
 from ..hub.spaces import PERSONAL
 from .people import People
@@ -35,6 +38,21 @@ class RenameBody(BaseModel):
 
 class CaptureBody(BaseModel):
     text: str
+
+
+class TypedPageBody(BaseModel):
+    path: str  # a folder or page of the space
+    type: str
+    title: str
+
+
+class ArchiveBody(BaseModel):
+    path: str
+
+
+class UseBlueprintBody(BaseModel):
+    path: str  # a folder: the space
+    blueprint: str
 
 
 def install(app: FastAPI, people: People, workspace: Workspace, index: Index, edited) -> None:
@@ -101,6 +119,46 @@ def install(app: FastAPI, people: People, workspace: Workspace, index: Index, ed
         index.update(full_target)
         return {"path": path}
 
+    def move_pages(request: Request, source: str, target: str) -> list[str]:
+        """Move a page or a folder, and change the links to its pages that would no longer find them.
+
+        Returns the pages whose links changed."""
+        old = workspace.resolve(source, must_exist=True)
+        pages = [old] if old.is_file() else list(wiki.markdown_files(old))
+        resolver = resolver_for(source)
+        linked: dict[str, dict[tuple[int, str], Path]] = {}  # source page: (line, link) -> the page it finds
+        for page in pages:
+            for hit in index.backlinks(page, resolver):
+                linked.setdefault(hit["path"], {})[(hit["line"], hit["link"])] = page
+        moved = workspace.move(source, target)
+
+        def after(path: Path) -> Path:
+            return moved if path == old else moved / path.relative_to(old) if old in path.parents else path
+
+        fresh = wiki.Resolver(workspace.project_of(target))
+        changed = []
+        for name, links in sorted(linked.items()):
+            source_path = after(workspace.resolve(name))
+            text = source_path.read_text(encoding="utf-8")
+
+            def renamed(link: wiki.Link, links=links, source_path=source_path) -> str | None:
+                page = links.get((link.line, link.raw))
+                if page is None or [p.path.resolve() for p in fresh.resolve(link, source_path)] == [
+                    after(page).resolve()
+                ]:
+                    return None  # not one of them, or it still finds it as written
+                return _written(link, after(page), fresh, source_path)
+
+            new_text = _relink(text, renamed, {line for line, _ in links})
+            if new_text != text:
+                source_path.write_text(new_text, encoding="utf-8", newline="")
+                changed.append(source_path)
+        now = [after(page) for page in pages]
+        edited(request, old, *pages, *now, *changed)
+        for path in [*pages, *now, *changed]:
+            index.update(path)
+        return [workspace.relative(p) for p in changed]
+
     @app.post("/api/rename")
     def rename(body: RenameBody, request: Request):
         """Move a page, and change every link to it in its project to name it as it is now called."""
@@ -109,32 +167,104 @@ def install(app: FastAPI, people: People, workspace: Workspace, index: Index, ed
         old = workspace.resolve(body.path, must_exist=True)
         if old.suffix.lower() not in wiki.MARKDOWN or not body.to.lower().endswith(wiki.MARKDOWN):
             raise WorkspaceError("Rename a page to another .md name")
-        resolver = resolver_for(body.path)
-        linked = index.backlinks(old, resolver)
-        moved = workspace.move(body.path, body.to)
-        changed = [moved]
-        new_name = moved.stem
-        for source in sorted({hit["path"] for hit in linked}):
-            source_path = moved if source == body.path else workspace.resolve(source)
-            text = source_path.read_text(encoding="utf-8")
-            fresh = wiki.Resolver(workspace.project_of(body.to))
+        return {"path": body.to, "updated": move_pages(request, body.path, body.to)}
 
-            def renamed(link: wiki.Link, source_path: Path = source_path, fresh: wiki.Resolver = fresh) -> str | None:
-                if [p.path.resolve() for p in fresh.resolve(link, source_path)] == [moved.resolve()]:
-                    return None  # still finds it, as written
-                space = f"{link.space}:" if link.space else ""
-                heading = f"#{link.heading}" if link.heading else ""
-                label = f"|{link.label}" if link.label else ""
-                return f"[[{space}{new_name}{heading}{label}]]"
+    # --- blueprints ----------------------------------------------------------------------------------
 
-            new_text = _relink(text, renamed, {hit["line"] for hit in linked if hit["path"] == source})
-            if new_text != text:
-                source_path.write_text(new_text, encoding="utf-8", newline="")
-                changed.append(source_path)
-        edited(request, old, *changed)
-        for path in [old, *changed]:
+    def blueprint_at(path: str) -> tuple[Path, Blueprint] | None:
+        try:
+            return space_of(workspace.resolve(path, must_exist=True), workspace.project_of(path))
+        except BlueprintError as exc:
+            raise WorkspaceError(str(exc)) from None
+
+    @app.get("/api/blueprints")
+    def blueprints():
+        """The blueprints that come with techwright."""
+        found = [load_blueprint(name, workspace.root) for name in shipped()]
+        return [{"name": b.name, "title": b.title, "description": b.description} for b in found]
+
+    @app.get("/api/blueprint")
+    def blueprint(request: Request, path: str = Query(...)):
+        """The blueprint of the space a path is in, with its page types; {} when it has none."""
+        people.need(request, path)
+        found = blueprint_at(path)
+        if found is None:
+            return {}
+        space, used = found
+        return {
+            "name": used.name, "title": used.title, "space": workspace.relative(space),
+            "types": [{"name": t.name, "title": t.title, "description": t.description, "folder": t.folder}
+                      for t in used.types.values()],
+            "archive": workspace.relative(space / used.archive) if used.archive else None,
+        }  # fmt: skip
+
+    @app.post("/api/pages/typed")
+    def typed_page(body: TypedPageBody, request: Request):
+        """A new page of a type of the space's blueprint, from its template, in the type's folder."""
+        found = blueprint_at(body.path)
+        if found is None:
+            raise WorkspaceError("This space has no blueprint: name one with blueprint: in its techwright.yml", 404)
+        if not body.title.strip():
+            raise WorkspaceError("Give the page a title")
+        space, used = found
+        try:
+            relative, text = used.new_page(body.type, body.title.strip(), request.state.user.name)
+        except BlueprintError as exc:
+            raise WorkspaceError(str(exc)) from None
+        path = workspace.relative(space / relative)
+        people.need(request, path, "author")
+        if workspace.resolve(path).exists():
+            raise WorkspaceError(f"{path} is already there", 409)
+        full = workspace.write_text(path, text)
+        edited(request, full)
+        index.update(full)
+        return {"path": path}
+
+    @app.post("/api/archive")
+    def archive(body: ArchiveBody, request: Request):
+        """Move a page or folder to the archive folder of the space's blueprint, keeping the links to it working."""
+        found = blueprint_at(body.path)
+        if found is None or not found[1].archive:
+            raise WorkspaceError("This space's blueprint has no archive")
+        space, used = found
+        full = workspace.resolve(body.path, must_exist=True)
+        folder = space / used.archive
+        if full in (space, folder) or folder in full.parents:
+            raise WorkspaceError("That is already in the archive, or is the space itself")
+        target = workspace.relative(folder / full.name)
+        people.need(request, body.path, "author")
+        people.need(request, target, "author")
+        return {"path": target, "updated": move_pages(request, body.path, target)}
+
+    @app.post("/api/blueprint/use")
+    def use_blueprint(body: UseBlueprintBody, request: Request):
+        """Give a folder a shipped blueprint: blueprint: in its techwright.yml, and the skeleton's missing files."""
+        if body.blueprint not in shipped():
+            raise WorkspaceError(f"There is no blueprint {body.blueprint}. Blueprints: {', '.join(shipped())}")
+        people.need(request, body.path, "admin")
+        folder = workspace.resolve(body.path, must_exist=True)
+        if not folder.is_dir() or folder == workspace.root:
+            raise WorkspaceError("Choose a project or a folder of one")
+        used = load_blueprint(body.blueprint, folder)
+        config = next((folder / n for n in CONFIG_NAMES if (folder / n).is_file()), folder / CONFIG_NAMES[0])
+        text = config.read_text(encoding="utf-8") if config.is_file() else ""
+        if re.search(r"^blueprint\s*:", text, re.M):
+            raise WorkspaceError(f"{workspace.relative(config)} names a blueprint already", 409)
+        written = [workspace.write_text(workspace.relative(config),
+                                        text + ("\n" if text and not text.endswith("\n") else "")
+                                        + f"blueprint: {body.blueprint}\n")]  # fmt: skip
+        values = {"name": folder.name, "title": folder.name}
+        for path in sorted(used.skeleton.rglob("*")) if used.skeleton.is_dir() else ():
+            target = folder / path.relative_to(used.skeleton)
+            if path.is_file() and not target.exists():
+                written.append(workspace.write_text(workspace.relative(target),
+                                                    render(path.read_text(encoding="utf-8"), values)))  # fmt: skip
+        for name in [t.folder for t in used.types.values()] + ([used.archive] if used.archive else []):
+            (folder / name).mkdir(parents=True, exist_ok=True)
+        edited(request, *written)
+        for path in written:
             index.update(path)
-        return {"path": body.to, "updated": [workspace.relative(p) for p in changed[1:]]}
+        return {"written": [workspace.relative(p) for p in written]}
 
     @app.get("/api/tasks")
     def tasks(request: Request, project: str = Query(""), done: bool = Query(False)):
@@ -185,6 +315,20 @@ def install(app: FastAPI, people: People, workspace: Workspace, index: Index, ed
 
 def _slug(name: str) -> str:
     return re.sub(r"[^\w]+", "-", name.strip().lower()).strip("-") or "page"
+
+
+def _written(link: wiki.Link, page: Path, resolver: wiki.Resolver, source: Path) -> str:
+    """The link written to find ``page``: by its file name when that finds only it, or else by its path."""
+    space = f"{link.space}:" if link.space else ""
+    heading = f"#{link.heading}" if link.heading else ""
+    label = f"|{link.label}" if link.label else ""
+    candidate = ""
+    for name in (page.stem, page.resolve().relative_to(resolver.scope(page)).with_suffix("").as_posix()):
+        candidate = f"[[{space}{name}{heading}{label}]]"
+        found = next(wiki.links(candidate), None)
+        if found and [p.path.resolve() for p in resolver.resolve(found, source)] == [page.resolve()]:
+            break
+    return candidate
 
 
 def _relink(text: str, renamed, lines: set[int]) -> str:

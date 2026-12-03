@@ -37,7 +37,9 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "diagram": ("*source", "language", "caption", "title"),
     "command": ("*run", "timeout"),
     "python": ("*callable",),
+    "coverage": ("source", "by", "chapters", "types", "topic", "stub_words", "title"),
 }
+COVERAGE_STUB_WORDS = 30  # a page with fewer words than this, or `status: stub`, is a stub
 DIAGRAM_LANGUAGES = {
     ".mmd": "mermaid",
     ".mermaid": "mermaid",
@@ -468,6 +470,86 @@ def command(spec: GeneratorSpec, project: ProjectConfig) -> str:
     return result.stdout
 
 
+def coverage(spec: GeneratorSpec, project: ProjectConfig) -> str:
+    """What is written and what is missing, from ``source`` (default the project folder).
+
+    ``by: chapters`` lists the ``chapters`` (files, in order) as missing, empty, stub or written. ``by: type`` (the
+    default) is a grid of topics (the front matter ``topic``, or the key ``topic`` names) by page ``types``, so the
+    gaps show. A page is a stub with fewer than ``stub_words`` words or ``status: stub`` in its front matter.
+    """
+    from techwright import wiki
+    from techwright.lint.structure import front_matter
+
+    folder = _path(spec, project) if spec.options.get("source") else project.root.resolve()
+    if not folder.is_dir():
+        raise GeneratorError(f"{folder} is not a folder")
+    stub_words = int(spec.options.get("stub_words", COVERAGE_STUB_WORDS))
+
+    def state(path: Path) -> str:
+        if not path.is_file():
+            return "missing"
+        text = path.read_text(encoding="utf-8-sig")
+        meta, _ = front_matter(text)
+        words = _body_words(text)
+        if not words:
+            return "empty"
+        return "stub" if words < stub_words or str(meta.get("status", "")).lower() == "stub" else "written"
+
+    by = spec.options.get("by", "type")
+    out = _heading(spec, "Coverage")
+    if by == "chapters":
+        chapters = spec.options.get("chapters")
+        if not isinstance(chapters, list) or not chapters:
+            raise GeneratorError(f"The generator {spec.name}: by chapters needs chapters, a list of files")
+        rows, counts = [], {}
+        for entry in chapters:
+            path = (folder / str(entry)).resolve()
+            found = state(path)
+            counts[found] = counts.get(found, 0) + 1
+            title = wiki.read_page(path).title if path.is_file() else Path(str(entry)).stem
+            rows.append([f"[{_cell(title)}]({_link(spec, path)})", found])
+        summary = ", ".join(f"{counts[k]} {k}" for k in ("written", "stub", "empty", "missing") if k in counts)
+        return out + f"{len(chapters)} chapters: {summary}.\n\n" + _table(["Chapter", "State"], rows) + "\n"
+    if by != "type":
+        raise GeneratorError(f"The generator {spec.name}: by is chapters or type, not {by!r}")
+    key = str(spec.options.get("topic", "topic"))
+    pages: dict[str, dict[str, list[str]]] = {}
+    found_types: list[str] = []
+    for path in wiki.markdown_files(folder):
+        if path.resolve() == spec.output.resolve():
+            continue
+        meta, _ = front_matter(path.read_text(encoding="utf-8-sig"))
+        if not meta.get("type"):
+            continue
+        kind = str(meta["type"])
+        found_types.append(kind)
+        topic = str(meta.get(key) or "Other")
+        link = f"[{_cell(wiki.read_page(path).title)}]({_link(spec, path)})"
+        mark = state(path)
+        pages.setdefault(topic, {}).setdefault(kind, []).append(link if mark == "written" else f"{link} ({mark})")
+    types = [str(t) for t in spec.options.get("types") or []] or list(dict.fromkeys(found_types))
+    if not pages:
+        return out + "No page has a `type` in its front matter yet.\n"
+    gaps = sum(1 for topic in pages.values() for kind in types if kind not in topic)
+    rows = [
+        [topic, *("<br>".join(cells.get(kind, [])) or "—" for kind in types)] for topic, cells in sorted(pages.items())
+    ]
+    text = f"{len(pages)} topics by {len(types)} page types, with {gaps} gaps (—).\n\n"
+    return out + text + _table(["Topic", *types], rows) + "\n"
+
+
+_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+
+
+def _body_words(text: str) -> int:
+    """The words of a page that are not its front matter, headings or HTML comments."""
+    if text.startswith("---"):
+        end = re.search(r"^(---|\.\.\.)\s*$", text[3:], re.M)
+        text = text[3 + end.end() :] if end else text
+    lines = [line for line in _COMMENT.sub("", text).splitlines() if not re.match(r"^ {0,3}#{1,6}\s", line)]
+    return len(re.findall(r"\w+", "\n".join(lines)))
+
+
 GENERATORS = {
     "glossary": glossary,
     "documents": documents,
@@ -479,4 +561,5 @@ GENERATORS = {
     "python-api": python_api,
     "diagram": diagram,
     "command": command,
+    "coverage": coverage,
 }
