@@ -51,8 +51,17 @@ def git_identity(folder: Path) -> tuple[str, str]:
         except (OSError, subprocess.SubprocessError):
             return ""
 
-    name = read("user.name") or getpass.getuser()
-    return name, read("user.email") or f"{getpass.getuser()}@localhost"
+    account = _account_name()
+    return read("user.name") or account, read("user.email") or f"{account}@localhost"
+
+
+def _account_name() -> str:
+    """The account's name, or ``techwright`` when it has none: a container run as a uid with no
+    entry in ``/etc/passwd``, and no ``USER`` or ``LOGNAME``, as the Docker server runs."""
+    try:
+        return getpass.getuser()
+    except (KeyError, OSError):
+        return "techwright"
 
 
 @dataclass
