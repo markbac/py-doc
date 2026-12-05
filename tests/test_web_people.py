@@ -17,7 +17,7 @@ from techwright.hub.store import Store, hash_password, password_matches  # noqa:
 from techwright.web import cli as web_cli  # noqa: E402
 from techwright.web.app import Settings, create_app  # noqa: E402
 from techwright.web.jobs import JobManager  # noqa: E402
-from techwright.web.people import hub_file  # noqa: E402
+from techwright.web.people import git_identity, hub_file  # noqa: E402
 
 PASSWORD = "correct horse"
 
@@ -391,3 +391,15 @@ def test_accounts_are_managed_from_the_command_line(tmp_path, monkeypatch, capsy
     assert "alice" in listed and "admin" in listed and "GitHub" in listed
     assert web_cli.run_web(["user", "--root", ws, "remove", "bob"]) == 0
     assert [u.login for u in Store(hub_file(tmp_path / "ws")).users()] == ["alice"]
+
+
+def test_the_server_has_a_git_name_when_its_account_has_none(tmp_path, monkeypatch):
+    # The Docker server runs as a uid with no entry in /etc/passwd and, on a fresh install, no git config.
+    def no_account():
+        raise KeyError("getpwuid(): uid not found: 1000")
+
+    monkeypatch.setattr("getpass.getuser", no_account)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.delenv("GIT_CONFIG_GLOBAL", raising=False)
+    assert git_identity(tmp_path) == ("techwright", "techwright@localhost")
